@@ -1,0 +1,13 @@
+node_modules
+dist
+*.local
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.playwright-mcp
+tools/blender/_work
+tasks/captures
+*.blend1
+dist-qa
+.superpowers

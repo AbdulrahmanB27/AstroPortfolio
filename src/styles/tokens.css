@@ -1,0 +1,65 @@
+/* Design tokens shared by the experience and the /admin studio. */
+@import '@fontsource/michroma/400.css';
+@import '@fontsource-variable/manrope/index.css';
+
+:root {
+  --bg: #05060a;
+  --ink: #ece7dc;
+  --ink-dim: rgba(236, 231, 220, 0.66);
+  --ink-faint: rgba(236, 231, 220, 0.38);
+  --line: rgba(236, 231, 220, 0.14);
+  --line-strong: rgba(236, 231, 220, 0.28);
+  --amber: #f2b45a;
+  --amber-deep: #c98a3a;
+  --amber-glow: rgba(242, 180, 90, 0.22);
+  --panel: #0b0d10;
+  --panel-2: #12151a;
+  --panel-3: #191d23;
+  --danger: #e2765a;
+  --ok: #8fc7a0;
+
+  --font-display: 'Michroma', 'Manrope Variable', system-ui, sans-serif;
+  --font-ui: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--amber);
+  color: #14100a;
+}
