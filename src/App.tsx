@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { World } from './world/World'
 import { Chrome } from './ui/Chrome'
 import { useApp, app } from './state/store'
@@ -19,8 +19,15 @@ if (import.meta.env.DEV || import.meta.env.VITE_QA === '1' || qa.view !== null) 
 export function App() {
   const content = useApp((s) => s.content)
   const sceneReady = useApp((s) => s.sceneReady)
+  const simple = useApp((s) => s.simple)
+  // a visitor who arrives on the plain page does not load the 3D scene until they ask for it
+  const [sceneWanted, setSceneWanted] = useState(() => !app().simple)
   const booted = useRef(false)
   useKeys()
+
+  useEffect(() => {
+    if (!simple) setSceneWanted(true)
+  }, [simple])
 
   useEffect(() => {
     let alive = true
@@ -56,7 +63,7 @@ export function App() {
 
   return (
     <>
-      {content && <World />}
+      {content && sceneWanted && <World />}
       <Chrome />
     </>
   )

@@ -287,12 +287,106 @@ Looked at by eye (not only asserted): home, simple view, cockpit, system view, p
 home, system view, cockpit and project at 844x390; project at 768x1024; home at 1024x768, 1180x820 and
 1440x900; boost trail (scout straight and turning, freighter); a glancing and a head-on touch on a planet.
 
+## Owner feedback round 3 (2026-11-26 and 27, captures `g3`, `g3m`, `g3s`, `g3r`, `g3p`, `g3c`, `g3f`, `ffbug`)
+
+Machine state for the numbers: mains power; the app's preview pane parked on a static page and checked to
+still be there after each pacing run (it goes back to the site by itself; one run made while it had was
+discarded and repeated).
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit`, `npm run build` | clean; dist 7.8 MB (the header still adds 115 KB) |
+| `qa:schema` | 7 projects, 0 errors, 0 warnings |
+| `capture.mjs g3c` (all locked shots) | 37 captures, 0 console errors |
+| `firefox.mjs g3f` | four views, no errors |
+| `journey.mjs` laptop / phone / reduced motion / Firefox | 34/34 each |
+| `menu.mjs` Chrome / Firefox (new) | 72/72, 64/64 |
+| `simple.mjs` Chrome / Firefox (new) | 50/50, 50/50 |
+| `reading.mjs` laptop / phone / Firefox | 28/28, 24/24, 28/28 |
+| `phone.mjs` 390x844, 360x640, 412x915, 768x1024, 844x390, 1024x768 | 58/58, 58/58, 59/59, 59/59, 58/58, 58/58 |
+| `secrets.mjs` | 22/22 |
+| `qa:admin` | 15/15 |
+| `panels.mjs` | all 7 project displays reachable at every size |
+| Pacing, Chrome and Firefox: launch, cockpit, return | 30 frames per half second, no frame over 60 ms, no shader linked, canvas stays 1366 px |
+
+Order of the runs: journeys, menu, simple view, reading, phones and hidden features ran on the final code
+except for one later style-only edit (1 px more padding on the simple view's close button on phones), after
+which the three phone sizes and `simple.mjs` in Chrome and Firefox were run again. Build,
+schema, studio, panels, captures, Firefox stills and pacing ran after everything.
+
+What the new checks cover:
+- **Menu** (six window shapes): two buttons, "Launch" first and at least 1.9 times the size of the other; the
+  cockpit label starts under it, on the same left edge, less than one headline-height below; no hint visible
+  at rest; pointing at a button shows its hint and only its hint; no label moves when a hint appears and the
+  hint stays inside the window and off the other label; the simple view control is smaller than the cockpit
+  label, visible, inside the window and clear of the menu and the name; buttons are at least 40 px tall (44 px
+  on touch).
+- **Simple view** (five sizes): no canvas inside it and no looping animation anywhere; the header still loads
+  and spans the window; the background is a painting of several layers, not a flat colour; one planet per
+  project in the index, each its own colour; nothing wider than the window; picking a planet brings its
+  entry under the bar without scrolling the layer underneath; the bar marks the section being read; the
+  button at the end closes the view and cleans the address.
+- **Journey additions:** the simple view control is a separate element outside the menu; arriving on
+  `/#simple` leaves no canvas in the page (the 3D scene is not loaded).
+- **Astronaut:** build log: feet at x = -0.231 and +0.240 m, soles 1.6 mm apart in height, lowest point on the
+  ground. Looked at from behind in the Blender preview and in the home view at four sizes.
+- **Layer cannot be scrolled:** `scrollTo(200, 200)`, `scrollIntoView` and `focus()` on a menu button leave
+  the interface layer at 0,0 in Chrome and Firefox.
+
+The Firefox report (not reproduced):
+- Runs: headless and visible Firefox 161 at 1862x941 through every path; a visible window at the screen's
+  own density (ratio 2, canvas 2304x1189 stepping to 1656x854 and 1512x780, MSAA switching on) with 8
+  reloads and 51 captures of the real screen; a walk of every path at that density with the real screen
+  captured after each return to the home screen, including another tab, minimise, restore and maximise.
+  No black block in any frame. `?debug=hdrscan` found no pixel that was not a finite number in any state.
+- Measured from the owner's screenshot: the black area is exactly 0,0,0 in 99.8% of samples (the page's own
+  background is 5,6,10 and the scene's sky is never pure black); its edges are straight, at x = 2 px,
+  y = 323 px and 3 px above the bottom, in a 1862x941 image whose fixed-size text is at 1:1, so the window
+  was 1862 CSS px wide: not this laptop's own screen (1440 wide at 200%).
+- No element on the home screen has a box like that (listed in Firefox at 1440x728).
+- Not covered: an external monitor, the owner's own Firefox profile and settings, battery power.
+
+Looked at by eye: the menu at rest and with each hint at 1920x1080, 1366x768, 1024x768, 390x844; the simple
+view top, index, a project, the middle and the end at 1920x1080, the index at 1366x768, top and index at
+390x844; the phone bar at 390, 360 and 412 px. An independent read (Codex `gpt-6.2-sol`, effort high,
+read-only, twelve screenshots) listed nine defects; all nine were acted on (`tasks/todo.md` section 13). The
+reviewer has not seen the result.
+
+## Owner feedback round 4 (2026-11-28, captures `r4m`, `r4s`, `r4j*`, `r4r*`, `r4p`, `r4c`, `r4f`)
+
+All runs below are on the final code, in one batch, except where stated.
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit`, `npm run build` | clean; dist 7.9 MB |
+| `qa:schema` | 7 projects, 0 errors, 0 warnings |
+| `menu.mjs` Chrome / Firefox (nine window shapes) | 121/121, 109/109 |
+| `simple.mjs` Chrome (seven sizes) | 111/111 |
+| `simple.mjs` Firefox | NOT run on the final code: Firefox failed to start in the batch. The run before the two review rounds was 110/111 (the one failure was the dev server's reload socket, not the site). |
+| Chart with 1 to 12 synthetic projects, Chrome and Firefox | labels clear except with 10 projects (one label touches a neighbouring planet) |
+| `journey.mjs` laptop / phone / reduced motion / Firefox | 34/34 each |
+| `reading.mjs` laptop / phone / Firefox | 28/28, 24/24, 28/28 |
+| `phone.mjs` 390x844, 360x640, 320x568, 412x915, 768x1024, 844x390, 1024x768 | 61/61, 61/61, 61/61, 62/62, 62/62, 61/61, 61/61 |
+| `phone.mjs` 667x375 (new size) | 59/61: a swipe on the 3D project display did not zoom it. Cause found, not fixed: at that size the two link buttons fill the small display, the touch lands on a button, and a press that starts on a link is ignored by the zoom (`INTERACTIVE` in `src/ui/useReading.ts`). A swipe starting anywhere else zooms. This behaviour is older than this round; the size is new to the tests. |
+| `secrets.mjs`, `qa:admin`, `panels.mjs` | 22/22, 15/15, all 7 project displays reachable |
+| `capture.mjs r4c`, `firefox.mjs r4f` | 37 captures with 0 console errors; Firefox stills, no errors |
+
+Not measured this round: frame pacing (no change to the 3D scene; the simple view has no canvas).
+
+Looked at by eye: the menu in fourteen typefaces; the final menu at rest and hovered at 1920x1080, 1366x768,
+1280x720, 844x390, 667x375, 390x844, 360x640, 320x568; the simple view top and projects at 1920x1080,
+1366x768, 1180x820, 1024x768, 768x1024, 390x844, 360x640, and in Firefox at 1366x768 and 390x844 (before the
+review fixes). Independent read: Codex, two passes on fourteen screenshots with the name replaced
+(`tasks/todo.md` section 14).
+
 ## Not verified / not done
 - No real device was used: phone and tablet results are emulation in desktop Chrome (six sizes, real touch
   events through the DevTools protocol).
-- Chrome (system install, headless, ANGLE D3D11) and the installed Firefox (headless) were run. Safari and
-  WebKit were not. The owner's own Firefox window has not been observed.
-- The site has not been deployed; GitHub Pages behaviour was simulated with a sub-path static server.
+- Chrome (system install, headless, ANGLE D3D11) and the installed Firefox (headless, and visible at the
+  screen's own density) were run. Safari and WebKit were not. The owner's own Firefox window has not been
+  observed, and the black block they reported in it on 2026-11-26 has not been reproduced.
+- Rounds 1 and 2 are deployed (2026-11-26); round 3 is not. Only the home screen was looked at on the live
+  site.
 - No screen-reader pass. Keyboard access was exercised only through the journeys (Tab/Enter/Escape paths).
 - Motion smoothness was judged from stills and frame-time numbers, not from recorded video.
 - No sound was implemented (optional in the brief).

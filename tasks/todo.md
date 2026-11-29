@@ -191,8 +191,9 @@ The owner reported four problems. All four are addressed; evidence is in the mat
 
 Not done / open:
 - The owner's Firefox was not observed directly; ask them to confirm.
-- Committed to branch `claude/portfolio-rebuild` on 2026-11-26, not pushed.
 - Safari and real phones remain untested.
+
+Shipped with round 2 (see the end of section 12).
 
 
 
@@ -231,5 +232,151 @@ Not done / open:
 - Tested on emulated phones and tablets in Chrome only: no real phone, no Safari.
 - Flight mode still cannot be unlocked on a phone (the code is typed on a keyboard), and there is no boost on
   touch (Shift only).
-- Project `CLAUDE.md` still describes the five-item menu and "click star -> personal section".
-- Committed to branch `claude/portfolio-rebuild` on 2026-11-26, not pushed.
+- The owner has not yet confirmed either round on their own devices.
+
+Shipped (2026-11-26): both rounds were committed as `9fabb4f`, pushed, and merged into `main` through pull
+request #8 (merge commit `4002dde`). The Pages deploy succeeded and the live site serves this build: the home
+screen was opened there (three-button menu, no console errors), the live `data/portfolio.json` matches the
+repository (seven projects, no placeholders) and the resume PDF downloads. Only the home screen was looked at
+on the live site; the full test runs were against the local build of the same code.
+
+Afterwards `CLAUDE.md` was brought up to date with the site: the three-button menu, the star and the home
+planet as the way back to the surface, the cockpit, reading mode and simple view, the studio's visual
+settings, and how the hidden extras are triggered. Its workflow rules were left as they were.
+
+
+## 13. Owner feedback round 3 (2026-11-26 and 27)
+
+The owner sent a screenshot of a Firefox fault and asked for six changes. Evidence is in the matching section
+of `tasks/verification.md`.
+
+- [ ] **"I'm getting a screen like this on Firefox"** (the lower two thirds of the home screen black, the menu
+  drawn over it). NOT reproduced, so NOT fixed. Tried: hidden and visible Firefox 161 at the reported size; a
+  visible window at this screen's own density (2880x1800 at 200%), eight reloads; every path (simple view,
+  cockpit, reading, launch, a project, landing, another tab, minimise, restore, maximise); the real screen
+  captured each time, not only the browser's screenshot. What the report itself shows: the block is pure
+  black (0,0,0), a colour the page never uses; no page element has that box; the scene's values were all finite.
+  So it comes from the renderer's output or from Firefox's compositor, on a condition I have not met.
+  Left in for the next attempt: `?debug=nofx`, `msaa0`, `pcf`, `title`, `hdrscan`, `?dpr=`, and
+  `tools/qa/native.mjs`. No renderer change was made on a guess. Needed from the owner: which screen it was on
+  (the screenshot is 1862x941, which is not this laptop's screen), whether a reload clears it, and whether it
+  is there every time.
+- [x] **Astronaut:** feet a shoulder's width apart (0.47 m between the feet, shoulder joints 0.54 m apart),
+  toes turned out a little, both soles flat. Rebuilt from `tools/blender/build_astronaut.py`.
+- [x] **Menu hints** show only while a button is pointed at or focused, in the gap under its label; nothing
+  moves when one appears.
+- [x] **"Launch into orbit" is now "Launch".**
+- [x] **Sizes:** Launch is the headline (2.3 to 2.8 times the cockpit label, by window size), "Enter the cockpit" sits right
+  under it.
+- [x] **Simple view is no longer a menu button:** a small control in the lower right corner (top right on
+  tablet-shaped windows, where the menu has the lower right). It appears 0.7 s after Skip has gone.
+- [x] **Simple view restyled:** a still of the home scene as the header with the name standing at its foot, a
+  painted starfield behind the page, the star and one flat planet per project as the index of the project
+  list (same type, colours, ring and moons as the 3D planets), the project's planet in place of a picture
+  where a project has none, the section being read marked in the bar. No canvas, no looping animation.
+
+Found and fixed on the way:
+- The interface layer could be scrolled by script (a keyboard focus or a test hover moved the whole menu). It
+  is now `overflow: clip`.
+- A visitor arriving on `/#simple` loaded the whole 3D scene behind the page. It now loads only when they
+  leave the simple view (and then plays the normal opening).
+- Touch targets: the cockpit button is 44 px tall on touch screens; the phone close button is 38 px.
+- An independent read of the screenshots (Codex) listed nine defects; all nine were acted on: index order,
+  entries without a picture, see-through bar, phone bar, phone index row, sliced planet in the header, lone
+  fourth button on a phone, hint too far from Launch, hint over bright ground on tablets.
+
+Not done / open:
+- The Firefox fault above.
+- On touch screens there is no hover, so the hints never show there. The buttons work; what the cockpit holds
+  is only learned by entering it.
+- Emulated phones and tablets only; no real phone, no Safari.
+- Nothing from this round is committed or deployed.
+- Asked on 2026-11-27, answered but not acted on: the personal email on the site and whether to restrict
+  crawlers. Findings: the address is in `data/portfolio.json`, the resume PDF and every public commit; there
+  is no phone number or street address anywhere; there is no `robots.txt`, sitemap or link-preview image, and
+  `/admin/` is not marked `noindex`.
+
+## 14. Owner feedback round 4 (2026-11-28)
+
+Asked for, in the owner's words: "dont make the simple view a pill, just text"; "Change the font for launch and
+enter the cockpit to a more fitting font"; "I still think the 2d view could be better. Maybe try using codex to
+generate some concept images, then decide if any of them fit then pick the best. 2d view doesnt have to mean
+plain, it just has to be easy to run and accessible to recruiters for easily finding info. It can still be
+interactive."
+
+Done:
+- [x] **"Simple view" is plain text:** small tracked capitals with nothing drawn round them, an underline on
+  hover or focus, and padding that is only room to hit. Lower right on wide windows, upper right on
+  tablet-shaped ones. On phones it moved up under the name, on the right: beside "ENTER THE COCKPIT" in the
+  same capitals it read as a third menu item, and at 360 px the two touched.
+- [x] **Menu font:** fourteen faces were set on the real home screen (current Manrope, Michroma, Aldrich,
+  Chakra Petch, Big Shoulders Display, Syncopate, Jura, Orbitron, Saira Condensed, Krona One, Unbounded,
+  Rajdhani, Electrolize, Oxanium). Chosen: **Aldrich**, capitals. It has the squared forms of the name's face
+  (Michroma) but is narrower and sturdier, so "LAUNCH" can be large and still be the headline. An independent
+  read (Codex, not told my preference) ranked Aldrich first, Michroma second, Electrolize third, and ruled
+  out the condensed faces (poster-like), Orbitron and Oxanium (game-like) and the wide ones (they compete
+  with the name). "ENTER THE COCKPIT" is 0.36 of the size of "LAUNCH", which makes the two lines the same
+  width, like one sign. New dependency: `@fontsource/aldrich` (16 KB). Token: `--font-heading`.
+- [x] **2D view, concepts:** Codex generated five structurally different desktop concepts and two phone
+  versions (`docs/concepts/2d-view/`, with its notes): A a pinned identity rail, B a flat orbit map with
+  the picked project beside it, C a grid of panels, D one line down the page with waypoints, E a table of
+  projects under a shallow header. Codex would have built E. I built **B for wide windows, with E's header
+  and E's rows for narrow ones**: E is the quickest to scan but is the plain page the owner said they did
+  not want; B is the only concept that is the 3D site's own idea made flat, and with the facts row above it
+  and every planet labelled it gives up little of E's speed. D was the page we already had with a line
+  drawn down it; C gave everything the same weight; A's rail collapses to an ordinary page on a phone.
+- [x] **2D view, built:**
+  - Header: name, role, pitch and the resume and contact buttons beside the still of the home scene (the
+    still fades in on its left and at its foot). On windows under 900 px the still is a band and the name
+    stands at its foot.
+  - One row of facts under it: degree and university, graduation, place, goal (from the first education
+    entry, the profile's location and its first goal; each is left out if empty).
+  - Projects, 1180 px and wider: a flat chart of the system (`src/ui/systemChart.ts`). It uses the 3D
+    system's own layout (`layoutSystem`), turned so each planet sits where the 3D overview first shows it.
+    Each planet is a button with a label (title and type); labels are placed on whichever of eight sides
+    keeps them clear of the other labels, the planets, the star and the chart's edge. The picked planet is
+    ringed, its lane is lit, and its project shows beside the chart, with arrows to step through. One
+    project is open from the start. The chart stays in view while a long project text scrolls.
+  - Projects, narrower: every project as a row (planet, title, type and year, one-line summary). A row opens
+    in place and stays open, so nothing above the finger moves.
+  - About and Experience share a row on wide windows; Education sits under About so the columns end near
+    each other. Skills in columns, then Contact and the way back.
+  - The bar stays put and lines up with the page: section links (several can be marked when sections share
+    a row; the last one is marked at the end of the page), "Resume" (wide windows), "3D site".
+  - Still no canvas and no looping animation: the chart is one SVG of ellipses and CSS-drawn planets; the
+    only motion is a 0.3 s fade when a project is picked (off under reduced motion).
+
+Found and fixed on the way:
+- **The new font moved the menu onto the lander at 1366 px** (35 px further left, its mark across the
+  hull). "LAUNCH" now grows with the window at the rate the gap beside the lander does
+  (`--launch: clamp(36px, 2.6vw + 5px, 58px)`), and `tools/qa/menu.mjs` hides the menu and counts bright
+  pixels under its marks and labels, so a menu standing on the lander fails.
+- **A phone held sideways** (844x390): the menu's marks were drawn across the lander. This was already so
+  before this round; the new check exposed it. The menu is set smaller and closer to the edge there. On
+  short 16:9 windows (667x375) there is no room beside the lander at all, so the menu drops to the ground
+  as it does on tablets, and "Simple view" sits lower so it is not drawn over the ringed planet.
+- **Project pictures were cropped to fill their frame** (the MyKitchen wordmark read "yKitCH", the robot
+  renders lost their sides). They are shown whole now.
+- **List borders leaked onto the tool chips** (`.plist li` also matched the chips inside an open row); the
+  same loose selector made my own test press a chip instead of the fourth project. Both use `.plist > li`.
+
+Independent read (Codex, screenshots only, name replaced by a placeholder, Contact section left out), two
+passes. First pass, seven points, all acted on: an opened row left the previous one open above it (one row
+at a time now, and the pressed row is held in place while the other closes); phone bar cramped; "Simple
+view" easy to miss (a little larger and brighter, thin underline, still bare text); chart type too small at
+1180 px; picture ahead of the summary and links (they come first now); phone header too tall; two amber
+marks at once in the menu. Second pass: "Simple view" as text 5/5, home menu 4/5, first screen 4/5, lists
+4/5, chart 3/5 (its small type at 1180 px; raised to 10 px and brightened afterwards, not re-scored).
+
+Not done / open:
+- **MyKitchen's first picture is a dark wordmark** that nearly disappears on the dark page (both reviews
+  said so). That is content: put a screenshot first in the studio, or tell me which picture to lead with.
+- With ten synthetic projects one chart label touches a neighbouring planet; 1 to 8 and 12 are clear.
+- **Simple view in Firefox was not re-run on the final code** (Firefox failed to start in the last batch).
+  Run `node tools/qa/simple.mjs r4s --firefox`.
+- **A swipe that starts on a link does not zoom the 3D project display** (seen at 667x375, where the two
+  link buttons fill the display). Cause: `useReading.ts` ignores a press that begins on a link. Proposed
+  fix, not made: in `onTouchMove`, zoom once the finger has moved up more than about 12 px, wherever it began.
+- Phones and tablets are emulated; no real phone, no Safari.
+- The Firefox black-screen report from round 3 is still not reproduced and not fixed.
+- Nothing from rounds 3 or 4 is committed or deployed.

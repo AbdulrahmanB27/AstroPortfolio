@@ -1,5 +1,6 @@
 /* Design tokens shared by the experience and the /admin studio. */
 @import '@fontsource/michroma/400.css';
+@import '@fontsource/aldrich/400.css';
 @import '@fontsource-variable/manrope/index.css';
 
 :root {
@@ -20,6 +21,9 @@
 
   --font-display: 'Michroma', 'Manrope Variable', system-ui, sans-serif;
   --font-ui: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* headings that must carry weight (the home menu, project titles): squared like the display face, but
+     narrower and sturdier, so a word can be set large */
+  --font-heading: 'Aldrich', 'Michroma', 'Manrope Variable', system-ui, sans-serif;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);

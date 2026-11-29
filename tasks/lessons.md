@@ -476,3 +476,93 @@ an emissive tint, or relocation — verify silhouettes with a screenshot.
 **Problem:** The freighter's wide boost trail had regular stripes across it.
 **Root cause:** Each segment was a trapezoid (the trail fanned out in proportion to the nozzle width), and a value interpolated across the two triangles of a trapezoid kinks along the diagonal.
 **Rule:** Spread a ribbon by a fixed amount, not by a multiple of its width, so wide ribbons stay close to rectangles.
+
+## Lesson: a fixed viewport tests at 1x, not at the owner's screen
+**Problem:** The owner reported a black block over the lower two thirds of the home screen in Firefox. Every Firefox check I had run passed, and none of them was on the path a real window takes on this laptop.
+**Root cause:** Giving the test driver a viewport makes it force a pixel ratio of 1. On a 2880x1800 screen at 200% a real window starts with a 1.6x canvas and no MSAA; in Firefox, resolution scaling then steps it down and switches MSAA on (rebuilding the post-processing chain) while the page runs. None of that happens at 1x. An earlier attempt to set the ratio through a browser preference had not taken effect, and I had noted that and moved on.
+**Correct pattern:** `tools/qa/native.mjs` opens a visible window with `viewport: null`, which keeps the screen's own ratio. `?debug=title` puts the render size in the window title, and `?dpr=2` puts any browser on the high-density path. A browser's own screenshot is not the screen: when the report is about what is displayed, capture the screen too.
+**Rule:** Before calling a browser tested, print `devicePixelRatio` and the canvas size from inside the page and compare them with the owner's screen.
+
+## Lesson: do not ship a guess for a fault that will not reproduce
+**Problem:** The black block above did not appear in a hidden or a visible Firefox, at 1x or at the screen's density, over eight reloads, every navigation path, tab switches, minimising and resizing, with the real screen captured each time.
+**Correct pattern:** Measure the report itself and say what it rules out: the block was pure black (a colour the page never uses), no page element has that box, and the scene's values were all finite (`?debug=hdrscan`). Leave switches that split what remains (`?debug=nofx` draws without post-processing, `msaa0` without MSAA, `pcf` with the other shadow type) and ask for the facts that are missing: which screen, whether a reload clears it, whether it is there every time.
+**Rule:** "Not reproduced, here is what I ruled out and what would settle it" is a result. A renderer change made on a hunch is not.
+
+## Lesson: "overflow: hidden" can still be scrolled
+**Problem:** In Firefox, pointing at a menu button through the test driver moved the whole menu 80 px left and 24 px up. A keyboard focus can do the same for a visitor. The simple view's section links had shifted the interface in the same way a round earlier, and I had fixed the caller.
+**Root cause:** The fixed interface layer was `overflow: hidden`, which hides what overflows but still scrolls by script, and a browser scrolls it to bring a focused control fully into view. The menu's soft backing reaches past the window's edge, so there was somewhere to scroll to.
+**Correct pattern:** `overflow: clip` on the layer (after `overflow: hidden` as a fallback). It cannot be scrolled at all.
+**Rule:** A layer that must never move is clipped, not hidden. When the same fault shows up through a second caller, fix the container.
+
+## Lesson: one invalid layer drops the whole background
+**Problem:** Three of the seven flat planets in the simple view did not draw.
+**Root cause:** `radial-gradient(circle 11% at ...)`: a circle's radius cannot be a percentage. The value sat inside a custom property used in a `background` list, so the whole declaration was dropped for those planet types, with no error anywhere.
+**Rule:** When a style has variants, look at every variant on screen. For a dot sized in percent use `ellipse 11% 11%`.
+
+## Lesson: a rigid figure's feet need levelling when a leg leans
+**Problem:** The astronaut's stance was widened by leaning each leg outward about 8 degrees. The boot is one piece with the shin, so each boot would have stood on the outer edge of its sole.
+**Correct pattern:** The boot's geometry is turned back about the ankle, in the shin's own frame, by a rotation computed from the leg's pose (`sole_fix` in `tools/blender/build_astronaut.py`). The pose lives in one table (`LEG_POSE`) that both the correction and the posing read, so they cannot drift apart.
+**Rule:** In a figure posed by rigid parts, whatever must stay in contact with the ground gets its correction computed from the pose, not set by eye.
+
+## Lesson: a hint shown on hover needs a place that is already there
+**Correct pattern:** The home menu's hints sit out of the layout, in the gap under their label; the gap is sized for one line, and each button is as wide as the longest hint so a hint cannot run off a narrow window. `tools/qa/menu.mjs` checks that no label moves when a hint appears.
+**Rule:** Nothing in a menu moves when the pointer does.
+
+## Lesson: the preview pane goes back to the site by itself
+**Problem:** After this round's changes the launch measured 48 frames a second instead of 60, and the canvas was being scaled down.
+**Root cause:** Not the changes. The desktop app's Browser pane had returned from the static page I parked it on to the live 3D site (it follows file edits) and was using a third of the GPU.
+**Rule:** Park the pane on a static page immediately before every frame-rate run, and confirm it with the GPU counter: a number taken without that check is not a measurement.
+
+## Lesson: do not open a fresh browser profile on the owner's desktop
+**Problem:** To see Firefox at the screen's density I started it with a new, empty profile. Firefox put its first-run "Welcome" dialog over the page, which changes how the page is composited and made the run worthless, and Windows asked the owner whether to pin Firefox to the taskbar.
+**Correct pattern:** The test driver's own profile with `viewport: null` gives the screen's density with no first-run screens.
+**Rule:** Never start a browser on a profile I made up. Use the driver's.
+
+## Lesson: choose a typeface by setting it in the scene
+**Problem:** The owner asked for "a more fitting font" for the two menu labels. My first instinct was to reuse the display face the name is set in, because it cost nothing.
+**Correct pattern:** I set the real menu in fourteen faces on the real home screen (`@fontsource` packages installed with `--no-save`, linked into the running page by a test script) and looked at them side by side, then asked for an independent ranking without saying which I preferred. The independent read and the side-by-side both put a different face first (Aldrich): the same squared forms as the name, but narrower and sturdier, so "Launch" can be large without being as wide as the name. The reused face came second: at headline size it competes with the name instead of leading.
+**Rule:** A typeface is judged on the screen it will live on, next to what is already there, against alternatives. "Already installed" is a tie-breaker, not a reason.
+
+## Lesson: two lines of small capitals on one row read as one line
+**Problem:** With the menu in tracked capitals, "ENTER THE COCKPIT" and the "SIMPLE VIEW" text beside it on a phone read as a single row of two menu items, and at 360 px they touched.
+**Correct pattern:** On a phone the menu has the whole foot of the screen; the view switch went up under the name, on the far side. `tools/qa/phone.mjs` measures the words themselves (not the tap area) against the name and the role line.
+**Rule:** When a control loses its border it also loses its separation. Re-check what sits beside it at every width, down to 320 px.
+
+## Lesson: estimate a label at its largest, and measure what was drawn
+**Problem:** The flat chart of the star system places each planet's label on the side where it keeps clear of the others. With 8 to 12 projects, labels overlapped although the placement said they would not.
+**Root cause:** The placement works from estimated label sizes. The estimate assumed type that scales with the chart, but the type is held at 11 px on the narrowest chart, so labels came out about a tenth larger than planned; the line heights were also underestimated.
+**Correct pattern:** The estimate uses the largest the type can be relative to the chart. Each label chooses again twice after the first pass, knowing where the others ended up. `tools/qa/simple.mjs` measures the drawn boxes (label against label, planet, star and the chart's edge), and the chart was run with 1 to 12 synthetic projects (`?n=`).
+**Rule:** A layout computed from estimates is checked against the boxes the browser drew, at the smallest size it supports and with more content than there is today.
+
+## Lesson: an overlay sized to its neighbour breaks when the parent gains padding
+**Problem:** On phones the name ran over the bright foot of the header still, and a dark strip appeared above the still.
+**Root cause:** The fade over the still is a pseudo-element placed at the top of the header and given the still's height. I had added padding to the header for the wide layout; on phones the still moved down by that padding and the fade did not.
+**Rule:** When one box is positioned to cover another, every breakpoint that changes the parent's padding resets it or moves both. Look at the narrow layout after any change made for the wide one.
+
+## Lesson: a "which section am I in" marker needs an end-of-page rule
+**Problem:** With About and Experience side by side, the bar marked only one of them, and on a tall window Skills and Contact were never marked because the page ends before they reach the marker line.
+**Correct pattern:** The marker is computed from positions on scroll (one frame at most): every section that crosses a line a quarter of the way down is marked, so two sections sharing a row are both marked, and once the page has reached its end the last section is.
+**Rule:** Test a scroll marker at the very end of the page and on the tallest window, not only after a jump.
+
+## Lesson: brief an image generator for structure, with placeholders for the person
+**Correct pattern:** For the 2D view I asked Codex for five concepts that differ in structure (rail, orbit map, console, flight path, table), gave it the palette, the rules ("cheap to draw", "essentials never behind a click") and three reference images, and had it write four lines per concept including the main risk. The owner's name, email and links were replaced by placeholders, and the reference images were cropped so none showed them. I then judged the images against the owner's own words, and did not simply take the generator's pick (it preferred the table; the owner had said "2d view doesnt have to mean plain").
+**Rule:** Concepts are options to judge against the request, not answers. Say which was chosen, which the generator preferred, and why they differ.
+
+## Lesson: a wider typeface moves everything that is sized by its text
+**Problem:** After the menu's typeface changed, the menu stood 35 px further left at 1366 px and its mark crossed the lander. Every menu check passed: they compared the menu with other interface elements, and the lander is in the 3D picture, not in the page.
+**Correct pattern:** The size of "LAUNCH" grows with the window at the rate the free sky beside the lander does. `tools/qa/menu.mjs` hides the menu, captures what is under its marks and labels and counts bright pixels (the hull is bright, the sky is not). The same check then showed that a phone held sideways had had the menu on the lander since before this round.
+**Rule:** When interface text sits beside something in the 3D picture, test against the picture's pixels, at every window shape, after any change to type.
+
+## Lesson: a loose descendant selector reaches into whatever is nested later
+**Problem:** `.plist li` styled the project rows, and also every tool chip inside an open row (chips are list items too): their borders changed and the first chip lost its top edge. My test used the same loose selector and pressed a chip where it meant the fourth project, then reported a fault in code that was working.
+**Rule:** Style and select list rows as direct children (`.plist > li`). When a test fails on working code, check what the selector actually matched before changing the code.
+
+## Lesson: hiding something for a measurement can be delayed by its own transition
+**Problem:** A new check hid the "Simple view" text, captured what was behind it and found it 15% bright on every window, including ones where it stands on black sky.
+**Root cause:** The text's own style delays a change of `visibility` by 0.7 s, so the capture still contained the text.
+**Rule:** When a test hides an element to look behind it, it switches the element's transition off first, and the result is sanity-checked on a case with a known answer.
+
+## Lesson: one row open at a time must not move the row that was pressed
+**Problem:** In the project list, opening a row while a row above it was open closed that one, and the pressed row jumped up by its height, sometimes off the screen. Leaving every row open avoided the jump but buried the new one under the old (the independent review caught that).
+**Correct pattern:** The pressed row's position is recorded before the change and compared in a layout effect after it; the page is scrolled by the difference in the same frame (`ProjectsList` in `src/ui/SimpleView.tsx`). `tools/qa/simple.mjs` checks that the row has not moved by more than a pixel.
+**Rule:** Whatever the visitor has just pressed stays under the finger.
