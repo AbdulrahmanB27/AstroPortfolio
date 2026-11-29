@@ -18,11 +18,15 @@
     "qa:perf": "node tools/qa/perf.mjs --vsync",
     "qa:reading": "node tools/qa/reading.mjs",
     "qa:phone": "node tools/qa/phone.mjs",
+    "qa:menu": "node tools/qa/menu.mjs",
+    "qa:simple": "node tools/qa/simple.mjs",
+    "qa:native": "node tools/qa/native.mjs",
     "qa:firefox": "node tools/qa/firefox.mjs",
     "qa:pace": "node tools/qa/pace.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.5",
+    "@fontsource/aldrich": "^5.3.0",
     "@fontsource/michroma": "^5.2.5",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",

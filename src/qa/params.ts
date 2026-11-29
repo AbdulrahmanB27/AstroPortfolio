@@ -42,6 +42,8 @@ export const qa = {
   /** Hide DOM chrome for clean 3D captures. */
   bare: q.get('bare') === '1',
   fps: q.get('fps') === '1',
+  /** Treat the screen as having this pixel ratio: tests a high-density screen in a browser that cannot emulate one. */
+  dpr: numOrNull('dpr'),
   secretOk: SECRET_OK,
   /** Comma-separated render toggles for diagnosing a frame, e.g. ?debug=nocorona,nobloom */
   debug: new Set((q.get('debug') ?? '').split(',').filter(Boolean)),

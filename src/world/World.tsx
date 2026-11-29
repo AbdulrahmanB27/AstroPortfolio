@@ -192,6 +192,10 @@ function PostFX() {
   // MSAA matters at 1x; at high pixel density it costs more than it shows
   // 2x is the ceiling: with dense rock scatter, 4x shades the costly ground material several times per pixel
   const samples = qa.debug.has('msaa4') ? 4 : qa.debug.has('msaa0') ? 0 : size.width < 700 || dpr >= 1.4 ? 0 : 2
+  useEffect(() => {
+    // ?debug=title: the render size in the window title, readable from outside a browser that is not automated
+    if (qa.debug.has('title')) document.title = `${Math.round(size.width * dpr)}x${Math.round(size.height * dpr)} dpr ${dpr} msaa ${samples} css ${size.width}x${size.height} screen ${window.devicePixelRatio}`
+  }, [size, dpr, samples])
   return (
     <EffectComposer multisampling={samples} frameBufferType={THREE.HalfFloatType}>
       {/* bloom is a blur: half resolution looks the same and costs a quarter */}
@@ -255,6 +259,67 @@ function Ready() {
   return null
 }
 
+/**
+ * Diagnostic (?debug=hdrscan): draws the scene into a buffer like the post-processing one and counts pixels that
+ * are not finite numbers. One such pixel is enough for the glow pass to smear a hard-edged black block across
+ * the frame, and no screenshot shows where it started. Results: window.__hdrscan.
+ */
+function HdrScan() {
+  const gl = useThree((s) => s.gl)
+  const frames = useRef(0)
+  const rt = useMemo(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true }), [])
+  const px = useRef(new Float32Array(0))
+  useEffect(() => () => rt.dispose(), [rt])
+  useFrame((state) => {
+    if (++frames.current % 12 !== 0) return
+    const w = gl.domElement.width
+    const h = gl.domElement.height
+    if (rt.width !== w || rt.height !== h) rt.setSize(w, h)
+    if (px.current.length !== w * h * 4) px.current = new Float32Array(w * h * 4)
+    const prev = gl.getRenderTarget()
+    gl.setRenderTarget(rt)
+    gl.clear()
+    gl.render(state.scene, state.camera)
+    const ctx = gl.getContext() as WebGL2RenderingContext
+    ctx.readPixels(0, 0, w, h, ctx.RGBA, ctx.FLOAT, px.current)
+    gl.setRenderTarget(prev)
+    const d = px.current
+    let nan = 0
+    let inf = 0
+    let max = 0
+    let x0 = w, y0 = h, x1 = -1, y1 = -1
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2]
+      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+        const m = r > g ? (r > b ? r : b) : g > b ? g : b
+        if (m > max) max = m
+        continue
+      }
+      if (r !== r || g !== g || b !== b) nan++
+      else inf++
+      const p = i / 4
+      const x = p % w
+      const y = h - 1 - Math.floor(p / w) // top-left origin, like a screenshot
+      if (x < x0) x0 = x
+      if (x > x1) x1 = x
+      if (y < y0) y0 = y
+      if (y > y1) y1 = y
+    }
+    const win = window as unknown as { __hdrscan?: { scans: number; bad: number; worst: unknown; last: unknown } }
+    const last = { nan, inf, max: +max.toFixed(1), size: `${w}x${h}`, box: nan + inf ? [x0, y0, x1, y1] : null, mode: app().mode, t: +fx.time.toFixed(2) }
+    const acc = win.__hdrscan ?? { scans: 0, bad: 0, worst: null, last: null }
+    acc.scans++
+    if (nan + inf) {
+      acc.bad++
+      const worst = acc.worst as { nan: number; inf: number } | null
+      if (!worst || nan + inf > worst.nan + worst.inf) acc.worst = last
+    }
+    acc.last = last
+    win.__hdrscan = acc
+  }, 2)
+  return null
+}
+
 function Scene() {
   return (
     <>
@@ -269,7 +334,9 @@ function Scene() {
       {/* always mounted (hidden until a project is focused) so its shaders are compiled behind the loader */}
       <ProbeSet />
       <FlightSet />
-      <PostFX />
+      {/* ?debug=nofx draws the scene straight to the screen: tells a fault in the scene from one in the post-processing */}
+      {!qa.debug.has('nofx') && <PostFX />}
+      {qa.debug.has('hdrscan') && <HdrScan />}
       <Ready />
     </>
   )
@@ -280,7 +347,7 @@ function dprRange() {
   const w = window.innerWidth
   const h = window.innerHeight
   const budget = Math.sqrt(3.2e6 / Math.max(1, w * h))
-  const max = Math.max(1, Math.min(window.devicePixelRatio || 1, 1.6, budget))
+  const max = Math.max(1, Math.min(qa.dpr ?? (window.devicePixelRatio || 1), 1.6, budget))
   return { min: Math.max(0.7, max * 0.62), max }
 }
 

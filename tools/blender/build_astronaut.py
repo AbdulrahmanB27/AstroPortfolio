@@ -231,6 +231,22 @@ armL, foreL = build_arm(-1)
 armR, foreR = build_arm(1)
 
 # ════════════════════════════════════════════════════════════════ legs ══
+# Stance: feet a shoulder's width apart (the shoulder joints are at x = ±0.27), toes turned out a little.
+# Degrees for (thigh, shin). A positive ry swings the foot towards -X.
+LEG_POSE = {
+    -1: ((1.0, 8.0, 5.0), (-2.0, 0.0, 0.0)),
+    1: ((3.0, -8.5, -7.0), (-5.0, 0.0, 0.0)),
+}
+
+
+def sole_fix(sx, ankle):
+    """The boot is one piece with the shin, so a leg that leans would stand on the edge of its sole.
+    This turns the boot, about the ankle and in the shin's own frame, so it is flat again once the leg is posed."""
+    th, sh = LEG_POSE[sx]
+    leg = Euler([deg(a) for a in th], 'XYZ').to_matrix() @ Euler([deg(a) for a in sh], 'XYZ').to_matrix()
+    fwd = leg @ Vector((0, 1, 0))
+    heading = Matrix.Rotation(math.atan2(-fwd.x, fwd.y), 3, 'Z')
+    return Matrix.Translation(ankle) @ (leg.inverted() @ heading).to_4x4() @ Matrix.Translation(-Vector(ankle))
 
 
 def build_leg(sx):
@@ -254,6 +270,8 @@ def build_leg(sx):
         plate('CalfStrapA', X, 0, 0.104, 270, 175, 0.385, 0.41, RUB, thick=0.008, na=10, nz=1, bev=0.002),
         plate('CalfStrapB', X, 0, 0.097, 270, 175, 0.245, 0.27, RUB, thick=0.008, na=10, nz=1, bev=0.002),
         ribbed('AnkleBellows', X, 0, 0.135, 0.185, 0.083, 2, 0.008, RUB),
+    ]
+    boot = [
         loft('BootUpper', [(X, 0.006, 0.15, 0.08, 0.085), (X, 0.02, 0.105, 0.086, 0.112), (X, 0.034, 0.06, 0.084, 0.142), (X, 0.036, 0.04, 0.08, 0.14)], FAB2, segs=22),
         box('ToeCap', (0.146, 0.112, 0.08), (X, 0.132, 0.066), mat=GRA, bev=0.03, segs=4),
         box('Sole', (0.166, 0.335, 0.044), (X, 0.034, 0.022), mat=RUB, bev=0.012, segs=3),
@@ -262,8 +280,13 @@ def build_leg(sx):
         box('BootStrap', (0.172, 0.03, 0.022), (X, 0.047, 0.122), (deg(-24), 0, 0), RUB, bev=0.006),
     ]
     for i in range(5):
-        sh.append(box('Tread', (0.17, 0.032, 0.012), (X, -0.096 + i * 0.066, 0.004), mat=DKM, bev=0.004))
-    shin = group('Shin' + ('R' if sx > 0 else 'L'), sh, K)
+        boot.append(box('Tread', (0.17, 0.032, 0.012), (X, -0.096 + i * 0.066, 0.004), mat=DKM, bev=0.004))
+    level = sole_fix(sx, (X, 0.0, 0.16))
+    for part in boot:
+        realize(part)
+        part.data.transform(level)
+        part.data.update()
+    shin = group('Shin' + ('R' if sx > 0 else 'L'), sh + boot, K)
     return thigh, shin
 
 
@@ -288,7 +311,7 @@ def pose(ob, rx=0.0, ry=0.0, rz=0.0):
     ob.rotation_euler = (deg(rx), deg(ry), deg(rz))
 
 
-# relaxed stance, weight on the left leg, looking up at the star
+# relaxed, feet a shoulder's width apart, looking up at the star
 pose(hips, 0, 0, 0)
 pose(torso, -2.0, 1.0, -2.0)
 pose(head, 9.0, 0, -6.0)
@@ -296,18 +319,22 @@ pose(armL, 5.0, -13.0, 0)
 pose(foreL, 16.0, -3.0, 0)
 pose(armR, -6.0, 15.0, 0)
 pose(foreR, 24.0, 4.0, 0)
-pose(thighL, 1.0, -6.0, -4.0)
-pose(shinL, -1.0, 0, 0)
-pose(thighR, 10.0, 8.0, 8.0)
-pose(shinR, -14.0, 0, 0)
+pose(thighL, *LEG_POSE[-1][0])
+pose(shinL, *LEG_POSE[-1][1])
+pose(thighR, *LEG_POSE[1][0])
+pose(shinR, *LEG_POSE[1][1])
 bpy.context.view_layer.update()
 
 meshes = [hips, torso, head, armL, foreL, armR, foreR, thighL, shinL, thighR, shinR]
 # drop the figure so the lowest sole sits on the ground
-low = min((o.matrix_world @ v.co).z for o in (shinL, shinR) for v in o.data.vertices)
+lows = [min((o.matrix_world @ v.co).z for v in o.data.vertices) for o in (shinL, shinR)]
+feet = [sum(((o.matrix_world @ v.co).x for v in o.data.vertices if (o.matrix_world @ v.co).z < min(lows) + 0.06), 0.0)
+        / max(1, sum(1 for v in o.data.vertices if (o.matrix_world @ v.co).z < min(lows) + 0.06)) for o in (shinL, shinR)]
+low = min(lows)
 root.location.z = -low
 bpy.context.view_layer.update()
-log('lowest point was', round(low, 4), 'tris', tri_count(meshes))
+log('lowest point was', round(low, 4), 'soles differ by', round(abs(lows[0] - lows[1]) * 1000, 1), 'mm',
+    'feet at x =', [round(f, 3) for f in feet], 'tris', tri_count(meshes))
 
 bake_ao(meshes, samples=64, distance=0.45)
 export_glb(os.path.join(MODELS, 'astronaut.glb'), [root] + meshes)

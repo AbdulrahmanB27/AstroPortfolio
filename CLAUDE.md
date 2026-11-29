@@ -41,9 +41,9 @@ Prefer **simple architecture with clear responsibilities.**
 
 # Architecture Overview
 
-The site contains three primary experience stages:
+The site starts on the home planet. Two places are reached from there, plus a plain view of the same content:
 
-### 1. Intro Planet Scene
+### 1. Home Planet Scene
 User begins on a **small rocky planet orbiting close to a star**.
 
 Visible elements:
@@ -52,21 +52,28 @@ Visible elements:
 - large star dominating the sky
 - faint orbit lines and distant planets
 
-Menu options appear visually aligned with the star:
+A short approach to the planet plays first (any key or *Skip* ends it).
 
-- About
-- Projects
-- Skills
-- Resume
-- Contact
+The menu has two buttons, **one per place, sized by weight**:
 
-This planet is **not selectable** and only serves as the starting location.
+- **Launch** → the projects (stages 2 and 3). The largest thing in the menu.
+- **Enter the cockpit** → About, Skills, Resume and Contact (stage 4). Smaller, directly under it.
+
+The two labels are set in capitals in the heading face (`--font-heading`, Aldrich): squared like the name's face, but narrower and sturdier, so *Launch* can be large. The second label is cut to the same width as *Launch*, so the two read as one sign.
+
+What a button leads to is a line of small text that shows **only while the button is pointed at or focused**. It appears in the gap under its label and moves nothing.
+
+**Simple view** (stage 6) is not a menu button. It is a line of small text in a corner, away from the menu, with nothing drawn round it (no pill, no border).
+
+Do not add a second button that leads to a place another button already reaches.
+
+From the surface this planet is only the starting location. In the system view it is the way back: selecting it lands.
 
 ---
 
 ### 2. Launch Transition
 
-Selecting the entry option triggers a cinematic sequence:
+Selecting **Launch** triggers a cinematic sequence:
 
 1. spacecraft engines ignite
 2. ship lifts off
@@ -84,11 +91,16 @@ The solar system contains:
 - central star
 - orbit rings
 - project planets
+- the home planet
 
 Interactions:
 
-- click planet → zoom to project
-- click star → enter personal section
+- click planet (or its label) → a survey probe brings up the project display
+- click empty space, the *Back* pill or `Esc` → back to the system view
+- click the home planet or the star → return to the surface
+- drag turns the system, wheel or pinch zooms
+
+There is no "Home" button in this view. A tip in the hint line says how to get back; prefer a gesture plus a short tip over an extra button.
 
 Planets may encode meaning:
 
@@ -96,6 +108,43 @@ Planets may encode meaning:
 - color = category
 - rings = featured project
 - moons = technologies used
+
+---
+
+### 4. Cockpit
+
+Selecting **Enter the cockpit** walks the astronaut up to the lander, the hatch opens, and the mission computer shows About, Skills, Resume and Contact as tabs. It reopens on the tab last read.
+
+*Exit cockpit* or `Esc` returns to the surface.
+
+---
+
+### 5. Reading a Display
+
+The project display and the mission computer are previews from a distance.
+
+- the first scroll, tap or click **only zooms in**; after that the page scrolls
+- `Esc`, a click outside, or scrolling up at the top (pulling down on a phone) zooms out
+- there is no zoom button; a status line under each display says what scrolling will do next
+
+---
+
+### 6. Simple View
+
+The whole portfolio on one page with no 3D, at its own address (`/#simple`). It is for a recruiter with two minutes, a slow device or a screen reader.
+
+Simple does not mean plain. It is themed like the rest of the site and may be interactive, but it must stay cheap to draw and must never hide the essentials behind a click:
+
+- header: the name, role and resume and contact buttons beside a still of the home scene (`public/media/site/home-still.webp`, made with `tools/qa/still.mjs`); under it one row of facts (degree, graduation, place, goal)
+- background: a painted starfield that does not move
+- projects, wide windows (1180 px and up): a flat chart of the star system (`src/ui/systemChart.ts`: the same lanes and places as the 3D overview, same planet type, colours, ring and moons). Picking a planet shows its project beside the chart; one project is open from the start
+- projects, narrower windows: every project as a row with its planet, type and one-line summary; a row opens in place
+- the bar at the top stays put: section links, the resume, and the way back to the 3D site
+- no canvas, no looping animation
+
+The concept images it was chosen from are in `docs/concepts/2d-view/`.
+
+`Esc`, its *Back* button or the browser's Back closes it. The 3D scene stops drawing while it is open, and a visitor who arrives on `/#simple` does not load the 3D scene until they leave it.
 
 ---
 
@@ -207,10 +256,10 @@ Do not introduce server dependencies.
 
 # Optional Visual Modes
 
-Admin panel includes toggles such as:
+The content studio (`/admin/`) includes settings such as:
 
-- schematic grid overlay
-- alternate background modes
+- schematic grid overlay (default on or off, opacity, density); `Shift` + `G` toggles it on the site
+- orbit speed
 
 These features must remain optional and lightweight.
 
@@ -223,15 +272,22 @@ Several hidden features exist.
 Examples:
 
 ### Hidden Flight Mode
-Allows users to pilot a ship through the solar system.
+Typing `↑ ↑ ↓ ↓ ← →` in the system view lets users pilot a ship through the solar system (WASD, or hold the mouse / touch).
+
+`Shift` boosts and leaves a trail. The star, planets, moons, home planet and station are solid.
+
+The code is typed on a keyboard, so flight mode cannot be unlocked on a phone.
 
 ### Death Star Discovery
-Flying far enough reveals a distant Death Star-like object.
+Flying far beyond the outer orbit reveals a distant Death Star-like station.
 
-Reaching it unlocks a **Millennium Falcon style ship**.
+Reaching it unlocks a second, **Millennium Falcon style ship** (the freighter).
 
 ### Alternate Launch Cutscene
-Holding a secret key combination during launch triggers a comedic alternate launch animation.
+`Alt`- or `Shift`-clicking **Launch** triggers a comedic alternate launch animation: the astronaut is tied to a landing leg.
+
+### Studio Shortcut
+Typing `admin` on the site opens the content studio.
 
 These features must **never interfere with the primary portfolio experience.**
 
