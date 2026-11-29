@@ -68,7 +68,7 @@ const settle = async (ms = 14000) => {
   return false
 }
 const tap = (sel, o) => (sizeName === 'phone' ? page.tap(sel, o) : page.click(sel, o))
-const menu = (key) => `.menu__item[data-key="${key}"]`
+const menu = (key) => `.chrome [data-key="${key}"]`
 
 // The dev server exposes the test handle without any ?view parameter, so this is the real first-run flow.
 await page.goto(base, { waitUntil: 'load' })
@@ -88,15 +88,16 @@ if (reduced) {
 await settle()
 await check('home_ready', { mode: 'home', busy: false })
 
-// three destinations, each to its own place
+// two places in the scene, the launch first, and a small switch to the plain page
 const labels = await page.evaluate(() => [...document.querySelectorAll('.menu__item .menu__label')].map((e) => e.textContent))
-record('menu_has_three_destinations', labels.length === 3, { labels })
+record('menu_has_two_destinations', labels.length === 2 && labels[0] === 'Launch', { labels })
+record('simple_view_is_a_separate_small_control', (await page.locator('.simplelink.is-on').count()) === 1 && (await page.locator('.menu .simplelink').count()) === 0)
 
 // Simple view: a plain page over the scene, with its own address; Escape closes it
 await tap(menu('simple'))
 await page.waitForTimeout(700)
 await check('simple_view_open', { mode: 'home', simple: true })
-const simple = await page.evaluate(() => ({ projects: document.querySelectorAll('.simple .sproject').length, want: window.__portfolio.app.getState().content.projects.length, hash: location.hash }))
+const simple = await page.evaluate(() => ({ projects: document.querySelectorAll('.simple .chart__planet, .simple .plist__row').length, want: window.__portfolio.app.getState().content.projects.length, hash: location.hash }))
 record('simple_view_lists_every_project', simple.projects === simple.want && simple.hash === '#simple', simple)
 await page.keyboard.press('Escape')
 await page.waitForTimeout(500)
@@ -237,8 +238,10 @@ await check('orbit_after_skip', { mode: 'orbit', busy: false })
 // the simple view has its own address: it opens straight from a link, and the browser's Back button closes it
 await page.goto('about:blank') // a change of #fragment alone would not reload the page
 await page.goto(base + '#simple', { waitUntil: 'load' })
-await page.waitForSelector('.simple .sproject', { timeout: 30000 })
+await page.waitForSelector('.simple .chart__planet, .simple .plist__row', { timeout: 30000 })
 record('simple_view_opens_from_its_link', (await state()).simple === true, { url: page.url() })
+await page.waitForTimeout(1500)
+record('arriving_on_the_simple_view_does_not_load_the_3d_scene', (await page.locator('canvas').count()) === 0)
 await page.click('.simple__close')
 await page.waitForFunction(() => { const s = window.__portfolio.app.getState(); return s.mode === 'home' && !s.busy && s.sceneReady }, null, { timeout: 150000 })
 await page.waitForTimeout(600)

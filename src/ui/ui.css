@@ -20,6 +20,9 @@
   z-index: 2;
   pointer-events: none;
   overflow: hidden;
+  /* "hidden" can still be scrolled by script, and a browser does so to bring a focused control fully into view
+     (the menu's soft backing reaches past the window's edge). "clip" cannot be scrolled at all. */
+  overflow: clip;
 }
 .chrome > * {
   pointer-events: none;
@@ -66,6 +69,10 @@
 
 /* ─────────────────────────────────────────────────────────── menu ── */
 .menu {
+  /* The size of "Launch"; the label under it is cut to the same width, so the two read as one sign.
+     It grows with the window at the rate the gap between the lander and the window's edge does, so the
+     menu keeps clear of the lander at every width. */
+  --launch: clamp(36px, 2.6vw + 5px, 58px);
   position: absolute;
   right: clamp(22px, 4.6vw, 92px);
   top: 50%;
@@ -88,7 +95,9 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: clamp(8px, 1.9vh, 22px);
+  /* a label's hint appears in this gap (and the paddings round it): one line of hint, and no more, so the
+     two labels stay one group */
+  gap: calc(var(--launch) * 0.25 - 6px);
 }
 .menu li {
   opacity: 0;
@@ -102,12 +111,18 @@
   transition-delay: calc(var(--i) * 75ms + 140ms);
 }
 .menu__item {
+  --tick: 34px;
+  --tick-gap: 14px;
+  position: relative;
   display: grid;
-  grid-template-columns: 34px auto;
-  column-gap: 14px;
+  grid-template-columns: var(--tick) auto;
+  column-gap: var(--tick-gap);
   align-items: center;
   width: 100%;
-  padding: 9px 10px 9px 0;
+  /* wide enough for the longest hint, so a hint can never run off the edge of a narrow window */
+  min-width: calc(var(--tick) + var(--tick-gap) + 200px);
+  min-height: 40px;
+  padding: 8px 10px 8px 0;
   background: none;
   border: 0;
   text-align: left;
@@ -119,6 +134,11 @@
 .menu.is-on .menu__item {
   pointer-events: auto;
 }
+@media (pointer: coarse) {
+  .menu__item {
+    min-height: 44px;
+  }
+}
 .menu__tick {
   justify-self: end;
   width: 14px;
@@ -127,21 +147,37 @@
   opacity: 0.55;
   transition: width 0.22s var(--ease-out), background-color 0.22s ease, opacity 0.22s ease;
 }
+/* two destinations, sized by weight: the launch is the headline, the cockpit sits right under it */
 .menu__label {
-  font-size: clamp(20px, 1.05vw + 10px, 31px);
-  font-weight: 500;
-  letter-spacing: 0.012em;
+  font-family: var(--font-heading);
+  font-size: calc(var(--launch) * 0.36);
+  font-weight: 400;
+  letter-spacing: 0.14em;
   line-height: 1.12;
+  text-transform: uppercase;
+  white-space: nowrap;
   transition: transform 0.22s var(--ease-out);
 }
-/* three destinations: each one says where it goes, all the time */
+.menu__item--primary .menu__label {
+  font-size: var(--launch);
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+/* where a button leads is said only while it is pointed at or focused. The line sits in the gap under its
+   label, out of the layout, so nothing moves when it appears. */
 .menu__hint {
-  grid-column: 2;
-  margin-top: 4px;
-  font-size: 12.5px;
-  letter-spacing: 0.07em;
-  color: rgba(236, 231, 220, 0.6);
-  transition: color 0.2s ease;
+  position: absolute;
+  left: calc(var(--tick) + var(--tick-gap));
+  top: calc(100% - 5px);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: rgba(236, 231, 220, 0.86);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.25s var(--ease-out);
+  pointer-events: none;
 }
 .menu__item:hover,
 .menu__item:focus-visible {
@@ -149,11 +185,12 @@
 }
 .menu__item:hover .menu__hint,
 .menu__item:focus-visible .menu__hint {
-  color: rgba(236, 231, 220, 0.86);
+  opacity: 1;
+  transform: none;
 }
 .menu__item:hover .menu__tick,
 .menu__item:focus-visible .menu__tick {
-  width: 34px;
+  width: var(--tick);
   background: var(--amber);
   opacity: 1;
 }
@@ -164,15 +201,21 @@
 .menu__item--primary {
   color: var(--ink);
 }
-.menu__item--primary .menu__hint,
-.menu__item--primary:hover .menu__hint,
-.menu__item--primary:focus-visible .menu__hint {
+.menu__item--primary .menu__hint {
+  /* the large label has no descenders: its hint sits closer, so it reads as belonging to it */
+  top: calc(100% - 12px);
   color: var(--amber);
 }
 .menu__item--primary .menu__tick {
   background: var(--amber);
   opacity: 1;
-  width: 22px;
+  width: min(26px, var(--tick));
+}
+/* one bright mark at a time: while the other button is pointed at, the mark beside Launch steps back */
+.menu:has(.menu__item:not(.menu__item--primary):is(:hover, :focus-visible)) .menu__item--primary .menu__tick {
+  width: 14px;
+  background: currentColor;
+  opacity: 0.55;
 }
 
 /* ───────────────────────────────────────────── small controls ── */
@@ -208,6 +251,47 @@
 .skip {
   right: var(--pad);
   bottom: var(--pad);
+}
+/* The plain page is a switch of view, not a destination in the scene: a line of small text in the corner,
+   with nothing drawn round it. Its padding is only room to hit; the text itself sits on the page margin.
+   It takes Skip's place a moment after Skip has gone, so a late press on Skip cannot land on it. */
+.simplelink {
+  --hit-x: 10px;
+  --hit-y: 12px;
+  position: absolute;
+  right: calc(var(--pad) - var(--hit-x));
+  bottom: calc(var(--pad) - var(--hit-y));
+  padding: var(--hit-y) var(--hit-x);
+  /* the tracking after the last letter is taken back, so the text ends on the margin */
+  margin-right: -0.2em;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 220, 0.88);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-shadow: 0 1px 12px rgba(2, 3, 5, 0.95), 0 0 3px rgba(2, 3, 5, 0.8);
+  /* a thin line under it is what says "this can be pressed", now that nothing is drawn round it */
+  text-decoration: underline;
+  text-decoration-color: rgba(236, 231, 220, 0.4);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.55em;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s, color 0.2s ease, text-decoration-color 0.2s ease;
+}
+.simplelink.is-on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.5s ease 0.7s, visibility 0s linear 0.7s, color 0.2s ease, text-decoration-color 0.2s ease;
+}
+.simplelink:hover,
+.simplelink:focus-visible {
+  color: var(--ink);
+  text-decoration-color: var(--amber);
 }
 .backbtn {
   left: var(--pad);
@@ -291,6 +375,10 @@
 }
 .loader.is-done {
   opacity: 0;
+}
+/* under the plain page nothing is seen, so nothing spins */
+.loader.is-covered .loader__orbit {
+  animation-play-state: paused;
 }
 .loader__mark {
   position: relative;
@@ -971,16 +1059,36 @@
     inset: -40px -200px -60px -60px;
     background: linear-gradient(180deg, rgba(3, 4, 7, 0), rgba(3, 4, 7, 0.84) 34%);
   }
+  /* no pointer on a phone, so no hint to make room for */
   .menu ul {
-    gap: 0;
+    gap: 2px;
   }
   .menu__item {
-    padding: 7px 10px 7px 0;
-    grid-template-columns: 24px auto;
-    column-gap: 12px;
+    --tick: 24px;
+    --tick-gap: 12px;
+    min-width: 0;
+    padding: 12px 10px 12px 0;
   }
-  .menu__label {
-    font-size: 23px;
+  .menu__item--primary {
+    padding: 6px 10px 4px 0;
+  }
+  .menu {
+    --launch: 40px;
+  }
+  /* the menu has the whole foot of a phone, so the view switch goes up under the name, on the far side */
+  .simplelink {
+    --hit-y: 15px;
+    top: calc(var(--pad) + 52px);
+    bottom: auto;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    margin-right: -0.16em;
+  }
+  /* on the narrowest phones the name takes two lines */
+  @media (max-width: 350px) {
+    .simplelink {
+      top: calc(var(--pad) + 72px);
+    }
   }
   .hint {
     font-size: 12px;
@@ -1665,8 +1773,11 @@ body {
   color: rgba(236, 231, 220, 0.7);
 }
 
-/* ───────────────────────────────────────── simple view: the site as one plain page ── */
+/* ─────────────────────────────── simple view: the site as one page, without the 3D scene ── */
 .simple {
+  --page: 1440px;
+  /* where the page's text starts: the margin, or further in once the window is wider than the page */
+  --edge: max(var(--pad), calc((100vw - var(--page)) / 2 + var(--pad)));
   position: absolute;
   inset: 0;
   z-index: 12;
@@ -1674,7 +1785,7 @@ body {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   pointer-events: auto;
-  background: radial-gradient(120% 60% at 50% -18%, rgba(242, 180, 90, 0.13), rgba(242, 180, 90, 0) 62%), var(--bg);
+  background: var(--bg);
   animation: simple-in 0.45s var(--ease-out);
 }
 .simple:focus {
@@ -1685,15 +1796,95 @@ body {
     opacity: 0;
   }
 }
+/* The sky behind the page: a warm wash from the star, and stars scattered over three large tiles (large, and
+   of different sizes, so no row of stars repeats within a screen). It is one painting that stays put while the
+   page scrolls over it; nothing in it moves, so it costs nothing to scroll. */
+.simple::before {
+  content: '';
+  position: sticky;
+  top: 0;
+  z-index: -1;
+  display: block;
+  height: 100vh;
+  margin-bottom: -100vh;
+  pointer-events: none;
+  background-image:
+    radial-gradient(80% 46% at 50% 0%, rgba(242, 180, 90, 0.09), rgba(242, 180, 90, 0) 72%),
+    radial-gradient(1.3px 1.3px at 386px 436px, rgba(255, 214, 160, 0.38), rgba(255, 214, 160, 0)),
+    radial-gradient(1.2px 1.2px at 766px 150px, rgba(236, 231, 220, 0.43), rgba(236, 231, 220, 0)),
+    radial-gradient(1.1px 1.1px at 191px 419px, rgba(255, 214, 160, 0.50), rgba(255, 214, 160, 0)),
+    radial-gradient(1.1px 1.1px at 588px 444px, rgba(255, 214, 160, 0.47), rgba(255, 214, 160, 0)),
+    radial-gradient(1.1px 1.1px at 30px 231px, rgba(236, 231, 220, 0.61), rgba(236, 231, 220, 0)),
+    radial-gradient(1.0px 1.0px at 195px 436px, rgba(236, 231, 220, 0.40), rgba(236, 231, 220, 0)),
+    radial-gradient(1.0px 1.0px at 134px 210px, rgba(236, 231, 220, 0.44), rgba(236, 231, 220, 0)),
+    radial-gradient(1.0px 1.0px at 546px 286px, rgba(255, 214, 160, 0.65), rgba(255, 214, 160, 0)),
+    radial-gradient(1.0px 1.0px at 336px 175px, rgba(190, 205, 230, 0.55), rgba(190, 205, 230, 0)),
+    radial-gradient(1.1px 1.1px at 80px 310px, rgba(236, 231, 220, 0.33), rgba(236, 231, 220, 0)),
+    radial-gradient(1.0px 1.0px at 576px 582px, rgba(255, 214, 160, 0.60), rgba(255, 214, 160, 0)),
+    radial-gradient(1.1px 1.1px at 577px 640px, rgba(236, 231, 220, 0.44), rgba(236, 231, 220, 0)),
+    radial-gradient(1.1px 1.1px at 627px 500px, rgba(236, 231, 220, 0.46), rgba(236, 231, 220, 0)),
+    radial-gradient(1.8px 1.8px at 846px 135px, rgba(236, 231, 220, 0.76), rgba(236, 231, 220, 0)),
+    radial-gradient(1.8px 1.8px at 860px 488px, rgba(236, 231, 220, 0.76), rgba(236, 231, 220, 0)),
+    radial-gradient(1.2px 1.2px at 369px 387px, rgba(236, 231, 220, 0.51), rgba(236, 231, 220, 0)),
+    radial-gradient(1.5px 1.5px at 514px 300px, rgba(190, 205, 230, 0.70), rgba(190, 205, 230, 0)),
+    radial-gradient(1.1px 1.1px at 423px 79px, rgba(190, 205, 230, 0.66), rgba(190, 205, 230, 0)),
+    radial-gradient(1.3px 1.3px at 331px 100px, rgba(236, 231, 220, 0.65), rgba(236, 231, 220, 0)),
+    radial-gradient(1.8px 1.8px at 1086px 286px, rgba(236, 231, 220, 0.80), rgba(236, 231, 220, 0)),
+    radial-gradient(1.8px 1.8px at 258px 258px, rgba(236, 231, 220, 0.74), rgba(236, 231, 220, 0)),
+    radial-gradient(0.9px 0.9px at 453px 402px, rgba(236, 231, 220, 0.45), rgba(236, 231, 220, 0)),
+    radial-gradient(1.0px 1.0px at 66px 17px, rgba(236, 231, 220, 0.55), rgba(236, 231, 220, 0)),
+    radial-gradient(1.6px 1.6px at 1025px 621px, rgba(236, 231, 220, 0.81), rgba(236, 231, 220, 0)),
+    radial-gradient(1.0px 1.0px at 1109px 334px, rgba(236, 231, 220, 0.52), rgba(236, 231, 220, 0)),
+    radial-gradient(1.1px 1.1px at 571px 662px, rgba(236, 231, 220, 0.37), rgba(236, 231, 220, 0)),
+    radial-gradient(1.2px 1.2px at 39px 549px, rgba(236, 231, 220, 0.36), rgba(236, 231, 220, 0)),
+    radial-gradient(1.7px 1.7px at 833px 131px, rgba(236, 231, 220, 0.88), rgba(236, 231, 220, 0)),
+    radial-gradient(0.9px 0.9px at 1065px 829px, rgba(255, 214, 160, 0.30), rgba(255, 214, 160, 0)),
+    radial-gradient(1.9px 1.9px at 384px 155px, rgba(190, 205, 230, 0.89), rgba(190, 205, 230, 0));
+  background-size:
+    100% 100%,
+    797px 631px,
+    797px 631px,
+    797px 631px,
+    797px 631px,
+    797px 631px,
+    797px 631px,
+    797px 631px,
+    797px 631px,
+    797px 631px,
+    941px 743px,
+    941px 743px,
+    941px 743px,
+    941px 743px,
+    941px 743px,
+    941px 743px,
+    941px 743px,
+    941px 743px,
+    941px 743px,
+    941px 743px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px,
+    1151px 887px;
+  background-repeat: no-repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat;
+}
 .simple__bar {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: clamp(10px, 2vw, 28px);
-  padding: 12px var(--pad);
-  background: rgba(5, 6, 10, 0.9);
+  /* in line with the page under it */
+  padding: 10px var(--edge);
+  /* solid: text scrolling under a see-through bar reads as a fault */
+  background: #05060a;
   border-bottom: 1px solid var(--line);
 }
 .simple__mark {
@@ -1708,7 +1899,8 @@ body {
   margin-right: auto;
 }
 .simple__bar nav button {
-  padding: 8px 8px;
+  position: relative;
+  padding: 9px 8px;
   background: none;
   border: 0;
   font-size: 13.5px;
@@ -1717,8 +1909,24 @@ body {
   cursor: pointer;
   transition: color 0.2s ease;
 }
-.simple__bar nav button:hover {
+.simple__bar nav button::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 3px;
+  height: 1px;
+  background: var(--amber);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.3s var(--ease-out);
+}
+.simple__bar nav button:hover,
+.simple__bar nav button.is-here {
   color: var(--ink);
+}
+.simple__bar nav button.is-here::after {
+  transform: none;
 }
 .simple__close {
   flex: none;
@@ -1739,67 +1947,179 @@ body {
   background: rgba(242, 180, 90, 0.1);
 }
 .simple__close span {
-  margin-right: 0.4em;
+  margin-right: 0.6em;
   letter-spacing: 0;
 }
-.simple__page {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: clamp(36px, 7vh, 84px) var(--pad) clamp(56px, 10vh, 120px);
-  font-size: clamp(15.5px, 0.25vw + 14px, 17.5px);
-  line-height: 1.65;
+.simple__close i {
+  font-style: normal;
 }
-.simple__hero {
-  padding-bottom: clamp(30px, 6vh, 60px);
+
+.simple__resume {
+  flex: none;
+  padding: 9px 6px;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  color: var(--amber);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
 }
-.simple__hero h1 {
+.simple__resume:hover {
+  color: var(--ink);
+}
+
+/* header: the place the 3D site opens on, as a still on the right, with the name beside it */
+.mast {
+  --mast-h: clamp(210px, 21vw, 330px);
+  /* the still is 3.08 times as wide as it is tall. Its first quarter is empty ground, where it fades in;
+     its last eighth, empty too, is pushed off the edge so the scene sits further from the text. */
+  --still-w: calc(var(--mast-h) * 3.08);
+  --still-off: calc(var(--still-w) * 0.12);
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* as tall as its text needs, and never shorter than the still is meant to be seen */
+  min-height: var(--mast-h);
+  padding: 26px 0 30px;
+  overflow: hidden;
+}
+.mast__still {
+  position: absolute;
+  top: 0;
+  right: calc(var(--still-off) * -1);
+  width: var(--still-w);
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  background: #0d0906;
+}
+/* the still sinks into the page on its left and at its foot */
+.mast::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--bg) calc(100% - var(--still-w) * 0.88), rgba(5, 6, 10, 0) calc(100% - var(--still-w) * 0.68)),
+    linear-gradient(180deg, rgba(5, 6, 10, 0.4) 0, rgba(5, 6, 10, 0) 26%, rgba(5, 6, 10, 0) 60%, rgba(5, 6, 10, 0.82) 88%, var(--bg) 100%);
+}
+.mast__id {
+  position: relative;
+  z-index: 1;
+  margin-left: var(--edge);
+  /* up to where the astronaut stands */
+  max-width: calc(100vw - var(--edge) - var(--still-w) * 0.67);
+  text-shadow: 0 1px 22px rgba(2, 3, 5, 0.9);
+}
+.mast h1 {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(20px, 2.1vw + 11px, 40px);
-  letter-spacing: 0.2em;
-  line-height: 1.35;
+  font-size: clamp(22px, 2.02vw, 42px);
+  letter-spacing: 0.14em;
+  line-height: 1.25;
   text-transform: uppercase;
 }
-.simple__role,
-.simple__page p.simple__role {
-  margin: 1em 0 0;
+.mast__role {
+  margin: 0.85em 0 0;
+  font-size: clamp(14px, 0.3vw + 11.6px, 17.5px);
+  letter-spacing: 0.05em;
   color: var(--amber);
-  letter-spacing: 0.04em;
 }
-.simple__tagline,
-.simple__page p.simple__tagline {
-  margin: 0.7em 0 0;
-  max-width: 44ch;
-  font-size: 1.3em;
-  line-height: 1.4;
+.mast__tagline {
+  margin: 0.9em 0 0;
+  max-width: 34ch;
+  font-size: clamp(17px, 0.75vw + 9.5px, 24px);
+  line-height: 1.36;
+  letter-spacing: -0.005em;
   color: var(--ink);
 }
-.simple__actions {
+.mast__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 1.8em;
+  margin-top: 1.5em;
+  text-shadow: none;
 }
-.simple__page > section {
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
-  column-gap: clamp(20px, 4vw, 56px);
-  padding: clamp(26px, 4.6vh, 46px) 0;
+.simple__page {
+  position: relative;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0 var(--pad) clamp(48px, 9vh, 110px);
+  font-size: clamp(15px, 0.2vw + 13.4px, 17px);
+  line-height: 1.62;
+}
+
+/* what a recruiter looks for first, and the ways to act on it */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  padding: clamp(6px, 1.2vh, 14px) 0 clamp(22px, 3.8vh, 36px);
+}
+.facts dl {
+  display: flex;
+  margin: 0;
+}
+.facts dl > div {
+  max-width: 290px;
+  padding: 2px clamp(16px, 1.7vw, 30px);
+  border-left: 1px solid var(--line-strong);
+}
+.facts dl > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.facts dt {
+  margin-bottom: 6px;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 220, 0.62);
+}
+.facts dd {
+  margin: 0;
+  font-size: clamp(14.5px, 0.2vw + 12.6px, 16.5px);
+  font-weight: 550;
+  line-height: 1.34;
+  color: var(--ink);
+}
+.facts dd small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.86em;
+  font-weight: 400;
+  color: var(--ink-dim);
+}
+.simple__page section {
+  padding: clamp(24px, 4.4vh, 44px) 0;
   border-top: 1px solid var(--line);
 }
+/* About and Experience share a row where there is room */
+.simple__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  column-gap: clamp(28px, 4.5vw, 76px);
+  border-top: 1px solid var(--line);
+}
+.simple__pair section {
+  border-top: 0;
+}
 .simple__page h2 {
-  margin: 0.35em 0 1.2em;
+  margin: 0 0 1.7em;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--amber);
 }
 .simple__page h3 {
   margin: 0;
-  font-size: 1.22em;
+  font-size: 1.16em;
   font-weight: 600;
   letter-spacing: -0.005em;
   line-height: 1.25;
@@ -1816,7 +2136,7 @@ body {
 .simple__page p {
   margin: 0 0 1em;
   max-width: 68ch;
-  color: rgba(236, 231, 220, 0.8);
+  color: rgba(236, 231, 220, 0.82);
 }
 .simple__page a:not(.btn) {
   color: var(--ink);
@@ -1836,7 +2156,7 @@ body {
 .slist li {
   position: relative;
   padding: 0.22em 0 0.22em 1.3em;
-  color: rgba(236, 231, 220, 0.8);
+  color: rgba(236, 231, 220, 0.82);
 }
 .slist li::before {
   content: '';
@@ -1847,48 +2167,400 @@ body {
   height: 1px;
   background: var(--amber-deep);
 }
-.sproject {
+.simple__page p.slinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.4em;
+  margin: 0 0 0.9em;
+}
+
+/* a project's planet, drawn flat: type, colours, size, ring and moons as in the 3D system */
+.planet {
+  --d: 30px;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--d);
+  height: var(--d);
+  isolation: isolate;
+  transition: transform 0.25s var(--ease-out);
+}
+.planet__disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 46%),
+    radial-gradient(circle at 74% 80%, rgba(3, 4, 7, 0) 30%, rgba(3, 4, 7, 0.82) 84%),
+    var(--pattern, none),
+    var(--a);
+  box-shadow: 0 0 0 1px rgba(3, 4, 7, 0.55), 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+.planet[data-type='gas'] .planet__disc {
+  --pattern: linear-gradient(172deg, transparent 0 14%, var(--b) 14% 23%, transparent 23% 38%, var(--c) 38% 44%, var(--b) 44% 56%, transparent 56% 70%, var(--c) 70% 76%, transparent 76%);
+}
+.planet[data-type='desert'] .planet__disc {
+  --pattern: linear-gradient(8deg, transparent 0 22%, var(--b) 22% 34%, transparent 34% 52%, var(--c) 52% 58%, transparent 58% 72%, var(--b) 72% 84%, transparent 84%);
+}
+.planet[data-type='ice'] .planet__disc {
+  --pattern: linear-gradient(156deg, var(--b) 0 26%, transparent 26% 60%, var(--c) 60% 72%, transparent 72%);
+}
+.planet[data-type='ocean'] .planet__disc {
+  --pattern: radial-gradient(ellipse 30% 22% at 36% 38%, var(--b) 0 96%, transparent 100%), radial-gradient(ellipse 24% 18% at 66% 62%, var(--b) 0 96%, transparent 100%), radial-gradient(ellipse 14% 9% at 30% 74%, var(--c) 0 96%, transparent 100%);
+}
+.planet[data-type='rock'] .planet__disc,
+.planet[data-type='moon'] .planet__disc {
+  --pattern: radial-gradient(ellipse 11% 11% at 62% 34%, var(--c) 0 92%, transparent 100%), radial-gradient(ellipse 15% 15% at 32% 60%, var(--c) 0 92%, transparent 100%), radial-gradient(ellipse 8% 8% at 70% 68%, var(--c) 0 92%, transparent 100%), radial-gradient(ellipse 20% 20% at 44% 30%, var(--b) 0 60%, transparent 100%);
+}
+.planet[data-type='ember'] .planet__disc {
+  --pattern: radial-gradient(ellipse 9% 9% at 44% 60%, var(--c) 0 55%, transparent 100%), radial-gradient(ellipse 6% 6% at 66% 36%, var(--c) 0 55%, transparent 100%), radial-gradient(ellipse 5% 5% at 30% 40%, var(--c) 0 55%, transparent 100%), radial-gradient(ellipse 24% 24% at 60% 58%, var(--b) 0 50%, transparent 100%);
+}
+.planet__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 190%;
+  height: 54%;
+  border: calc(var(--d) * 0.075) solid var(--b);
+  border-radius: 50%;
+  opacity: 0.78;
+  transform: translate(-50%, -50%) rotate(-20deg);
+}
+/* the near half of the ring passes in front of the planet */
+.planet__ring--front {
+  z-index: 1;
+  clip-path: inset(50% 0 0 0);
+}
+.planet__moon {
+  position: absolute;
+  width: max(4px, 17%);
+  height: max(4px, 17%);
+  border-radius: 50%;
+  background: #b7b2a8;
+  box-shadow: inset -1px -1px 1px rgba(3, 4, 7, 0.6);
+}
+.planet__moon[data-i='0'] {
+  right: -36%;
+  top: 2%;
+}
+.planet__moon[data-i='1'] {
+  left: -34%;
+  bottom: 6%;
+}
+.planet__moon[data-i='2'] {
+  right: -22%;
+  bottom: -28%;
+}
+
+/* Projects on a wide window: the system drawn flat, and beside it the project of the planet that is picked.
+   The chart is the 3D system seen from where its overview starts: the same lanes, each planet in its place. */
+.pchart {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(14px, 2.4vw, 28px);
-  padding: 1.7em 0;
-  border-top: 1px solid var(--line);
-}
-.sproject:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.sproject:last-child {
-  padding-bottom: 0;
-}
-.sproject.has-image {
-  grid-template-columns: minmax(150px, 230px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   align-items: start;
+  gap: clamp(24px, 3.2vw, 56px);
 }
-.sproject__image {
+/* a project's text can be longer than the chart is tall: the chart stays in view beside it */
+.chart {
+  position: sticky;
+  top: 76px;
+}
+.chart__map {
+  position: relative;
+  /* everything inside is sized from the chart's own width, so it keeps its proportions as it scales */
+  container-type: inline-size;
+  aspect-ratio: 1000 / 600;
+}
+.chart__orbits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart__orbits ellipse {
+  fill: none;
+  stroke: rgba(236, 231, 220, 0.22);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.3s ease;
+}
+.chart__orbits ellipse.is-picked {
+  stroke: rgba(242, 180, 90, 0.72);
+}
+.chart__star {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7.6cqw;
+  height: 7.6cqw;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 44% 42%, #fff4da, #f7c773 44%, #dd8d31 76%, #b96a1d);
+  box-shadow: 0 0 2.4cqw 0.6cqw rgba(242, 180, 90, 0.38), 0 0 9cqw 3.4cqw rgba(242, 180, 90, 0.12);
+}
+.chart ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chart li {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.chart li.is-picked {
+  z-index: 2;
+}
+.chart li:hover,
+.chart li:focus-within {
+  z-index: 3;
+}
+.chart__planet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transform: translate(-50%, -50%);
+  /* the label's type: 16 units of a chart 1000 wide, held between readable limits */
+  font-size: clamp(11px, 1.6cqw, 13.5px);
+  line-height: 0;
+  cursor: pointer;
+}
+/* the ring that marks the planet that is picked */
+.chart__planet::before {
+  content: '';
+  position: absolute;
+  inset: -24%;
+  border: 1.5px solid var(--amber);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.84);
+  transition: opacity 0.25s ease, transform 0.35s var(--ease-out);
+}
+.chart__planet.has-ring::before {
+  inset: -56%;
+}
+.chart__planet.is-picked::before {
+  opacity: 1;
+  transform: none;
+}
+.chart__planet:hover .planet,
+.chart__planet:focus-visible .planet {
+  transform: scale(1.1);
+}
+.chart__label {
+  --gap: 0.56em;
+  position: absolute;
+  display: grid;
+  gap: 0.22em;
+  width: max-content;
+  max-width: 12.5em;
+  padding: 0.38em 0.62em 0.42em;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(8, 9, 12, 0.88);
+  line-height: 1.25;
+  text-align: left;
+  transition: border-color 0.2s ease;
+}
+.chart__label b {
+  font-weight: 650;
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+.chart__label i {
+  font-style: normal;
+  font-size: max(10px, 0.78em);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 220, 0.8);
+}
+/* A label sits on the side of its planet where it keeps clear of the others (chosen in systemChart.ts,
+   which mirrors these rules). A ringed planet reaches further sideways than its disc. */
+.chart__planet.has-ring .chart__label {
+  --reach: 45%;
+}
+.chart__label[data-side='e'] {
+  left: calc(100% + var(--reach, 0%) + var(--gap));
+  top: 50%;
+  transform: translateY(-50%);
+}
+.chart__label[data-side='w'] {
+  right: calc(100% + var(--reach, 0%) + var(--gap));
+  top: 50%;
+  transform: translateY(-50%);
+}
+.chart__label[data-side='n'] {
+  bottom: calc(100% + var(--gap));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.chart__label[data-side='s'] {
+  top: calc(100% + var(--gap));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.chart__label[data-side='ne'] {
+  left: 80%;
+  bottom: 80%;
+}
+.chart__label[data-side='nw'] {
+  right: 80%;
+  bottom: 80%;
+}
+.chart__label[data-side='se'] {
+  left: 80%;
+  top: 80%;
+}
+.chart__label[data-side='sw'] {
+  right: 80%;
+  top: 80%;
+}
+.chart__planet:hover .chart__label,
+.chart__planet:focus-visible .chart__label {
+  border-color: var(--line-strong);
+}
+.chart__planet.is-picked .chart__label {
+  border-color: var(--amber);
+}
+.chart__planet.is-picked .chart__label b {
+  color: var(--amber);
+}
+.simple__page p.chart__hint {
+  margin: 0.4em 0 0;
+  max-width: none;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: rgba(236, 231, 220, 0.56);
+}
+
+/* one project: its planet and title, a picture, what it is, what it was built with, where to see it */
+.pcard {
+  min-width: 0;
+}
+.pcard__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.pcard__head .planet {
+  margin: 0 6px;
+}
+.simple__page .pcard__head h3 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(21px, 1.2vw + 7px, 30px);
+  letter-spacing: 0.01em;
+  line-height: 1.14;
+}
+.simple__page p.pcard__meta {
+  margin: 0.55em 0 0;
+  font-size: 0.76em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 220, 0.62);
+}
+.pcard__step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--ink-dim);
+}
+.pcard__step button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0 0 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: none;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.pcard__step button:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+/* shown once when a project is picked; nothing here keeps moving */
+.pcard__body {
+  animation: card-in 0.3s var(--ease-out);
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.pcard__image {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
-  object-fit: cover;
-  border-radius: 6px;
-  background: var(--panel-2);
-  box-shadow: 0 0 0 1px var(--line);
+  /* shown whole: a wordmark or a square render must not lose its ends to fit the frame */
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line), 0 22px 44px -26px rgba(0, 0, 0, 0.95);
 }
-.sproject__meta,
-.simple__page p.sproject__meta {
-  margin: 0.35em 0 0.7em;
-  font-size: 0.8em;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(236, 231, 220, 0.6);
+.pcard__plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(90% 120% at 18% 0%, rgba(242, 180, 90, 0.1), rgba(242, 180, 90, 0) 60%), var(--panel);
 }
-.simple__page p.sproject__summary {
+/* the arc of its orbit, passing behind the planet */
+.pcard__plate::before {
+  content: '';
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: 50%;
+  height: 220%;
+  border-top: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+.pcard__lead {
+  margin-bottom: 16px;
+}
+.pcard__more {
+  margin-top: 18px;
+}
+.simple__page p.pcard__summary {
   margin-bottom: 0.7em;
+  font-size: 1.06em;
   color: var(--ink);
 }
-.sproject details {
-  margin: 0 0 1em;
+.simple__page .pcard__lead p.slinks {
+  margin-bottom: 0;
 }
-.sproject summary {
+.pcard .chips {
+  margin-bottom: 1em;
+}
+.simple__page .chips li {
+  font-size: 0.8em;
+  background: rgba(5, 6, 10, 0.5);
+}
+.pcard details {
+  margin: 0;
+}
+.pcard summary {
   display: inline-block;
   padding: 0.2em 0;
   font-size: 0.86em;
@@ -1897,35 +2569,110 @@ body {
   cursor: pointer;
   list-style: none;
 }
-.sproject summary::-webkit-details-marker {
+.pcard summary::-webkit-details-marker {
   display: none;
 }
-.sproject summary::after {
+.pcard summary::after {
   content: ' +';
 }
-.sproject details[open] summary::after {
+.pcard details[open] summary::after {
   content: ' −';
 }
-.sproject details p {
+.pcard details p {
   margin-top: 0.7em;
 }
-.sproject .chips {
-  margin-bottom: 0.9em;
-}
-.simple__page .chips li {
-  font-size: 0.8em;
-}
-.sproject__links,
-.simple__page p.sproject__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4em 1.4em;
+
+/* Projects on a narrower window: every project as a row that says what it is; a row opens in place */
+.plist {
+  list-style: none;
   margin: 0;
+  padding: 0;
 }
+.plist > li {
+  border-top: 1px solid var(--line);
+}
+.plist > li:first-child {
+  border-top: 0;
+}
+.plist__row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 13px 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.plist__row .planet {
+  justify-self: center;
+}
+.plist__text {
+  display: grid;
+  gap: 3px;
+}
+.plist__text b {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 1.16em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.plist__text i {
+  font-style: normal;
+  font-size: 0.74em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 220, 0.62);
+}
+.plist__text span {
+  line-height: 1.42;
+  color: rgba(236, 231, 220, 0.82);
+}
+.plist__mark {
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  border-right: 1.5px solid var(--amber);
+  border-bottom: 1.5px solid var(--amber);
+  transform: rotate(45deg);
+  transition: transform 0.25s var(--ease-out);
+}
+.plist .is-open .plist__mark {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+/* an open row on a tablet: what it is and where to see it across the top, then the picture with the
+   tools and the long text beside it */
+.pcard--inline {
+  display: grid;
+  grid-template-columns: minmax(200px, 340px) minmax(0, 1fr);
+  grid-template-areas: 'lead lead' 'image more';
+  align-items: start;
+  column-gap: clamp(16px, 3vw, 30px);
+  padding: 0 2px 26px 62px;
+}
+.pcard--inline[hidden] {
+  display: none;
+}
+.pcard--inline .pcard__image {
+  grid-area: image;
+}
+.pcard--inline .pcard__lead {
+  grid-area: lead;
+}
+.pcard--inline .pcard__more {
+  grid-area: more;
+  margin-top: 0;
+}
+
 .sentry {
   padding: 0 0 1.5em;
 }
-.sentry__where,
 .simple__page p.sentry__where {
   display: flex;
   flex-wrap: wrap;
@@ -1941,22 +2688,95 @@ body {
 }
 .sskills {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 1.6em clamp(20px, 4vw, 56px);
 }
 .sskills h4 {
-  margin-top: 0.35em;
+  margin-top: 0;
 }
-.simple__email,
+.scontact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6em 3em;
+}
 .simple__page p.simple__email {
+  margin-bottom: 0;
   font-size: 1.25em;
+}
+.simple__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em 2em;
+  padding-top: clamp(26px, 4.6vh, 46px);
+  border-top: 1px solid var(--line);
+}
+.simple__page .simple__foot p {
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+/* no room for the name beside the still: the still becomes a band, and the name stands at its foot */
+@media (max-width: 899px) {
+  .mast {
+    --mast-h: clamp(150px, 22vh, 260px);
+    display: block;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .mast__still {
+    position: static;
+    display: block;
+    width: 100%;
+    height: var(--mast-h);
+    /* a phone shows the star, the lander and the ringed planet: the astronaut would be cut by its edge */
+    object-position: 66% 50%;
+  }
+  .mast::after {
+    inset: 0 0 auto;
+    height: var(--mast-h);
+    background: linear-gradient(180deg, rgba(5, 6, 10, 0.38) 0, rgba(5, 6, 10, 0) 24%, rgba(5, 6, 10, 0) 52%, rgba(5, 6, 10, 0.84) 86%, var(--bg) 100%);
+  }
+  .mast__id {
+    margin: -38px var(--pad) 0;
+    max-width: none;
+  }
+  .mast h1 {
+    font-size: clamp(21px, 5.4vw, 32px);
+  }
+  .facts {
+    padding-top: 30px;
+  }
+  .facts dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 22px;
+    width: 100%;
+  }
+  .facts dl > div {
+    max-width: none;
+    padding: 0;
+    border: 0;
+  }
+  .simple__pair {
+    display: block;
+    border-top: 0;
+  }
+  .simple__pair section {
+    border-top: 1px solid var(--line);
+  }
 }
 @media (max-width: 760px) {
   .simple__bar {
-    padding: 10px 14px;
-    gap: 8px;
+    padding: 8px 12px;
+    gap: 4px;
   }
-  .simple__mark {
+  .simple__mark,
+  .simple__resume {
     display: none;
   }
   .simple__bar nav {
@@ -1964,38 +2784,90 @@ body {
     scrollbar-width: none;
     gap: 0;
     margin-left: -8px;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent);
   }
   .simple__bar nav::-webkit-scrollbar {
     display: none;
   }
+  /* all five section links fit beside the close button on a 390 px phone, with room between them; on a
+     narrower one the row scrolls sideways */
   .simple__bar nav button {
     white-space: nowrap;
-    padding: 9px 9px;
+    padding: 12px 7px;
     font-size: 13px;
+    letter-spacing: 0;
+  }
+  .simple__bar nav button::after {
+    left: 7px;
+    right: 7px;
+    bottom: 5px;
   }
   .simple__close {
-    padding: 9px 12px;
-    letter-spacing: 0.1em;
+    padding: 10px 9px;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+  }
+  /* "Back to the" and "site" go ("← 3D" is left; the full name stays in its label for screen readers):
+     the section links need the room */
+  .simple__close i {
+    display: none;
   }
   .simple__page {
     padding-left: 20px;
     padding-right: 20px;
   }
-  .simple__page > section {
-    grid-template-columns: minmax(0, 1fr);
+  .mast__id {
+    margin-left: 20px;
+    margin-right: 20px;
   }
-  .simple__page h2 {
-    margin: 0 0 1.4em;
+  .pcard--inline {
+    display: block;
+    padding-left: 2px;
   }
-  .sproject.has-image {
-    grid-template-columns: minmax(0, 1fr);
+  .pcard--inline .pcard__more {
+    margin-top: 16px;
+  }
+  .pcard--inline .pcard__plate {
+    aspect-ratio: 16 / 6;
+  }
+}
+/* the smallest phones: the five section links still fit beside the way back */
+@media (max-width: 380px) {
+  .simple__bar nav button {
+    padding: 12px 5px;
+    font-size: 12px;
+  }
+  .simple__bar nav button::after {
+    left: 5px;
+    right: 5px;
+  }
+}
+@media (max-width: 480px) {
+  /* the resume across the full width, the other ways to reach out in one row under it */
+  .mast__actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  }
+  .mast__actions .btn {
+    justify-content: center;
+  }
+  .mast__actions .btn--primary {
+    grid-column: 1 / -1;
+    padding-top: 0.8em;
+    padding-bottom: 0.8em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .simple {
+  .simple,
+  .pcard__body {
     animation: none;
+  }
+  .planet,
+  .plist__mark,
+  .chart__planet::before,
+  .simple__bar nav button::after {
+    transition: none;
   }
 }
 @media print {
@@ -2004,16 +2876,48 @@ body {
   }
 }
 
-/* Windows narrower than about 3:2 (tablets, split screens): the lander stands where the menu would be, so the
-   menu drops onto the open ground at the lower right. Phones (portrait) have their own layout above. */
-@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2) {
+/* A phone on its side (about 2:1 and wider, and short): there is little room between the lander and the
+   window's edge, so the menu is set smaller and closer to the edge. */
+@media (max-height: 480px) and (min-aspect-ratio: 2/1) {
+  .menu {
+    --launch: 36px;
+    right: 14px;
+  }
+  .menu__item {
+    --tick: 22px;
+    --tick-gap: 10px;
+    min-width: calc(var(--tick) + var(--tick-gap) + 174px);
+    padding-right: 4px;
+  }
+  .menu__hint {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Windows narrower than about 3:2 (tablets, split screens), and short windows up to 2:1 (an older phone on
+   its side): the lander stands where the menu would be, so the menu drops onto the open ground at the
+   lower right. Phones (portrait) have their own layout above. */
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2), (max-height: 480px) and (min-aspect-ratio: 3/2) and (max-aspect-ratio: 2/1) {
   .menu {
     top: auto;
     bottom: clamp(24px, 6vh, 64px);
     transform: none;
   }
   .menu::before {
-    inset: -56px -130px -70px -100px;
-    background: radial-gradient(closest-side, rgba(3, 4, 7, 0.8), rgba(3, 4, 7, 0.55) 55%, rgba(3, 4, 7, 0) 100%);
+    inset: -56px -130px -96px -100px;
+    background: radial-gradient(closest-side, rgba(3, 4, 7, 0.88), rgba(3, 4, 7, 0.68) 60%, rgba(3, 4, 7, 0) 100%);
+  }
+  /* the menu has the lower right corner here, so the view switch goes to the top */
+  .simplelink {
+    top: var(--pad);
+    bottom: auto;
+  }
+}
+/* on the short windows among those, the ringed planet hangs in the top right corner: the switch sits
+   lower, in the empty sky under it */
+@media (max-height: 480px) and (min-aspect-ratio: 3/2) and (max-aspect-ratio: 2/1) {
+  .simplelink {
+    top: calc(var(--pad) + 48px);
   }
 }

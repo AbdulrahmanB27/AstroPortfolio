@@ -53,15 +53,20 @@ Schema, defaults and validation: [`src/content/schema.ts`](src/content/schema.ts
 
 ## How to experience it
 
-- **First minute:** a short approach to the home planet (any key or *Skip* ends it), then a menu of three
-  destinations.
-- **Launch into orbit:** the projects. Drag to turn the system, wheel or pinch to zoom, pick a planet or its
+- **First minute:** a short approach to the home planet (any key or *Skip* ends it), then a menu of two
+  places, the larger one first. Pointing at a button says what it holds.
+- **Launch:** the projects. Drag to turn the system, wheel or pinch to zoom, pick a planet or its
   label (phones also get a project index). A survey probe brings up the project display. `Esc`, the *Back*
   pill or a click on empty space steps back.
 - **Enter the cockpit:** walk up to the lander, the hatch opens, the mission computer wakes with About,
   Skills, Resume and Contact. *Exit cockpit* or `Esc` returns to the surface.
-- **Simple view:** the whole portfolio as one plain, scrolling page with no 3D. It has its own address
-  (`/#simple`), so it can be linked to directly; `Esc`, its *Back* button or the browser's Back closes it.
+- **Simple view** (the small text in the corner): the whole portfolio on one page with no 3D, themed like
+  the rest. The name, resume and contact buttons sit beside a still of the home scene, with degree,
+  graduation, place and goal in one row under them. On a wide window the projects are a flat chart of the
+  star system: pick a planet and its project shows beside it. On a narrower one they are rows that open in
+  place. It has its own address (`/#simple`), so it can be linked to directly, and a visitor who arrives
+  there does not load the 3D scene until they leave it. `Esc`, its *Back* button or the browser's Back
+  closes it.
 - **Reading a display:** from a distance a display is a preview. The first scroll (or a tap or click on it)
   only zooms in; after that the page scrolls. `Esc`, scrolling up at the top (pulling down, on a phone) or a
   click outside pulls back.
@@ -71,7 +76,7 @@ Schema, defaults and validation: [`src/content/schema.ts`](src/content/schema.ts
 
 | Trigger | What happens |
 |---|---|
-| `Alt`- or `Shift`-click **Launch into orbit** | Alternate launch: the astronaut is tied to a landing leg |
+| `Alt`- or `Shift`-click **Launch** | Alternate launch: the astronaut is tied to a landing leg |
 | `↑ ↑ ↓ ↓ ← →` in the system view | Flight mode: hold the mouse / touch or use WASD, `Shift` boosts (and leaves a trail), `Esc` leaves. The star, planets, moons and the station are solid |
 | Fly far beyond the outer orbit | A station appears; reaching it unlocks a second ship |
 | `Shift` + `G` | Schematic radial grid on / off (default is set in the studio) |
@@ -123,6 +128,9 @@ npm run qa:admin       # studio round trip on a production build served like Git
 npm run qa:perf        # frame-rate measurement (run on mains power, with nothing else using the GPU)
 npm run qa:reading     # zoom ("reading") behaviour of the in-world displays (add -- --size phone | --firefox)
 npm run qa:phone       # every state on a phone with real touch input (add -- --size 360x640 | 844x390 ...)
+npm run qa:menu        # the home menu at nine window shapes: sizes, hints on hover, nothing moves, clear of the lander (add -- m1 --firefox, --size 667x375)
+npm run qa:simple      # the simple view at seven sizes: essentials on the first screen, chart or list, no canvas, no looping animation
+npm run qa:native -- n1 --firefox   # a visible window at the screen's own pixel density (the others run at 1x)
 npm run qa:firefox     # stills and console errors from the installed Firefox
 npm run qa:pace -- "view=home" launch     # frame pacing and shader links through one transition (--firefox)
 node tools/qa/return-trace.mjs ret --az 150 --el -16 --zoom 0.5 --real   # camera path of the return home
@@ -130,6 +138,7 @@ node tools/qa/strip.mjs strips "view=orbit" returnHome --scrub --drag 880,-160  
 node tools/qa/frametrace.mjs "view=home"    # per-second frame pacing and canvas size for one view
 node tools/qa/shader-links.mjs [--desktop]  # which shaders link slowly on a first visit, and when
 node tools/qa/panels.mjs [idFilter]         # every project display: content reachable from the top, images load
+node tools/qa/still.mjs "view=home&bare=1&t=6" public/media/site/home-still.webp   # the simple view's header still
 ```
 
 The dev server must be running for capture / journey / secrets / perf / panels. `qa:admin` builds its own copy.
@@ -137,5 +146,10 @@ The dev server must be running for capture / journey / secrets / perf / panels. 
 Read-only test states (no privileges, they only pick a scene): `?view=home`, `?view=cockpit&tab=resume`,
 `?view=orbit`, `?view=project&project=<id>`, `?view=intro&t=3`, `?view=launch&t=2.5`, plus `&n=12` to stress
 the system with synthetic projects. Views of the hidden features exist only in dev and `VITE_QA=1` builds.
+
+Render switches for tracking down a display fault (they work on the deployed site too): `?debug=nofx` draws
+without post-processing, `msaa0` without MSAA, `pcf` with the other shadow type, `title` puts the render size
+in the window title, `hdrscan` counts non-finite pixels into `window.__hdrscan`; `?dpr=2` treats the screen as
+high-density. Several can be combined: `?debug=title,msaa0`.
 
 Evidence for what was verified, and what was not, is in [`tasks/verification.md`](tasks/verification.md).

@@ -13,6 +13,7 @@ function Loader() {
   const ready = useApp((s) => s.sceneReady)
   const mode = useApp((s) => s.mode)
   const error = useApp((s) => s.contentError)
+  const covered = useApp((s) => s.simple)
   const initials = useApp((s) => s.content?.profile.initials) || 'AB'
   const { progress } = useProgress()
   const [gone, setGone] = useState(false)
@@ -24,7 +25,7 @@ function Loader() {
   }, [done])
   if (gone) return null
   return (
-    <div className={`loader${done ? ' is-done' : ''}`} role="status" aria-live="polite">
+    <div className={`loader${done ? ' is-done' : ''}${covered ? ' is-covered' : ''}`} role="status" aria-live="polite" aria-hidden={covered}>
       <div className="loader__mark" aria-hidden="true">
         <span className="loader__orbit" />
         <span className="loader__star" />
@@ -57,11 +58,10 @@ function Identity() {
   )
 }
 
-/** One button per place: the system of project planets, the cockpit's computer, and the plain page. */
-const MENU: { key: 'launch' | 'cockpit' | 'simple'; label: string; hint: string }[] = [
-  { key: 'launch', label: 'Launch into orbit', hint: 'Explore the projects' },
+/** The two places in the scene, in order of weight. What each holds is shown on hover or focus. */
+const MENU: { key: 'launch' | 'cockpit'; label: string; hint: string }[] = [
+  { key: 'launch', label: 'Launch', hint: 'Explore the projects' },
   { key: 'cockpit', label: 'Enter the cockpit', hint: 'About · Skills · Resume · Contact' },
-  { key: 'simple', label: 'Simple view', hint: 'Everything on one page' },
 ]
 
 function HomeMenu() {
@@ -71,23 +71,28 @@ function HomeMenu() {
   const show = mode === 'home' && !busy && !simple
   const go = (key: (typeof MENU)[number]['key']) => (e: MouseEvent) => {
     if (key === 'launch') director.launch(e.altKey || e.shiftKey)
-    else if (key === 'cockpit') director.openCockpit(useApp.getState().tab)
-    else director.setSimple(true)
+    else director.openCockpit(useApp.getState().tab)
   }
   return (
-    <nav className={`menu${show ? ' is-on' : ''}`} aria-label="Destinations" aria-hidden={!show}>
-      <ul>
-        {MENU.map((m, i) => (
-          <li key={m.key} style={{ ['--i' as string]: i }}>
-            <button type="button" className={`menu__item${m.key === 'launch' ? ' menu__item--primary' : ''}`} data-key={m.key} onClick={go(m.key)} tabIndex={show ? 0 : -1}>
-              <span className="menu__tick" aria-hidden="true" />
-              <span className="menu__label">{m.label}</span>
-              <span className="menu__hint">{m.hint}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <>
+      <nav className={`menu${show ? ' is-on' : ''}`} aria-label="Destinations" aria-hidden={!show}>
+        <ul>
+          {MENU.map((m, i) => (
+            <li key={m.key} style={{ ['--i' as string]: i }}>
+              <button type="button" className={`menu__item${m.key === 'launch' ? ' menu__item--primary' : ''}`} data-key={m.key} onClick={go(m.key)} tabIndex={show ? 0 : -1}>
+                <span className="menu__tick" aria-hidden="true" />
+                <span className="menu__label">{m.label}</span>
+                <span className="menu__hint">{m.hint}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {/* the plain page is a different view of the same content, not a place in the scene: a small switch, out of the way */}
+      <button type="button" className={`simplelink${show ? ' is-on' : ''}`} data-key="simple" title="The whole portfolio on one page, without the 3D scene" onClick={() => director.setSimple(true)} tabIndex={show ? 0 : -1} aria-hidden={!show}>
+        Simple view
+      </button>
+    </>
   )
 }
 
