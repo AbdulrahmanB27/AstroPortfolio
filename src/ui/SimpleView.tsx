@@ -231,7 +231,7 @@ function facts(c: Portfolio): [string, string, string?][] {
   return list
 }
 
-function Page({ c, leave }: { c: Portfolio; leave: () => void }) {
+function Page({ c, leave }: { c: Portfolio; leave: (() => void) | null }) {
   const p = c.profile
   const wide = useMedia(CHART_FITS)
   const email = isEmail(c.contact.email) ? c.contact.email : null
@@ -404,10 +404,16 @@ function Page({ c, leave }: { c: Portfolio; leave: () => void }) {
         </section>
 
         <footer className="simple__foot">
-          <p>The same portfolio is a small star system you can fly through.</p>
-          <button type="button" className="btn" onClick={leave}>
-            <span aria-hidden="true">←</span> Back to the 3D site
-          </button>
+          {leave ? (
+            <>
+              <p>The same portfolio is a small star system you can fly through.</p>
+              <button type="button" className="btn" onClick={leave}>
+                <span aria-hidden="true">←</span> Back to the 3D site
+              </button>
+            </>
+          ) : (
+            <p>The 3D version could not start in this browser. Everything it holds is on this page.</p>
+          )}
         </footer>
       </main>
     </>
@@ -421,6 +427,7 @@ function Page({ c, leave }: { c: Portfolio; leave: () => void }) {
  */
 export function SimpleView() {
   const on = useApp((s) => s.simple)
+  const no3d = useApp((s) => s.no3d)
   const content = useApp((s) => s.content)
   const root = useRef<HTMLDivElement>(null)
   const [here, setHere] = useState<string[]>([])
@@ -473,7 +480,8 @@ export function SimpleView() {
     const top = target.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - bar - 14
     page.scrollTo({ top, behavior: useApp.getState().reducedMotion ? 'auto' : 'smooth' })
   }
-  const leave = () => director.setSimple(false)
+  // with no 3D scene to go back to there is no way out to offer
+  const leave = no3d ? null : () => director.setSimple(false)
   const pdf = isSafeAsset(content.resume.pdf) ? assetUrl(content.resume.pdf) : null
   return (
     <div ref={root} className="simple" tabIndex={-1} role="region" aria-label="Simple view">
@@ -494,10 +502,12 @@ export function SimpleView() {
             Resume <span aria-hidden="true">↓</span>
           </a>
         )}
-        <button type="button" className="simple__close" aria-label="Back to the 3D site" onClick={leave}>
-          <span aria-hidden="true">←</span>
-          <i>Back to the </i>3D<i> site</i>
-        </button>
+        {leave && (
+          <button type="button" className="simple__close" aria-label="Back to the 3D site" onClick={leave}>
+            <span aria-hidden="true">←</span>
+            <i>Back to the </i>3D<i> site</i>
+          </button>
+        )}
       </div>
       <Page c={content} leave={leave} />
     </div>

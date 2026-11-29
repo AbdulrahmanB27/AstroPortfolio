@@ -29,6 +29,11 @@ float fbm3(vec3 p){float a=0.5,s=0.0;for(int i=0;i<3;i++){s+=a*snoise(p);p=p*2.0
 float fbm5(vec3 p){float a=0.5,s=0.0;for(int i=0;i<5;i++){s+=a*snoise(p);p=p*2.03+17.1;a*=0.5;}return s;}
 `
 
+// A Gaussian falloff. GLSL leaves pow() undefined for a negative base, even with an exponent of 2: Direct3D
+// happens to square it, other graphics back ends return "not a number", which the glow pass then smears into
+// a black block. So the square is written out.
+export const BELL = /* glsl */ `float bell(float x){ return exp(-x * x); }`
+
 // Cheap value noise for fine surface grain.
 export const VNOISE = /* glsl */ `
 float hash31(vec3 p){p=fract(p*0.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}

@@ -290,7 +290,7 @@ Not done / open:
 - On touch screens there is no hover, so the hints never show there. The buttons work; what the cockpit holds
   is only learned by entering it.
 - Emulated phones and tablets only; no real phone, no Safari.
-- Nothing from this round is committed or deployed.
+- Rounds 3 and 4 were committed together on 2026-11-28 and are live since then (pull request 9).
 - Asked on 2026-11-27, answered but not acted on: the personal email on the site and whether to restrict
   crawlers. Findings: the address is in `data/portfolio.json`, the resume PDF and every public commit; there
   is no phone number or street address anywhere; there is no `robots.txt`, sitemap or link-preview image, and
@@ -380,3 +380,91 @@ Not done / open:
 - Phones and tablets are emulated; no real phone, no Safari.
 - The Firefox black-screen report from round 3 is still not reproduced and not fixed.
 - Nothing from rounds 3 or 4 is committed or deployed.
+
+## 15. Owner feedback round 5 (2026-11-29)
+
+Rounds 3 and 4 are live since 2026-11-28 (pull request 9); the last line of section 14 is out of date.
+
+Asked for, in the owner's words: "fix the swipe fault and rerun the firefox check"; "im still getting the black
+box on my other device, and it doesnt just happen on firefox, its also happening on edge and probably chrome as
+well" (with a second screenshot); "when entering cockpit and the door opens, I dont want to just see a yellow
+filler wall, make it a little more interesting."
+
+Done:
+- [x] **A swipe that starts on a link zooms the display.** `src/ui/useReading.ts`: a finger that moves up the
+  display by more than 12 px zooms it wherever the touch began. A press on a link is still left to the link.
+  `phone.mjs` at 667x375 is 61/61 (was 59/61).
+- [x] **The Firefox check of the 2D view was run again: 111/111.** The first run this round was 107/111: on
+  four sizes "the pressed row does not move" failed by about 50 px. The page was not at fault. Firefox's
+  test driver scrolls a row to the middle of the window before it clicks, and the test measured that as the
+  page moving the row; pressed through the page itself the row stays exactly where it was. The test now
+  presses with the mouse at the row's own place.
+- [x] **The black block.** What the new report changed: it is on the owner's other device, in Firefox, Edge
+  "and probably chrome". So it follows the graphics chip or its driver, not the browser, and two rounds of
+  testing Firefox were aimed at the wrong thing.
+  - **Tried to make it appear here:** the home scene on every graphics back end this laptop has (Direct3D on
+    the Intel chip, Vulkan on the Intel chip, Microsoft's software renderer, Google's software renderer; the
+    OpenGL back end would not start for the site in a hidden window), at both reported window sizes, and
+    watched for 100 s at each. No pixel was ever anything but a finite number. Not reproduced.
+  - **Read the shaders for anything the GLSL standard leaves undefined.** Found in the ground material
+    (`src/world/materials.ts`): screen-space derivatives taken inside `if (fade > 0.001)`. A derivative is
+    undefined where the neighbouring pixel skipped the branch. Direct3D's compiler flattens such a branch, so
+    every browser on this Windows laptop was fine; other back ends keep it. Along the line 30 m from the
+    camera where the fine relief fades out, the bent normal can then become `normalize(0)`, which is "not a
+    number", and the glow pass spreads such a pixel into a block.
+  - **Forced that failure and compared it with the reports.** With the derivatives zeroed in the last band
+    before the cut-off, the home screen at 1863x916 shows a black block whose top edge is on the same row as
+    in both of the owner's screenshots (y = 323) and whose left edge is where the step is in the second one
+    (x = 323). `tasks/captures/round5/blackbox_forced_failure.png`.
+  - **Fixed:** the derivatives are taken for every pixel and the relief fades by its strength; the normal is
+    only replaced by a vector that has a length. The far globe (no relief) no longer runs the step at all.
+  - **Cleaned up the same class of fault elsewhere:** `pow(x, 2.0)` of a signed value in eight shader lines
+    (undefined for a negative base; Direct3D happens to square it) is now `bell(x)`; the planet shader's
+    view angle is clamped to 1 before `pow`; its highlight no longer normalises a vector that can be zero;
+    the lift-off dust clamps its two `pow` bases.
+  - **Made the frame immune:** one pixel that is not a finite number can no longer spread, whatever shader
+    and chip produced it. The post-processing chain mends such a pixel from its sound neighbours
+    (`MendEffect`) and the glow's first pass drops it (`keepGlowFinite`), both in `src/world/World.tsx`.
+    Shown with thirty broken pixels in the middle of the view: before, a 700 by 650 px black block; after, a
+    speck. `tools/qa/badpixel.mjs` keeps it that way (19/19): the pixels are really broken, the picture round
+    them is unchanged, and no view has a broken pixel of its own.
+  - **For the owner's device:** `/?debug=hdrscan` now shows, in the lower left corner, the graphics chip's
+    name, how many scans found broken pixels and where. A screenshot of that from the other device says
+    whether the scene still produces any there.
+- [x] **Behind the hatch.** The flat lit panel is gone. A doorway is cut through the hull (underlayer, the
+  plates that crossed it, the frame rebuilt as two jambs, a lintel and a sill) and a room is modelled behind
+  it: 2.5 m deep and wider than the doorway, with an inner pressure door (round amber port with bolts, hand
+  wheel, hinges, a lit sign over it, a keypad beside it), two ceiling lamps between beams, ribs and padded
+  panels on the walls, lockers and a status strip on the right, two air bottles and a wall cabinet on the
+  left, grab rails, pipes, a floor grating and a warning strip at the threshold. 3,300 triangles. Its light
+  comes from its own lamps and is baked into one 1024 px texture (`public/textures/airlock.webp`, 87 KB);
+  the room is drawn unlit and only while the door is off its seat, and the lamps come up as the door slides.
+  The lander file is 494 KB (was 483 KB). `tools/blender/build_rocket.py`, `src/world/HomeSet.tsx`.
+
+Independent read of the hatch (Codex, five frames with no page text in them): "It reads as a real space";
+asked whether the owner's complaint would still apply: "No." Scores 4/5 at the standing shot, 3/5 on a phone,
+4/5 on the last step. It listed defects; acted on: the helmet on a shelf read as an orange ball (a plain wall
+cabinet takes its place), the lamps and the port were blown out against dark walls (stronger lamps, lighter
+floor, a dimmer and smaller port with a bolted rim, gain down), the light strips at the foot of the walls
+read as light leaking through gaps (removed), and one fixed grab bar stood in the path of the sliding door
+and showed through it (removed; this was so before this round). Not re-scored after those changes.
+
+Found on the way; the owner said "Add 3D fallback first":
+- [x] **A browser that cannot draw the 3D scene gets the simple view, not a blank page.** Seen when the
+  OpenGL back end refused to start: the page threw and nothing was drawn. Two cases are covered. No WebGL 2
+  at all (an old machine, hardware acceleration off): asked once at start (`src/state/store.ts`), the scene
+  is never started and nothing is logged. WebGL 2 offered but the scene fails while starting (a refused
+  context, a model that does not load): a guard round the scene catches it (`SceneGuard` in `src/App.tsx`).
+  In both the simple view is the whole site: the two "Back to the 3D site" buttons are not shown, Escape
+  does not close it, one line at its foot says the 3D version could not start, and the address is left as
+  it was (someone it is sent to may have a browser that can draw). `tools/qa/no3d.mjs` plays both visitors
+  and a normal one: 36/36 in Chrome and in Firefox.
+
+Not done / open:
+- **The black block is not confirmed gone on the owner's device.** I could not make it appear on this
+  laptop; the fix rests on the forced failure matching the screenshots and on the guard. The device (its
+  operating system and graphics chip) is not known to me.
+- The reviewer also noted things on the lander's outside that were there before and were left alone: the
+  square window on the door reads as a plaque, and on a phone the landing gear is cropped at the sides.
+- Phones and tablets are emulated; no real phone, no Safari.
+- Committed and pushed to `claude/portfolio-rebuild` on 2026-11-29. Not merged into `main`, so not on the live site.

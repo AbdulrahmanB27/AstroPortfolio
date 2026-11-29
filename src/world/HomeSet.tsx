@@ -1,7 +1,7 @@
 import './draco'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
+import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { ASTRO_POS, ASTRO_UP, HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, ROCKET_POS, ROCKET_UP, STAR_POS } from './constants'
 import { fx } from './rig'
@@ -13,6 +13,10 @@ import { ROCKET_YAW } from './shots'
 const BASE = import.meta.env.BASE_URL
 export const HOME_ASSETS = [`${BASE}models/home_terrain.glb`, `${BASE}models/home_planet.glb`, `${BASE}models/astronaut.glb`, `${BASE}models/rocket.glb`]
 HOME_ASSETS.forEach((u) => useGLTF.preload(u))
+/** The room behind the lander's door: its own lamps, baked into one picture (tools/blender/build_rocket.py). */
+const AIRLOCK_LIGHT = `${BASE}textures/airlock.webp`
+useTexture.preload(AIRLOCK_LIGHT)
+const AIRLOCK_GAIN = 1.0
 
 const Y = new THREE.Vector3(0, 1, 0)
 const TETHER_POINTS = 28
@@ -124,13 +128,13 @@ function DustRing() {
 attribute vec3 aSeed; uniform float uAmt; uniform float uTime; uniform float uScale;
 varying float vFade; varying float vSeed;
 void main(){
-  float reach = 2.5 + (9.0 + 9.0 * aSeed.x) * pow(uAmt, 0.6);
+  float reach = 2.5 + (9.0 + 9.0 * aSeed.x) * pow(max(uAmt, 0.0), 0.6);
   vec3 p = vec3(position.x * reach, 0.5 + aSeed.y * 1.6 * uAmt + sin(uTime * 0.7 + aSeed.z * 6.28) * 0.15, position.z * reach);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float size = (3.0 + 5.0 * aSeed.z) * (0.6 + 1.1 * uAmt);
   gl_PointSize = size * uScale / max(-mv.z, 0.1);
-  vFade = smoothstep(0.0, 0.08, uAmt) * pow(1.0 - uAmt, 1.3);
+  vFade = smoothstep(0.0, 0.08, uAmt) * pow(max(1.0 - uAmt, 0.0), 1.3);
   vSeed = aSeed.x;
 }`,
       fragmentShader: /* glsl */ `
@@ -166,6 +170,7 @@ export function HomeSet() {
   const globe = useGLTF(HOME_ASSETS[1])
   const astro = useGLTF(HOME_ASSETS[2])
   const rocket = useGLTF(HOME_ASSETS[3])
+  const airlockLight = useTexture(AIRLOCK_LIGHT)
 
   const near = useRef<THREE.Group>(null)
   const globeRef = useRef<THREE.Group>(null)
@@ -232,7 +237,7 @@ void main(){
     line.visible = false
     return line
   }, [])
-  const parts = useRef<{ hatch?: THREE.Object3D; hatchGlow?: THREE.MeshStandardMaterial | null; engineGlow?: THREE.MeshStandardMaterial | null }>({})
+  const parts = useRef<{ hatch?: THREE.Object3D; airlock?: THREE.Mesh; airlockLamps?: THREE.MeshBasicMaterial; engineGlow?: THREE.MeshStandardMaterial | null }>({})
 
   const rocketQuat = useMemo(() => {
     const q = new THREE.Quaternion().setFromUnitVectors(Y, ROCKET_UP)
@@ -268,13 +273,23 @@ void main(){
     tuneProp(astro.scene)
     tuneProp(rocket.scene)
     parts.current.hatch = rocket.scene.getObjectByName('Hatch') ?? undefined
-    parts.current.hatchGlow = findMaterial(rocket.scene, 'HatchGlow')
     parts.current.engineGlow = findMaterial(rocket.scene, 'EngineGlow')
-    for (const mat of [parts.current.hatchGlow, parts.current.engineGlow]) if (mat) mat.toneMapped = false
-    // the export carries a zero emission strength, which glTF stores as a black emissive colour: restore the lamp colour
-    parts.current.hatchGlow?.emissive.set('#ffae5c')
-    // the lit panel was modelled just under the dark door frame: bring it a few centimetres proud of the frame
-    rocket.scene.getObjectByName('HatchGlow')?.scale.set(1.026, 1, 1.026)
+    if (parts.current.engineGlow) parts.current.engineGlow.toneMapped = false
+    // The room behind the door is lit by its own lamps, and that light is baked into its texture: no light
+    // or shadow of the scene reaches it, so it is drawn unlit and only its brightness is driven.
+    const airlock = rocket.scene.getObjectByName('Airlock') as THREE.Mesh | undefined
+    if (airlock) {
+      airlockLight.flipY = false
+      airlockLight.colorSpace = THREE.SRGBColorSpace
+      airlockLight.anisotropy = 8
+      airlockLight.needsUpdate = true
+      const lamps = new THREE.MeshBasicMaterial({ map: airlockLight, color: '#000000' })
+      airlock.material = lamps
+      airlock.castShadow = false
+      airlock.receiveShadow = false
+      parts.current.airlock = airlock
+      parts.current.airlockLamps = lamps
+    }
     // puppet joints
     const names = ['Hips', 'Torso', 'Head', 'ArmL', 'ForearmL', 'ArmR', 'ForearmR', 'ThighL', 'ShinL', 'ThighR', 'ShinR']
     for (const n of names) {
@@ -285,7 +300,7 @@ void main(){
       }
     }
     homeRefs.astronaut = astro.scene
-  }, [terrain, globe, astro, rocket])
+  }, [terrain, globe, astro, rocket, airlockLight])
 
   useFrame(({ camera }) => {
     const dist = camera.position.length()
@@ -329,7 +344,11 @@ void main(){
     }
     const p = parts.current
     if (p.hatch) p.hatch.rotation.y = fx.hatch * 0.64
-    if (p.hatchGlow) p.hatchGlow.emissiveIntensity = fx.hatchGlow * 0.95
+    if (p.airlock && p.airlockLamps) {
+      // behind a shut door there is nothing to draw; the lamps come up as the door slides aside
+      p.airlock.visible = fx.hatch > 0.001
+      p.airlockLamps.color.setScalar(fx.hatchGlow * AIRLOCK_GAIN)
+    }
     if (p.engineGlow) p.engineGlow.emissiveIntensity = fx.engine * 16
     updateGag()
   })

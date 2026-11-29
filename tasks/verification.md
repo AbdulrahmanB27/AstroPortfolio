@@ -379,14 +379,87 @@ Looked at by eye: the menu in fourteen typefaces; the final menu at rest and hov
 review fixes). Independent read: Codex, two passes on fourteen screenshots with the name replaced
 (`tasks/todo.md` section 14).
 
+## Owner feedback round 5 (2026-11-29, captures `r5s`, `r5sf`, `r5m`, `r5mf`, `r5bad`, `r5j*`, `r5r*`, `r5p`, `r5c`, `r5f`, `round5`)
+
+What was asked and what was done is in `tasks/todo.md` section 15. Everything below was run on the final code
+and the final lander model, in one batch, against the dev server.
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit`, `npm run build` | clean; `dist` 8.0 MB |
+| `qa:schema` | 7 projects, 0 errors, 0 warnings |
+| `simple.mjs`, seven sizes | Chrome 111/111, **Firefox 111/111** |
+| `menu.mjs`, nine window shapes | Chrome 121/121, Firefox 109/109 |
+| `badpixel.mjs` (new) | 19/19 |
+| `journey.mjs` laptop / phone / reduced motion / Firefox | 34/34 each |
+| `reading.mjs` laptop / phone / Firefox | 28/28, 24/24, 28/28 |
+| `phone.mjs` 390x844, 360x640, 320x568, 844x390, **667x375**, 1024x768 | 61/61 each (667x375 was 59/61) |
+| `phone.mjs` 412x915, 768x1024 | 62/62 each |
+| `secrets.mjs`, `qa:admin`, `panels.mjs` | 22/22, 15/15, all 7 project displays reachable |
+| `capture.mjs r5c`, `firefox.mjs r5f` | 37 captures with 0 console errors; Firefox stills, no errors |
+| `perf.mjs --vsync` (mains power, preview pane parked) | home, system view, cockpit: 60 fps at 1920x1080, no frame over 19 ms |
+
+**The Firefox run of the 2D view.** The first run this round was 107/111 (the pressed row "moved" 47 to 58 px
+on four sizes). Measured in Firefox with the press made through the page: row at 423 px before and after at
+390x844, 385 px before and after at 1024x768, with and without the browser's scroll anchoring. The movement
+was the test driver scrolling the row to the middle before its click. Test changed to press with the mouse
+at the row's place; second run 111/111.
+
+**The black block.**
+- Not reproduced: home, system view, cockpit and launch on Direct3D (Intel Arc 140V); home on Vulkan (same
+  chip), on Microsoft's software renderer and on Google's software renderer; home watched for 100 s at
+  1863x916 and at 1862x941 (443 and 450 scans). Every scan: 0 pixels that are not finite numbers, brightest
+  value 17 to 18. The OpenGL back end did not start for the site in a hidden window.
+- Forced failure of the ground shader at 1863x916: 5,546 broken pixels in a band x 695 to 1860, y 624 to
+  681; black block with its top edge at y = 323 and its left edge at x = 325. The owner's first screenshot
+  (1862x941): top edge y = 323. Their second (1863x916, about 20 px cut off the top): top edge 303, a step at
+  x = 323. `tasks/captures/round5/blackbox_forced_failure.png`.
+- After the fix, same view: 0 broken pixels on every scan.
+- The guard: with thirty broken pixels put in the middle of the view, 0.001% of the frame or less differs
+  from the clean frame outside a 6 px margin round them, at 1863x916, 1280x720 and 390x844; 0.00 to 0.01% of
+  the frame is pure black. Without the guard the same pixels gave a black block 700 by 650 px
+  (`blackbox_30_bad_pixels_before_guard.png`, `..._after_guard.png`).
+- Not verified: the owner's other device. I do not know its operating system or graphics chip.
+
+**The hatch.** Looked at by eye: the door shut, a third open and open from where the camera stops, at
+1600x900 in Chrome and Firefox and at 390x844; every 0.15 s of the walk and the push-in at 1600x900; the last
+steps with the fade to black removed (no gap in the room, nothing see-through); the shut door for light round
+its edge (none). Independent read by Codex on five frames before the last changes: 4/5, 3/5 (phone), 4/5; not
+re-scored after them. Build log: airlock 3,300 triangles, light bake 230 s at 160 samples, texture 87 KB,
+lander 2,772 KB before compression and 494 KB after.
+
+**No 3D, no blank page** (added after the batch above; captures `r5no3d`, `r5no3df`). Before: with the
+3D context refused, the page was an empty dark rectangle (seen on the OpenGL back end). After, with 3D taken
+away from the page in two ways (no WebGL at all; WebGL 2 offered, the scene's own request refused): the simple
+view fills the window, name and resume button on the first screen, 7 projects, no canvas, no button back to
+3D, one line at the foot, address unchanged, Escape does nothing. For the second way the log shows the path
+taken: the site's own test answered, the scene's two requests refused, "Error creating WebGL context" thrown
+and caught. Checks re-run on the final code after this change:
+
+| Check | Result |
+|---|---|
+| `no3d.mjs` (new), two sizes, both ways, plus a normal browser | Chrome 36/36, Firefox 36/36 |
+| `tsc --noEmit`, `npm run build` | clean |
+| `simple.mjs` | Chrome 111/111, Firefox 111/111 |
+| `menu.mjs` | Chrome 121/121 |
+| `journey.mjs` laptop / phone / reduced motion / Firefox | 34/34 each |
+| `phone.mjs` 390x844, 1024x768, 667x375 | 61/61 each |
+| `secrets.mjs`, `badpixel.mjs`, `qa:admin` | 22/22, 19/19, 15/15 |
+| `capture.mjs r5c` | 37 captures with 0 console errors |
+
+Not re-run after this change: `reading.mjs`, the other five phone sizes, `menu.mjs` in Firefox, `panels.mjs`,
+`firefox.mjs` (none of them touches the code that changed). Not tested: a real machine without WebGL; a 3D
+context that is lost after the scene has started.
+
 ## Not verified / not done
 - No real device was used: phone and tablet results are emulation in desktop Chrome (six sizes, real touch
   events through the DevTools protocol).
 - Chrome (system install, headless, ANGLE D3D11) and the installed Firefox (headless, and visible at the
-  screen's own density) were run. Safari and WebKit were not. The owner's own Firefox window has not been
-  observed, and the black block they reported in it on 2026-11-26 has not been reproduced.
-- Rounds 1 and 2 are deployed (2026-11-26); round 3 is not. Only the home screen was looked at on the live
-  site.
+  screen's own density) were run. Safari and WebKit were not. The black block the owner reported on
+  2026-11-26 and again on 2026-11-29 (on their other device, in several browsers) was never seen on this
+  laptop; its fix (round 5) is not confirmed on that device.
+- Rounds 1 to 4 are deployed (2026-11-28); round 5 is not. On the live site only the home screen and the
+  simple view were looked at, in the desktop app's own browser.
 - No screen-reader pass. Keyboard access was exercised only through the journeys (Tab/Enter/Escape paths).
 - Motion smoothness was judged from stills and frame-time numbers, not from recorded video.
 - No sound was implemented (optional in the brief).

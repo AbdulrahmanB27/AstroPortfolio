@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { PlanetSpec, PlanetType } from '../content/schema'
 import { STAR_POS } from './constants'
-import { SNOISE } from './glsl'
+import { BELL, SNOISE } from './glsl'
 
 /** Default palettes: base, secondary, accent, plus atmosphere rim. Muted but distinct. */
 export const PLANET_LOOKS: Record<PlanetType, { palette: [string, string, string]; rim: string; rimPower: number }> = {
@@ -43,6 +43,7 @@ void main(){
 
 const FRAG = /* glsl */ `
 ${SNOISE}
+${BELL}
 const int uType = PTYPE;   // compile-time: dead branches are dropped, each type compiles to a small program
 uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uRim;
 uniform float uSeed; uniform float uTime; uniform vec3 uStar; uniform float uDim; uniform float uBump;
@@ -70,7 +71,7 @@ float craters(vec3 p, float scale){
       float age = o2.x;                                   // 0 fresh .. 1 worn down
       float depth = mix(0.6, 0.18, age) * (0.6 + 0.8 * o2.y);
       float bowl = d < 1.0 ? -(1.0 - d * d) * depth : 0.0;
-      float rim = exp(-pow((d - 1.0) / mix(0.12, 0.24, age), 2.0)) * mix(0.26, 0.06, age) * smoothstep(1.38, 1.12, d);
+      float rim = bell((d - 1.0) / mix(0.12, 0.24, age)) * mix(0.26, 0.06, age) * smoothstep(1.38, 1.12, d);
       float peak = (rr > 0.27 && d < 0.3) ? (1.0 - d / 0.3) * 0.15 * (1.0 - age) : 0.0;
       h += bowl + rim + peak;
     }
@@ -164,22 +165,22 @@ void main(){
     vec2 sw = sc * vec2(1.0, 1.9);
     float rs = dot(sw, sw);
     float storm = exp(-rs * 26.0);
-    float collar = exp(-pow((sqrt(rs) - 0.25) / 0.05, 2.0));
+    float collar = bell((sqrt(rs) - 0.25) / 0.05);
     float swirl = 0.5 + 0.5 * sin(atan(sw.y, sw.x) * 2.0 + sqrt(rs) * 46.0 + t1 * 2.0);
-    float wake = exp(-pow((lat + 0.26) / 0.07, 2.0)) * smoothstep(0.1, 0.45, sc.x) * smoothstep(1.2, 0.4, sc.x);
+    float wake = bell((lat + 0.26) / 0.07) * smoothstep(0.1, 0.45, sc.x) * smoothstep(1.2, 0.4, sc.x);
     alb = mix(alb, mix(uA, uB, 0.5 + 0.5 * eddy), wake * 0.55);
     alb = mix(alb, uC * 0.72, collar * 0.45);
     alb = mix(alb, mix(uC * 1.25 + 0.04, uB, swirl * 0.55), storm * 0.9);
     // a second, paler storm on the far side, and a string of small ovals
     vec2 s2 = (vec2((lon < 0.0 ? lon + 6.2832 : lon) * 0.55, lat) - vec2(2.25, 0.22)) * vec2(1.0, 1.8);
     float r2 = dot(s2, s2);
-    alb = mix(alb, uC * 0.8, exp(-pow((sqrt(r2) - 0.17) / 0.04, 2.0)) * 0.35);
+    alb = mix(alb, uC * 0.8, bell((sqrt(r2) - 0.17) / 0.04) * 0.35);
     alb = mix(alb, uB * 1.1, exp(-r2 * 60.0) * 0.85);
     // a dark barge a third of the way round, so some storm is in view from any side
     vec2 s3 = (vec2((lon < -1.0 ? lon + 6.2832 : lon) * 0.55, lat) - vec2(1.35, -0.06)) * vec2(1.0, 2.6);
     float r3 = dot(s3, s3);
     alb = mix(alb, uC * 0.62, exp(-r3 * 95.0) * 0.85);
-    alb = mix(alb, uB, exp(-pow((sqrt(r3) - 0.13) / 0.03, 2.0)) * 0.3);
+    alb = mix(alb, uB, bell((sqrt(r3) - 0.13) / 0.03) * 0.3);
     float pl = lat - 0.36;
     alb = mix(alb, uB * 1.12, exp(-pl * pl * 900.0) * smoothstep(0.6, 0.95, 0.5 + 0.5 * sin(lon * 9.0 + uSeed)) * 0.75);
     // polar hoods
@@ -237,7 +238,7 @@ void main(){
   vec3 L = normalize(uStar - vWorld);
   vec3 V = normalize(cameraPosition - vWorld);
   float geo = dot(G, L);
-  float mu = max(dot(G, V), 0.0);
+  float mu = clamp(dot(G, V), 0.0, 1.0);                   // a hair above 1 would make the pow() below undefined
   bool gas = uType == 1;
   float ndl = geo;
 #if PTYPE != 1
@@ -264,9 +265,9 @@ void main(){
   vec3 col = alb * day * sun;
   if (gas) col *= mix(0.5, 1.0, pow(mu, 0.45));           // limb darkening: reads as depth of atmosphere
   if (cloud > 0.0) col = mix(col, vec3(1.0, 0.97, 0.93) * smoothstep(-0.1, 0.3, geo) * sun * 0.85, cloud * 0.8);
-  col += vec3(1.0, 0.9, 0.75) * pow(max(dot(G, normalize(L + V)), 0.0), 64.0) * gloss * day * 1.3;
+  col += vec3(1.0, 0.9, 0.75) * pow(max(dot(G, L + V) / max(length(L + V), 1e-4), 0.0), 64.0) * gloss * day * 1.3;
   // night side: a cool fill so no body ever vanishes into the sky
-  col += alb * vec3(0.05, 0.058, 0.072) * (1.0 + 1.6 * pow(1.0 - mu, 2.0));
+  col += alb * vec3(0.05, 0.058, 0.072) * (1.0 + 1.6 * (1.0 - mu) * (1.0 - mu));
   col += emi;
   float fres = pow(1.0 - mu, gas ? 4.5 : 3.0);
   col += uRim * fres * (0.2 + 0.8 * smoothstep(-0.3, 0.4, geo)) * (gas ? 1.35 : 1.0);

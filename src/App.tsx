@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import { World } from './world/World'
 import { Chrome } from './ui/Chrome'
 import { useApp, app } from './state/store'
@@ -14,6 +14,23 @@ import { flightState } from './world/FlightSet'
 // Test handle for automated QA (dev server and ?view= test states only; never a privileged API).
 if (import.meta.env.DEV || import.meta.env.VITE_QA === '1' || qa.view !== null) {
   ;(window as unknown as Record<string, unknown>).__portfolio = { app: useApp, director, fx, rig, systemRefs, screenDiscs, timeline: activeTimeline, flight: flightState }
+}
+
+/**
+ * If the 3D scene throws while starting (the browser offers WebGL 2 but will not give a context, a model fails
+ * to load), the visitor gets the plain page instead of an empty one.
+ */
+class SceneGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    director.without3d()
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
 }
 
 export function App() {
@@ -63,7 +80,11 @@ export function App() {
 
   return (
     <>
-      {content && sceneWanted && <World />}
+      {content && sceneWanted && (
+        <SceneGuard>
+          <World />
+        </SceneGuard>
+      )}
       <Chrome />
     </>
   )

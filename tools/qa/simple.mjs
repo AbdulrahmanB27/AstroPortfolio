@@ -121,8 +121,11 @@ for (const [width, height] of SIZES) {
     const row = page.locator('.plist__row').nth(3)
     const target = await row.locator('b').textContent()
     await scrollTo('.plist > li:nth-child(4)', 0.5)
-    const before = (await row.boundingBox()).y
-    await row.click()
+    const at = await row.boundingBox()
+    const before = at.y
+    // Pressed at its own place with the mouse. The driver's click() may first scroll the row to the middle of
+    // the window (Firefox's does, by half the row's height), and that would be measured as the page moving it.
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
     await page.waitForTimeout(500)
     const after = await page.evaluate(() => ({ open: [...document.querySelectorAll('.plist__row[aria-expanded="true"] b')].map((b) => b.textContent), body: !!document.querySelector('.plist > li:nth-child(4) .pcard__image'), small: [...document.querySelectorAll('.plist__row')].filter((r) => r.getBoundingClientRect().height < 44).length }))
     const moved = Math.round((await row.boundingBox()).y - before)
