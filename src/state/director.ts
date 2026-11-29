@@ -614,10 +614,21 @@ export const director = {
    */
   setSimple(on: boolean) {
     const st = app()
+    // with no 3D scene to go back to, the plain page is the site
+    if (!on && st.no3d) return
     if (st.simple !== on) st.set({ simple: on })
     const inUrl = window.location.hash === '#simple'
     if (on && !inUrl) window.history.pushState(null, '', '#simple')
     else if (!on && inUrl) window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  },
+
+  /**
+   * The 3D scene failed to start. The visitor gets the plain page instead of an empty one, and it stays. The
+   * address is left alone: someone they send it to may well have a browser that can draw the scene.
+   */
+  without3d() {
+    active?.kill()
+    app().set({ no3d: true, simple: true })
   },
 
   /** Step back one level (Escape / back buttons). */

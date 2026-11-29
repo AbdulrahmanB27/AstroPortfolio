@@ -113,7 +113,7 @@ Planets may encode meaning:
 
 ### 4. Cockpit
 
-Selecting **Enter the cockpit** walks the astronaut up to the lander, the hatch opens, and the mission computer shows About, Skills, Resume and Contact as tabs. It reopens on the tab last read.
+Selecting **Enter the cockpit** walks the astronaut up to the lander, the hatch slides open on a lit airlock (a small room with an inner pressure door; its light is baked, it is drawn unlit), and the mission computer shows About, Skills, Resume and Contact as tabs. It reopens on the tab last read.
 
 *Exit cockpit* or `Esc` returns to the surface.
 
@@ -145,6 +145,8 @@ Simple does not mean plain. It is themed like the rest of the site and may be in
 The concept images it was chosen from are in `docs/concepts/2d-view/`.
 
 `Esc`, its *Back* button or the browser's Back closes it. The 3D scene stops drawing while it is open, and a visitor who arrives on `/#simple` does not load the 3D scene until they leave it.
+
+If the browser cannot draw the 3D scene (no WebGL 2, or the scene fails while starting), the simple view opens by itself and is the whole site: its ways back to 3D are not shown, one line at its foot says why, and the address is left alone. A visitor must never get an empty page.
 
 ---
 

@@ -34,21 +34,24 @@ float regoH(vec3 p){ return vfbm(p * 1.1) * 0.62 + vfbm(p * 4.2 + 7.0) * 0.38; }
   diffuseColor.rgb *= 1.0 + uGrain * (0.28 * (g1 - 0.5) + gf * (0.16 * (g2 - 0.5) + 0.1 * (g3 - 0.5)));
 }`,
       )
-      .replace(
+    // Fine relief. A screen-space derivative is only defined outside conditionals: taken inside one, a pixel
+    // whose neighbour skipped the branch gets an arbitrary value (GLSL leaves it undefined, and graphics chips
+    // differ). So the whole step runs for every pixel and fades out by its strength instead of by a branch.
+    if (bump > 0)
+      shader.fragmentShader = shader.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
 {
-  float dist = length(vViewPosition);
-  float fade = smoothstep(30.0, 2.0, dist);
-  if (fade > 0.001) {
-    float h = regoH(vWPos);
-    vec2 dH = vec2(dFdx(h), dFdy(h)) * uBump * fade;
-    vec3 sx = dFdx(-vViewPosition); vec3 sy = dFdy(-vViewPosition);
-    vec3 r1 = cross(sy, normal); vec3 r2 = cross(normal, sx);
-    float det = dot(sx, r1) * faceDirection;
-    vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2);
-    normal = normalize(abs(det) * normal - grad);
-  }
+  float fade = smoothstep(30.0, 2.0, length(vViewPosition));
+  float h = regoH(vWPos);
+  vec2 dH = vec2(dFdx(h), dFdy(h)) * uBump * fade;
+  vec3 sx = dFdx(-vViewPosition); vec3 sy = dFdy(-vViewPosition);
+  vec3 r1 = cross(sy, normal); vec3 r2 = cross(normal, sx);
+  float det = dot(sx, r1) * faceDirection;
+  vec3 bent = abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2);
+  float len2 = dot(bent, bent);
+  // a surface seen exactly edge-on has no bent normal: keep the smooth one rather than normalise nothing
+  if (len2 > 1e-30 && len2 < 1e30) normal = bent * inversesqrt(len2);
 }`,
       )
   }

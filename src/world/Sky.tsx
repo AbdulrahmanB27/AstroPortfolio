@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { fx } from './rig'
-import { SNOISE } from './glsl'
+import { BELL, SNOISE } from './glsl'
 import { qa } from '../qa/params'
 
 /**
@@ -107,11 +107,12 @@ void main(){
 }`
 const DUST_FRAG = /* glsl */ `
 ${SNOISE}
+${BELL}
 varying vec3 vDir;
 void main(){
   vec3 d = normalize(vDir);
   // a tilted band of faint warm-grey dust
-  float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.9, 0.25))) * 2.6, 2.0));
+  float band = bell(dot(d, normalize(vec3(0.35, 0.9, 0.25))) * 2.6);
   float n = fbm3(d * 2.1 + 4.0) * 0.5 + 0.5;
   float n2 = fbm3(d * 5.3 - 2.0) * 0.5 + 0.5;
   float a = band * smoothstep(0.35, 0.95, n) * (0.55 + 0.45 * n2);

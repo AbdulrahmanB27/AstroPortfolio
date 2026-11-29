@@ -104,7 +104,7 @@ _legacy/                         the previous implementation, kept for reference
 ### Rebuilding 3D assets
 
 ```bash
-blender -b --factory-startup -P tools/blender/build_rocket.py
+blender -b --factory-startup -P tools/blender/build_rocket.py      # also bakes the airlock's light (textures/airlock.webp)
 blender -b --factory-startup -P tools/blender/build_astronaut.py
 blender -b --factory-startup -P tools/blender/build_terrain.py
 blender -b --factory-startup -P tools/blender/build_cockpit.py -- --res 4096 --spp 96 --gpu   # bakes lighting
@@ -133,6 +133,8 @@ npm run qa:simple      # the simple view at seven sizes: essentials on the first
 npm run qa:native -- n1 --firefox   # a visible window at the screen's own pixel density (the others run at 1x)
 npm run qa:firefox     # stills and console errors from the installed Firefox
 npm run qa:pace -- "view=home" launch     # frame pacing and shader links through one transition (--firefox)
+npm run qa:badpixel    # a broken pixel cannot spread into a black block; no view has one of its own
+npm run qa:no3d        # a browser without WebGL, or one that refuses the scene, gets the simple view (add -- n1 --firefox)
 node tools/qa/return-trace.mjs ret --az 150 --el -16 --zoom 0.5 --real   # camera path of the return home
 node tools/qa/strip.mjs strips "view=orbit" returnHome --scrub --drag 880,-160   # exact frames of a transition
 node tools/qa/frametrace.mjs "view=home"    # per-second frame pacing and canvas size for one view
@@ -149,7 +151,9 @@ the system with synthetic projects. Views of the hidden features exist only in d
 
 Render switches for tracking down a display fault (they work on the deployed site too): `?debug=nofx` draws
 without post-processing, `msaa0` without MSAA, `pcf` with the other shadow type, `title` puts the render size
-in the window title, `hdrscan` counts non-finite pixels into `window.__hdrscan`; `?dpr=2` treats the screen as
-high-density. Several can be combined: `?debug=title,msaa0`.
+in the window title, `hdrscan` counts pixels that are not a finite number and shows the count, their place and
+the graphics chip's name in the lower left corner (also in `window.__hdrscan`), `badpx` puts a few such pixels
+in the middle of the view; `?dpr=2` treats the screen as high-density. Several can be combined:
+`?debug=title,msaa0`. A visitor who sees a black block can open `/?debug=hdrscan` and send a screenshot.
 
 Evidence for what was verified, and what was not, is in [`tasks/verification.md`](tasks/verification.md).

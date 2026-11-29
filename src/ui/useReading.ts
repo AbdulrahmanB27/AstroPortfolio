@@ -88,11 +88,15 @@ export function useReading(
       touchTop = sc.scrollTop
     }
     const onTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0]?.clientY ?? 0
       if (!arrived()) {
         if (e.cancelable) e.preventDefault()
+        // A press that lands on a link is left to the link, so it does not zoom. A swipe up is not a press:
+        // it zooms wherever it began (on a small screen the links can fill the whole preview).
+        if (touchY - y > 12) zoomIn()
         return
       }
-      const pulled = (e.touches[0]?.clientY ?? 0) - touchY
+      const pulled = y - touchY
       if (touchTop <= 0 && sc.scrollTop <= 0 && pulled > 64) director.setReading(false)
     }
 

@@ -5,6 +5,7 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, STAR_R, STAR_SYSTEM_SCALE, SYS_MATRIX, SYS_QUAT } from './constants'
 import { fx, rig } from './rig'
+import { BELL } from './glsl'
 import { findMaterial, tuneProp } from './materials'
 import { app, useApp } from '../state/store'
 import { flightRequest } from '../state/director'
@@ -173,11 +174,12 @@ void main(){
   gl_FragColor = vec4(col * (0.55 * edge * edge + 3.0 * core * (1.0 - 0.6 * age)) * fade * vData.y, 1.0);
 }`
 const FLASH_FRAG = /* glsl */ `
+${BELL}
 uniform float uT; uniform float uGain; varying vec2 vUv;
 void main(){
   float r = length(vUv * 2.0 - 1.0);
   float front = mix(0.2, 0.9, sqrt(uT));                   // a thin ring that runs outwards and fades
-  float ring = exp(-pow((r - front) / 0.045, 2.0));
+  float ring = bell((r - front) / 0.045);
   float core = exp(-r * r * 26.0) * (1.0 - uT) * (1.0 - uT);
   float a = (ring * 0.55 + core * 1.5) * (1.0 - uT) * (1.0 - uT) * smoothstep(1.0, 0.92, r);
   gl_FragColor = vec4(vec3(1.0, 0.72, 0.38) * a * uGain, 1.0);

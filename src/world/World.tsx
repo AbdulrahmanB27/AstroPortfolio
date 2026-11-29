@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { BlendFunction, ToneMappingMode } from 'postprocessing'
+import { BlendFunction, Effect, ToneMappingMode, type BloomEffect } from 'postprocessing'
 import * as THREE from 'three'
 import { FAR, STAR_DIR, STAR_POS, SUN_DIR, SYS_Y } from './constants'
 import { fx, rig, setPose } from './rig'
@@ -186,7 +186,53 @@ function Lights() {
   )
 }
 
+/** True for "not a number" and for infinity (every exponent bit set). Read from the bits: a compiler may fold `x != x` away. */
+const NOT_FINITE = /* glsl */ `bool notFinite(vec3 c){ return any(equal(floatBitsToUint(c) & 0x7f800000u, uvec3(0x7f800000u))); }`
+
+/**
+ * One pixel that is not a finite number is enough for the glow's blur to spread it into a black block
+ * hundreds of pixels wide (`?debug=badpx` shows it). Whatever shader and graphics chip produced it, it must
+ * not get that far: here such a pixel takes the average of its sound neighbours, and `keepGlowFinite` keeps
+ * it out of the glow.
+ */
+class MendEffect extends Effect {
+  constructor() {
+    super(
+      'MendEffect',
+      /* glsl */ `${NOT_FINITE}
+void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
+  outputColor = inputColor;
+  if (notFinite(inputColor.rgb)) {
+    vec3 sum = vec3(0.0);
+    float sound = 0.0;
+    for (int i = 0; i < 4; i++) {
+      vec2 step = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
+      vec3 c = textureLod(inputBuffer, uv + step * texelSize, 0.0).rgb;
+      if (!notFinite(c)) { sum += c; sound += 1.0; }
+    }
+    outputColor = vec4(sum / max(sound, 1.0), 1.0);
+  }
+}`,
+      // the plain blend is a mix, and a mix with a broken pixel is broken again
+      { blendFunction: BlendFunction.SRC },
+    )
+  }
+}
+
+/** The glow reads the frame through its own first pass, ahead of `MendEffect`: that pass drops broken pixels too. */
+function keepGlowFinite(bloom: BloomEffect) {
+  const first = bloom.luminanceMaterial
+  if (first.fragmentShader.includes('notFinite')) return
+  const guarded = first.fragmentShader
+    .replace('varying vec2 vUv;', `varying vec2 vUv;${NOT_FINITE}`)
+    .replace('gl_FragColor=texel*mask;', 'gl_FragColor=notFinite(texel.rgb)?vec4(0.0):texel*mask;')
+  if (!guarded.includes('notFinite(texel')) console.warn('the glow pass has changed shape: its guard against broken pixels is not in place')
+  first.fragmentShader = guarded
+  first.needsUpdate = true
+}
+
 function PostFX() {
+  const mend = useMemo(() => new MendEffect(), [])
   const size = useThree((s) => s.size)
   const dpr = useThree((s) => s.viewport.dpr)
   // MSAA matters at 1x; at high pixel density it costs more than it shows
@@ -198,8 +244,9 @@ function PostFX() {
   }, [size, dpr, samples])
   return (
     <EffectComposer multisampling={samples} frameBufferType={THREE.HalfFloatType}>
+      <primitive object={mend} dispose={null} />
       {/* bloom is a blur: half resolution looks the same and costs a quarter */}
-      <Bloom mipmapBlur resolutionScale={qa.debug.has('fullbloom') ? 1 : 0.5} intensity={qa.debug.has('nobloom') ? 0 : 0.5} luminanceThreshold={1.0} luminanceSmoothing={0.3} radius={0.72} levels={qa.debug.has('fullbloom') ? 7 : 6} />
+      <Bloom ref={(bloom: BloomEffect | null) => void (bloom && keepGlowFinite(bloom))} mipmapBlur resolutionScale={qa.debug.has('fullbloom') ? 1 : 0.5} intensity={qa.debug.has('nobloom') ? 0 : 0.5} luminanceThreshold={1.0} luminanceSmoothing={0.3} radius={0.72} levels={qa.debug.has('fullbloom') ? 7 : 6} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.28} darkness={0.66} />
       <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.11} />
@@ -262,7 +309,8 @@ function Ready() {
 /**
  * Diagnostic (?debug=hdrscan): draws the scene into a buffer like the post-processing one and counts pixels that
  * are not finite numbers. One such pixel is enough for the glow pass to smear a hard-edged black block across
- * the frame, and no screenshot shows where it started. Results: window.__hdrscan.
+ * the frame, and no screenshot shows where it started. Results: window.__hdrscan, and a readout in the corner
+ * (with the graphics chip's name) that a visitor can screenshot from a device I cannot test on.
  */
 function HdrScan() {
   const gl = useThree((s) => s.gl)
@@ -270,6 +318,20 @@ function HdrScan() {
   const rt = useMemo(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true }), [])
   const px = useRef(new Float32Array(0))
   useEffect(() => () => rt.dispose(), [rt])
+  const readout = useMemo(() => {
+    const el = document.createElement('pre')
+    el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99;margin:0;padding:8px 10px;max-width:80vw;font:12px/1.5 monospace;white-space:pre-wrap;color:#fff;background:rgba(0,0,0,0.8);user-select:text'
+    return el
+  }, [])
+  const chip = useMemo(() => {
+    const ctx = gl.getContext()
+    const named = ctx.getExtension('WEBGL_debug_renderer_info')
+    return String(ctx.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : ctx.RENDERER))
+  }, [gl])
+  useEffect(() => {
+    document.body.appendChild(readout)
+    return () => readout.remove()
+  }, [readout])
   useFrame((state) => {
     if (++frames.current % 12 !== 0) return
     const w = gl.domElement.width
@@ -316,8 +378,46 @@ function HdrScan() {
     }
     acc.last = last
     win.__hdrscan = acc
+    const worst = acc.worst as { nan: number; inf: number; box: number[] | null; mode: string } | null
+    readout.textContent = [
+      chip,
+      `scene ${w}x${h}, ${acc.scans} scans, ${acc.bad} with broken pixels`,
+      worst
+        ? `worst: ${worst.nan} not a number, ${worst.inf} infinite, at x ${worst.box?.[0]}-${worst.box?.[2]}, y ${worst.box?.[1]}-${worst.box?.[3]} (${worst.mode})`
+        : 'every pixel is a finite number',
+    ].join('\n')
   }, 2)
   return null
+}
+
+/**
+ * Test only (?debug=badpx): a few pixels in the middle of the view that are "not a number", the kind of value a
+ * shader fault leaves behind. `tools/qa/badpixel.mjs` uses it to prove that such pixels cannot spread.
+ */
+function BadPixel() {
+  const mesh = useRef<THREE.Mesh>(null)
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        // handed over as a value: a compiler is free to fold 0.0 / 0.0 written in the shader into something finite
+        uniforms: { uBad: { value: NaN } },
+        vertexShader: /* glsl */ `void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `uniform float uBad; void main(){ gl_FragColor = vec4(vec3(uBad), 1.0); }`,
+        depthTest: false,
+      }),
+    [],
+  )
+  useFrame(({ camera }) => {
+    const m = mesh.current
+    if (!m) return
+    m.position.copy(camera.position).add(camera.getWorldDirection(tmp).multiplyScalar(10))
+    m.quaternion.copy(camera.quaternion)
+  })
+  return (
+    <mesh ref={mesh} material={material} renderOrder={50} frustumCulled={false}>
+      <planeGeometry args={[0.04, 0.04]} />
+    </mesh>
+  )
 }
 
 function Scene() {
@@ -337,6 +437,7 @@ function Scene() {
       {/* ?debug=nofx draws the scene straight to the screen: tells a fault in the scene from one in the post-processing */}
       {!qa.debug.has('nofx') && <PostFX />}
       {qa.debug.has('hdrscan') && <HdrScan />}
+      {qa.debug.has('badpx') && <BadPixel />}
       <Ready />
     </>
   )

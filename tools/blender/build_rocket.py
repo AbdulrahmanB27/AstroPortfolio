@@ -6,8 +6,11 @@ the hatch on -Y (270 deg, camera side). Ground is z = 0.
 Exports public/models/rocket.glb with nodes:
   RocketBody   static hull, legs, ladder (multi-material)
   Hatch        sliding door, origin on the rocket axis (rotate about vertical to slide it round the hull)
-  HatchGlow    warm interior plane behind the door (emissive, driven at runtime)
+  Airlock      the room behind the door (one material, UV atlas); its light is baked into
+               public/textures/airlock.webp and faded up at runtime as the door opens
   EngineGlow   liner inside the main nozzle (emissive, driven at runtime)
+
+Usage: blender -b --factory-startup -P build_rocket.py -- [--res 1024] [--spp 192] [--no-preview] [--airlock-only]
 """
 import os
 import sys
@@ -15,6 +18,16 @@ import math
 
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa
+
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+
+
+def arg(name, default):
+    return type(default)(argv[argv.index(name) + 1]) if name in argv else default
+
+
+RES = arg('--res', 1024)
+SPP = arg('--spp', 192)
 
 reset()
 
@@ -31,10 +44,15 @@ NOZ = material('Nozzle', '#1b1c20', rough=0.42, metal=0.9)
 STR = material('Stripe', '#b9772f', rough=0.55)
 THR = material('ThrusterGlow', '#1a1006', rough=0.5, emit='#ff9a3c', emit_strength=3.0)
 EGL = material('EngineGlow', '#0a0a0c', rough=0.6, emit='#ffd9a0', emit_strength=0.0)
-HGL = material('HatchGlow', '#060607', rough=0.9, emit='#ffcf96', emit_strength=0.0)
 
 Z_BASE, Z_SKIRT, Z_NOSE, Z_TOP = 1.90, 2.52, 8.72, 9.40
 R_MAX, Z_MAX = 2.10, 3.05
+
+# the doorway (-Y): the door, the frame round it and the opening in the frame
+HA = math.radians(270)
+HZ0, HZ1 = 2.64, 4.62
+A_FRAME, A_OPEN = math.radians(20.5), math.radians(15.5)
+ZO0, ZO1 = HZ0 + 0.02, HZ1 - 0.02
 
 
 def rfun(z):
@@ -62,9 +80,41 @@ def add(o):
     return o
 
 
+def off_hatch(a):
+    """Signed azimuth from the middle of the doorway."""
+    return (a - HA + math.pi) % (2 * math.pi) - math.pi
+
+
+def cut_doorway(ob, half, z0, z1):
+    """Remove the faces of `ob` whose centre lies in the doorway."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    doomed = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if abs(off_hatch(math.atan2(c.y, c.x))) < half and z0 < c.z < z1:
+            doomed.append(f)
+    bmesh.ops.delete(bm, geom=doomed, context='FACES')
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+    return ob
+
+
+def clear_of_doorway(a0, a1):
+    """The parts of a plate's azimuth span that are left once the doorway is cut out of it.
+    The cut runs a degree inside the frame, which covers its edges."""
+    lo, hi = HA - A_FRAME + deg(1), HA + A_FRAME - deg(1)
+    if a1 <= lo or a0 >= hi:
+        return [(a0, a1)]
+    spans = [(a0, lo), (hi, a1)]
+    return [(s0, s1) for (s0, s1) in spans if s1 - s0 > deg(2)]
+
+
 # ── underlayer (shows through the seams) ────────────────────────────────────
 zs = [Z_BASE + i * (Z_TOP - 0.03 - Z_BASE) / 70 for i in range(71)]
-add(lathe('Under', [(max(rfun(z) - 0.028, 0.0), z) for z in zs] + [(0.0, Z_TOP - 0.04)], 72, UND))
+under = add(lathe('Under', [(max(rfun(z) - 0.028, 0.0), z) for z in zs] + [(0.0, Z_TOP - 0.04)], 72, UND))
+cut_doorway(under, A_FRAME - deg(1.5), ZO0 - 0.06, ZO1 + 0.06)
 
 # ── graphite skirt + underside ──────────────────────────────────────────────
 add(lathe('Skirt', [(1.60, 1.80), (1.74, 1.86)] + [(rfun(z) + 0.02, z) for z in (1.92, 2.05, 2.2, 2.35, 2.46)]
@@ -131,7 +181,11 @@ for (z0, z1, ncol, off) in rows:
         a0 = deg(ci * 360 / ncol + off)
         a1 = deg((ci + 1) * 360 / ncol + off)
         mat = CER2 if (k * 7) % 11 in (0, 4) else CER
-        add(hull_patch('Plate', rfun, a0, a1, z0, z1, mat, gap=0.011, thick=0.03, nz=5, na=6))
+        # the two rows the doorway passes through give way to it
+        spans = clear_of_doorway(a0, a1) if z0 < ZO1 and z1 > ZO0 else [(a0, a1)]
+        for (s0, s1) in spans:
+            na = max(2, round(6 * (s1 - s0) / (a1 - a0)))
+            add(hull_patch('Plate', rfun, s0, s1, z0, z1, mat, gap=0.011, thick=0.03, nz=5, na=na))
         k += 1
 # band rows on the camera side (outside the visor cowl)
 B0, B1 = VC + VA + deg(5), VC - VA - deg(5) + 2 * math.pi
@@ -173,12 +227,12 @@ add(lathe('NoseRing', [(rfun(Z_NOSE) + 0.005, Z_NOSE - 0.05), (rfun(Z_NOSE) + 0.
 add(cyl('Beacon', 0.045, 0.09, (0, 0, Z_TOP + 0.05), mat=AMB, segs=16, bev=0.012))
 
 # ── hatch assembly (-Y) ─────────────────────────────────────────────────────
-HA = deg(270)
-HZ0, HZ1 = 2.64, 4.62
-add(hull_patch('HatchFrame', rfun, HA - deg(20.5), HA + deg(20.5), HZ0 - 0.14, HZ1 + 0.14, GRA,
-               gap=0.0, thick=0.10, nz=8, na=10, lift=0.05, bev=0.022))
-hatch_glow = hull_patch('HatchGlow', rfun, HA - deg(15.5), HA + deg(15.5), HZ0 + 0.02, HZ1 - 0.02, HGL,
-                        gap=0.0, thick=0.0, nz=5, na=6, lift=0.02, bev=0.0)
+# the frame is four members round the opening: two jambs, a lintel and a sill
+for (a0, a1, z0, z1, nz, na) in ((HA - A_FRAME, HA - A_OPEN, HZ0 - 0.14, HZ1 + 0.14, 8, 2),
+                                 (HA + A_OPEN, HA + A_FRAME, HZ0 - 0.14, HZ1 + 0.14, 8, 2),
+                                 (HA - A_OPEN, HA + A_OPEN, ZO1, HZ1 + 0.14, 1, 8),
+                                 (HA - A_OPEN, HA + A_OPEN, HZ0 - 0.14, ZO0, 1, 8)):
+    add(hull_patch('HatchFrame', rfun, a0, a1, z0, z1, GRA, gap=0.0, thick=0.10, nz=nz, na=na, lift=0.05, bev=0.022))
 door = hull_patch('Door', rfun, HA - deg(16), HA + deg(16), HZ0, HZ1, CER, gap=0.012, thick=0.05, nz=8, na=10, lift=0.085, bev=0.014)
 door_parts = [door]
 RH = rfun(4.05)
@@ -284,7 +338,8 @@ for (a_deg, z) in ((307, 3.15), (233, 3.15)):
         zz = z - 0.14 + j * 0.07
         add(hull_patch('VentSlat', rfun, a - deg(5.2), a + deg(5.2), zz - 0.018, zz + 0.018, DKM, gap=0.0, thick=0.02, nz=1, na=4, lift=0.05, bev=0.004))
 # grab bars
-for (a_deg, z) in ((243, 4.1), (297, 4.1), (205, 3.3), (335, 3.3), (150, 4.3), (30, 4.3)):
+# (none at 297 degrees: the door slides across there)
+for (a_deg, z) in ((243, 4.1), (205, 3.3), (335, 3.3), (150, 4.3), (30, 4.3)):
     a = deg(a_deg)
     add(tube('GrabBar', [pol(rfun(z + 0.17) + 0.005, a, z + 0.17), pol(rfun(z + 0.17) + 0.085, a, z + 0.15),
                          pol(rfun(z - 0.17) + 0.085, a, z - 0.15), pol(rfun(z - 0.17) + 0.005, a, z - 0.17)], 0.018, MET))
@@ -308,21 +363,248 @@ add(dish)
 # accent stripe ring segment on the camera side
 add(hull_patch('Stripe', rfun, deg(196), deg(344), 4.74, 4.83, STR, gap=0.0, thick=0.006, nz=1, na=40, lift=0.004, bev=0.0))
 
+# ── airlock (the room behind the door) ──────────────────────────────────────
+# Seen only through the doorway, from outside. Nothing here is lit at runtime: the room's own lamps are baked
+# into one texture, so it costs one unlit draw call. Materials are plain diffuse for that reason.
+A_WALL = material('AirWall', '#b3ada0', rough=0.85)
+A_PAD = material('AirPad', '#8f8a80', rough=0.9)
+A_RIB = material('AirRib', '#4a4b4e', rough=0.7)
+A_FLOOR = material('AirFloor', '#45474b', rough=0.8)
+A_DOOR = material('AirDoor', '#c7c1b4', rough=0.6)
+A_SEAL = material('AirSeal', '#17181b', rough=0.9)
+A_STEEL = material('AirSteel', '#8a8e95', rough=0.5)
+A_GRATE = material('AirGrate', '#6d6f74', rough=0.6)
+A_WARN = material('AirWarn', '#c98a1c', rough=0.7)
+A_TANK = material('AirTank', '#d6d1c5', rough=0.5)
+A_LAMP = material('AirLamp', '#30302c', rough=0.5, emit='#ffe7c4', emit_strength=26.0)
+A_PORT = material('AirPort', '#201305', rough=0.4, emit='#f08a2c', emit_strength=0.6)
+A_SIGN = material('AirSign', '#0c1a12', rough=0.5, emit='#8dffc0', emit_strength=3.0)
+A_LED_A = material('AirLedAmber', '#2a1c08', rough=0.4, emit='#ffb24a', emit_strength=1.0)
+A_SCREEN = material('AirScreen', '#05080a', rough=0.4, emit='#7fd8ff', emit_strength=1.6)
+
+AW = 0.80                       # half width of the room
+AYF, AYB = -1.74, 0.72          # front (hull side) and back wall: deep enough for the walls to show in perspective
+AZF, AZC = ZO0 - 0.004, 4.72    # floor and ceiling
+A_MID = Vector((0.0, (AYF + AYB) / 2, (AZF + AZC) / 2))
+air = []
+
+
+def aadd(o):
+    air.append(o)
+    return o
+
+
+def facing_in(name, quads, mat, towards=A_MID):
+    """Flat faces whose lit side is turned towards the middle of the room."""
+    bm = bmesh.new()
+    for q in quads:
+        f = bm.faces.new([bm.verts.new(p) for p in q])
+        f.normal_update()
+        if f.normal.dot(towards - f.calc_center_median()) < 0:
+            f.normal_flip()
+    return from_bm(name, bm, mat)
+
+
+def edge_x(z):
+    """Half width of the opening at height z (the hull leans in towards the top)."""
+    return rfun(z) * math.sin(A_OPEN) + 0.004
+
+
+def edge_y(z):
+    return -rfun(z) * math.cos(A_OPEN)
+
+
+# the neck: from the opening in the frame back to the room, a hand's breadth of wall thickness
+NZ = 10
+zn = [AZF + (ZO1 + 0.004 - AZF) * i / NZ for i in range(NZ + 1)]
+neck_mid = Vector((0.0, -1.9, (ZO0 + ZO1) / 2))
+for sx in (-1, 1):
+    aadd(facing_in('NeckSide', [((sx * edge_x(zn[i]), edge_y(zn[i]), zn[i]), (sx * edge_x(zn[i]), AYF, zn[i]),
+                                 (sx * edge_x(zn[i + 1]), AYF, zn[i + 1]), (sx * edge_x(zn[i + 1]), edge_y(zn[i + 1]), zn[i + 1]))
+                                for i in range(NZ)], A_RIB, neck_mid))
+NA = 8
+for (z, name, mat) in ((AZF, 'NeckFloor', A_FLOOR), (ZO1 + 0.004, 'NeckTop', A_RIB)):
+    das = [-A_OPEN + 2 * A_OPEN * j / NA for j in range(NA + 1)]
+    r = rfun(z)
+    aadd(facing_in(name, [((r * math.sin(das[j]), -r * math.cos(das[j]), z), (r * math.sin(das[j + 1]), -r * math.cos(das[j + 1]), z),
+                           (r * math.sin(das[j + 1]), AYF, z), (r * math.sin(das[j]), AYF, z)) for j in range(NA)], mat, neck_mid))
+
+# the room: floor, ceiling, two side walls, the back wall, and the front wall round the neck
+aadd(facing_in('AirFloorPlane', [((-AW, AYF, AZF), (AW, AYF, AZF), (AW, AYB, AZF), (-AW, AYB, AZF))], A_FLOOR))
+aadd(facing_in('AirCeiling', [((-AW, AYF, AZC), (AW, AYF, AZC), (AW, AYB, AZC), (-AW, AYB, AZC))], A_WALL))
+for sx in (-1, 1):
+    aadd(facing_in('AirSide', [((sx * AW, AYF, AZF), (sx * AW, AYB, AZF), (sx * AW, AYB, AZC), (sx * AW, AYF, AZC))], A_WALL))
+    aadd(facing_in('AirFront', [((sx * AW, AYF, zn[i]), (sx * edge_x(zn[i]), AYF, zn[i]),
+                                 (sx * edge_x(zn[i + 1]), AYF, zn[i + 1]), (sx * AW, AYF, zn[i + 1])) for i in range(NZ)], A_WALL))
+aadd(facing_in('AirFrontTop', [((-AW, AYF, ZO1 + 0.004), (AW, AYF, ZO1 + 0.004), (AW, AYF, AZC), (-AW, AYF, AZC))], A_WALL))
+aadd(facing_in('AirBack', [((-AW, AYB, AZF), (AW, AYB, AZF), (AW, AYB, AZC), (-AW, AYB, AZC))], A_WALL))
+
+# structure: ribs on the side walls with padded panels between them, beams across the ceiling
+RIBS = [AYF + 0.22 + i * 0.40 for i in range(6)]
+for sx in (-1, 1):
+    for y in RIBS:
+        aadd(box('AirRibV', (0.06, 0.06, AZC - AZF), (sx * (AW - 0.03), y, (AZF + AZC) / 2), mat=A_RIB))
+    aadd(box('AirKick', (0.04, AYB - AYF, 0.12), (sx * (AW - 0.02), (AYF + AYB) / 2, AZF + 0.06), mat=A_RIB))
+    for (y0, y1) in zip(RIBS, RIBS[1:] + [AYB + 0.03]):
+        for (z0, z1) in ((AZF + 0.18, AZF + 0.98), (AZF + 1.04, AZC - 0.14)):
+            aadd(box('AirPadPanel', (0.03, y1 - y0 - 0.10, z1 - z0), (sx * (AW - 0.015), (y0 + y1) / 2, (z0 + z1) / 2), mat=A_PAD))
+for y in RIBS:
+    aadd(box('AirBeam', (2 * AW, 0.06, 0.06), (0, y, AZC - 0.03), mat=A_RIB))
+
+# floor: a grating of slats, and a warning strip at the threshold
+y = AYF + 0.10
+while y < AYB - 0.05:
+    aadd(box('AirSlat', (2 * AW - 0.14, 0.085, 0.014), (0, y, AZF + 0.007), mat=A_GRATE))
+    y += 0.17
+aadd(box('AirThreshold', (2 * edge_x(ZO0) - 0.02, 0.09, 0.012), (0, AYF - 0.07, AZF + 0.006), mat=A_WARN))
+for i in range(5):
+    aadd(box('AirThresholdBar', (0.07, 0.092, 0.013), (-0.36 + i * 0.18, AYF - 0.07, AZF + 0.0065), (0, 0, deg(32)), A_SEAL))
+# ceiling lamps: a housing with a lit panel between two beams, one by the doorway and one over the inner door
+for y in ((RIBS[0] + RIBS[1]) / 2, (RIBS[3] + RIBS[4]) / 2):
+    aadd(box('AirLampHousing', (0.74, 0.30, 0.05), (0, y, AZC - 0.035), mat=A_RIB))
+    aadd(box('AirLampPanel', (0.64, 0.22, 0.012), (0, y, AZC - 0.066), mat=A_LAMP))
+
+# back wall: the inner pressure door to the cabin (the same door the cockpit shows from the other side)
+DZ = AZF + 0.98
+aadd(box('InnerFrame', (1.02, 0.09, 1.88), (0, AYB - 0.045, DZ), mat=A_RIB, bev=0.03, segs=1))
+aadd(box('InnerSeal', (0.90, 0.03, 1.76), (0, AYB - 0.095, DZ), mat=A_SEAL))
+aadd(box('InnerDoor', (0.84, 0.06, 1.70), (0, AYB - 0.115, DZ), mat=A_DOOR, bev=0.03, segs=1))
+for z in (DZ - 0.52, DZ + 0.10):
+    aadd(box('InnerDoorPress', (0.64, 0.02, 0.48), (0, AYB - 0.15, z), mat=A_PAD, bev=0.015, segs=1))
+aadd(cyl('InnerPortRim', 0.185, 0.05, (0, AYB - 0.155, DZ + 0.56), (deg(90), 0, 0), A_SEAL, segs=24))
+aadd(cyl('InnerPort', 0.125, 0.012, (0, AYB - 0.183, DZ + 0.56), (deg(90), 0, 0), A_PORT, segs=24))
+for k in range(8):
+    a = deg(22.5 + k * 45)
+    aadd(cyl('InnerPortBolt', 0.014, 0.02, (0.16 * math.cos(a), AYB - 0.185, DZ + 0.56 + 0.16 * math.sin(a)), (deg(90), 0, 0), A_STEEL, segs=6))
+# hand wheel
+WZ = DZ - 0.20
+aadd(torus('InnerWheel', 0.15, 0.016, (0, AYB - 0.235, WZ), (deg(90), 0, 0), A_STEEL, seg=24, rseg=6))
+aadd(cyl('InnerWheelHub', 0.04, 0.10, (0, AYB - 0.20, WZ), (deg(90), 0, 0), A_STEEL, segs=12))
+for k in range(3):
+    a = deg(90 + k * 120)
+    aadd(tube('InnerWheelSpoke', [(0, AYB - 0.235, WZ), (0.15 * math.cos(a), AYB - 0.235, WZ + 0.15 * math.sin(a))], 0.011, A_STEEL, res=1))
+for z in (DZ - 0.62, DZ + 0.62):
+    aadd(box('InnerHinge', (0.07, 0.07, 0.16), (-0.47, AYB - 0.115, z), mat=A_STEEL))
+aadd(box('InnerSignBack', (0.36, 0.02, 0.11), (0, AYB - 0.01, AZC - 0.13), mat=A_SEAL))
+aadd(box('InnerSign', (0.30, 0.02, 0.07), (0, AYB - 0.02, AZC - 0.13), mat=A_SIGN))
+# door control beside it
+aadd(box('InnerPad', (0.15, 0.04, 0.24), (0.66, AYB - 0.02, DZ + 0.22), mat=A_SEAL))
+aadd(box('InnerPadScreen', (0.10, 0.01, 0.07), (0.66, AYB - 0.045, DZ + 0.28), mat=A_SCREEN))
+for i in range(3):
+    aadd(box('InnerPadLed', (0.022, 0.01, 0.022), (0.625 + i * 0.035, AYB - 0.045, DZ + 0.17), mat=A_LED_A if i else A_SIGN))
+# a wall bottle on the other side of the door
+aadd(cyl('InnerBottle', 0.055, 0.34, (-0.66, AYB - 0.07, DZ - 0.10), mat=A_TANK, segs=12))
+aadd(box('InnerBottleClip', (0.14, 0.05, 0.04), (-0.66, AYB - 0.03, DZ - 0.05), mat=A_RIB))
+
+# left wall: two air bottles in a rack by the doorway, a wall cabinet further in
+BY = RIBS[2] + 0.20
+for y in (BY - 0.12, BY + 0.12):
+    aadd(cyl('AirBottle', 0.095, 0.62, (-AW + 0.17, y, AZF + 0.50), mat=A_TANK, segs=16, bev=0.03, bsegs=1))
+    aadd(cyl('AirBottleNeck', 0.03, 0.08, (-AW + 0.17, y, AZF + 0.85), mat=A_STEEL, segs=8))
+    aadd(cyl('AirBottleBand', 0.099, 0.05, (-AW + 0.17, y, AZF + 0.60), mat=A_WARN, segs=16))
+aadd(box('AirBottleRack', (0.07, 0.52, 0.05), (-AW + 0.065, BY, AZF + 0.42), mat=A_RIB))
+aadd(box('AirBottleFoot', (0.26, 0.52, 0.03), (-AW + 0.15, BY, AZF + 0.185), mat=A_RIB))
+HY = RIBS[4] + 0.20
+aadd(box('AirKit', (0.16, 0.46, 0.40), (-AW + 0.08, HY, AZF + 1.36), mat=A_DOOR, bev=0.015, segs=1))
+aadd(box('AirKitLabel', (0.006, 0.20, 0.06), (-AW + 0.163, HY, AZF + 1.46), mat=A_WARN))
+aadd(box('AirKitHandle', (0.02, 0.14, 0.02), (-AW + 0.17, HY, AZF + 1.27), mat=A_STEEL))
+# grab rails by the doorway
+for sx in (-1, 1):
+    aadd(tube('AirRail', [(sx * (AW - 0.02), RIBS[0] + 0.2, AZF + 1.05), (sx * (AW - 0.11), RIBS[0] + 0.2, AZF + 1.05),
+                          (sx * (AW - 0.11), RIBS[0] + 0.2, AZF + 1.55), (sx * (AW - 0.02), RIBS[0] + 0.2, AZF + 1.55)], 0.016, A_STEEL, res=1))
+
+# right wall: lockers with a status strip over them
+LY = (RIBS[3] + RIBS[5]) / 2
+for (z0, z1) in ((AZF + 0.16, AZF + 0.86), (AZF + 0.90, AZF + 1.60)):
+    aadd(box('AirLocker', (0.22, 0.70, z1 - z0), (AW - 0.11, LY, (z0 + z1) / 2), mat=A_DOOR, bev=0.015, segs=1))
+    aadd(box('AirLockerHandle', (0.02, 0.02, 0.16), (AW - 0.23, LY - 0.27, (z0 + z1) / 2), mat=A_STEEL))
+    aadd(box('AirLockerLabel', (0.006, 0.16, 0.05), (AW - 0.223, LY + 0.10, z1 - 0.10), mat=A_WARN))
+aadd(box('AirStatus', (0.05, 0.50, 0.10), (AW - 0.03, LY, AZF + 1.76), mat=A_SEAL))
+aadd(box('AirStatusScreen', (0.01, 0.20, 0.06), (AW - 0.058, LY - 0.10, AZF + 1.76), mat=A_SCREEN))
+for i in range(4):
+    aadd(box('AirStatusLed', (0.01, 0.024, 0.024), (AW - 0.058, LY + 0.06 + i * 0.045, AZF + 1.76), mat=A_LED_A if i % 2 else A_SIGN))
+# pipes under the ceiling
+for (x, r, mat) in ((-AW + 0.09, 0.028, A_STEEL), (-AW + 0.17, 0.018, A_WARN), (AW - 0.09, 0.028, A_STEEL)):
+    aadd(tube('AirPipe', [(x, AYF + 0.01, AZC - 0.12), (x, AYB - 0.01, AZC - 0.12)], r, mat, res=1))
+
+
 # ── assemble ────────────────────────────────────────────────────────────────
-log('parts:', len(parts))
+log('parts:', len(parts), 'airlock parts:', len(air))
 body = join(parts, 'RocketBody')
 hatch = join(door_parts, 'Hatch')
 set_origin(hatch, (0, 0, 3.63))
 for o in (body, hatch):
     shade(o, 40)
+airlock = join(air, 'Airlock')
+shade(airlock, 40)
+log('airlock tris', tri_count([airlock]))
 
-bake_ao([body, hatch, hatch_glow, engine_glow], samples=64, distance=1.6)
-for o in (hatch_glow, engine_glow):
-    ca = o.data.color_attributes.active_color
+if '--airlock-only' not in argv:
+    bake_ao([body, hatch, engine_glow], samples=64, distance=1.6)
+    ca = engine_glow.data.color_attributes.active_color
     for dd in ca.data:
         dd.color = (1, 1, 1, 1)
 
-export_glb(os.path.join(MODELS, 'rocket.glb'), [body, hatch, hatch_glow, engine_glow])
+if '--no-preview' not in argv:
+    # the doorway as the site shows it: from where the visitor stands, and from the last step before going in
+    hatch.hide_render = True
+    look = dict(sun_dir=(-0.5, -0.6, 0.4), sun_strength=3.0, ground=True, samples=24)
+    preview(os.path.join(WORK, 'airlock_far.png'), (0.34, -8.6, 3.9), (0, -1.6, 3.72), lens=105, res=(600, 800), **look)
+    preview(os.path.join(WORK, 'airlock_near.png'), (0.0, -3.6, 3.65), (0, -1.2, 3.65), lens=28, res=(800, 600), **look)
+    hatch.hide_render = False
+
+# ── the airlock's light, baked into one texture ─────────────────────────────
+sc = cycles(SPP)
+sc.world.use_nodes = True
+sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.0   # the room is lit by its own lamps only
+for o in bpy.context.scene.objects:
+    o.select_set(False)
+airlock.select_set(True)
+bpy.context.view_layer.objects.active = airlock
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.smart_project(angle_limit=deg(66), island_margin=0.004, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+bpy.ops.uv.pack_islands(rotate=True, margin=0.003)
+bpy.ops.object.mode_set(mode='OBJECT')
+img = bpy.data.images.new('AirlockBake', RES, RES, alpha=False, float_buffer=True)
+for slot in airlock.material_slots:
+    nt = slot.material.node_tree
+    node = nt.nodes.new('ShaderNodeTexImage')
+    node.image = img
+    nt.nodes.active = node
+hatch.hide_render = True          # the door is open while this room is seen
+b = sc.render.bake
+b.target = 'IMAGE_TEXTURES'
+b.margin = 6
+b.use_pass_direct = True
+b.use_pass_indirect = True
+b.use_pass_diffuse = True
+b.use_pass_glossy = False
+b.use_pass_transmission = False
+b.use_pass_emit = True
+t = time.time()
+bpy.ops.object.bake(type='COMBINED')
+log('baked the airlock in %.0fs' % (time.time() - t))
+hatch.hide_render = False
+sc.view_settings.view_transform = 'Standard'
+sc.render.image_settings.file_format = 'WEBP'
+sc.render.image_settings.quality = 90
+sc.render.image_settings.color_mode = 'RGB'
+tex_path = os.path.join(TEXTURES, 'airlock.webp')
+img.save_render(tex_path, scene=sc)
+log('saved', os.path.basename(tex_path), '%.0f KB' % (os.path.getsize(tex_path) / 1024))
+
+# one material, one draw call
+one = material('AirlockBake', '#808080', rough=0.8)
+airlock.data.materials.clear()
+airlock.data.materials.append(one)
+for p in airlock.data.polygons:
+    p.material_index = 0
+
+if '--airlock-only' in argv:
+    sys.exit(0)
+
+export_glb(os.path.join(MODELS, 'rocket.glb'), [body, hatch, airlock, engine_glow])
 
 if '--no-preview' not in sys.argv:
     preview(os.path.join(WORK, 'rocket_a.png'), (-7.5, -17.0, 4.6), (0, 0, 4.4), lens=52, res=(1000, 1100),

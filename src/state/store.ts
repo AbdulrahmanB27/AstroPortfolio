@@ -18,6 +18,8 @@ interface AppState {
   reading: boolean
   /** The plain one-page version of the site is laid over the scene. */
   simple: boolean
+  /** The 3D scene cannot run here (no WebGL 2, or it failed to start): the plain page is the whole site and stays open. */
+  no3d: boolean
   content: Portfolio | null
   contentError: string | null
   draftPreview: boolean
@@ -35,6 +37,23 @@ interface AppState {
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 
+/**
+ * Whether this browser can draw the 3D scene at all. It needs WebGL 2, which an old machine, a locked-down
+ * work computer or a browser with hardware acceleration switched off may not have. Asked once, before
+ * anything is loaded; the test context is given back straight away.
+ */
+function canDraw3d() {
+  if (typeof document === 'undefined') return true
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return !!gl
+  } catch {
+    return false
+  }
+}
+const NO_3D = !canDraw3d()
+
 export const useApp = create<AppState>((set) => ({
   mode: 'boot',
   busy: true,
@@ -43,7 +62,8 @@ export const useApp = create<AppState>((set) => ({
   projectId: null,
   hoverId: null,
   reading: false,
-  simple: typeof window !== 'undefined' && window.location.hash === '#simple',
+  simple: NO_3D || (typeof window !== 'undefined' && window.location.hash === '#simple'),
+  no3d: NO_3D,
   content: null,
   contentError: null,
   draftPreview: false,
