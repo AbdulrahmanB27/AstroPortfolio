@@ -22,7 +22,9 @@
     "qa:simple": "node tools/qa/simple.mjs",
     "qa:native": "node tools/qa/native.mjs",
     "qa:firefox": "node tools/qa/firefox.mjs",
-    "qa:pace": "node tools/qa/pace.mjs"
+    "qa:pace": "node tools/qa/pace.mjs",
+    "qa:badpixel": "node tools/qa/badpixel.mjs",
+    "qa:no3d": "node tools/qa/no3d.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.5",

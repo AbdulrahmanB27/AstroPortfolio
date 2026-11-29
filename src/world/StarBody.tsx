@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { STAR_POS, STAR_R, STAR_SYSTEM_SCALE } from './constants'
 import { fx } from './rig'
+import { BELL } from './glsl'
 import { starNoise } from './starNoise'
 import { qa } from '../qa/params'
 import { app } from '../state/store'
@@ -108,6 +109,7 @@ varying vec2 vUv;
 void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 
 const CORONA_FRAG = /* glsl */ `
+${BELL}
 uniform sampler2D tNoise; uniform float uTime; uniform float uExtent; uniform float uGain;
 varying vec2 vUv;
 
@@ -121,7 +123,7 @@ float prominence(vec2 p, float ang, float rho, float squash, float seed){
   float dist = abs(length(l) - rho);
   float along = atan(l.y, l.x);
   float strands = texture2D(tNoise, vec2(along * 0.35 + seed * 0.37, uTime * 0.004 + seed)).g;
-  float body = exp(-pow(dist / (rho * 0.2), 2.0)) * (0.3 + 1.0 * strands) + exp(-pow(dist / (rho * 0.5), 2.0)) * 0.22;
+  float body = bell(dist / (rho * 0.2)) * (0.3 + 1.0 * strands) + bell(dist / (rho * 0.5)) * 0.22;
   return body * smoothstep(-0.1, 0.35, l.y / rho);
 }
 

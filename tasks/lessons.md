@@ -566,3 +566,56 @@ an emissive tint, or relocation — verify silhouettes with a screenshot.
 **Problem:** In the project list, opening a row while a row above it was open closed that one, and the pressed row jumped up by its height, sometimes off the screen. Leaving every row open avoided the jump but buried the new one under the old (the independent review caught that).
 **Correct pattern:** The pressed row's position is recorded before the change and compared in a layout effect after it; the page is scrolled by the difference in the same frame (`ProjectsList` in `src/ui/SimpleView.tsx`). `tools/qa/simple.mjs` checks that the row has not moved by more than a pixel.
 **Rule:** Whatever the visitor has just pressed stays under the finger.
+
+## Lesson: a fault that follows the device, not the browser, is in the shader arithmetic
+**Problem:** The owner reported a black block over the lower two thirds of the home screen, first in Firefox, then "on my other device ... also happening on edge and probably chrome". For two rounds I had filed it under Firefox and tested Firefox.
+**Root cause:** The ground material took screen-space derivatives (`dFdx`, `dFdy`) inside `if (fade > 0.001)`. GLSL leaves a derivative undefined where a neighbouring pixel skipped the branch. Direct3D's compiler flattens such a branch, so every browser on this Windows laptop computed it for every pixel and was fine. Other graphics back ends keep the branch: along the 30 m line where the relief fades out the derivative is arbitrary, the bent normal becomes `normalize(vec3(0))`, which is "not a number", and the glow pass smears that line of pixels into a block.
+**Evidence:** Not reproduced on any back end this laptop has (Direct3D, Vulkan, two software renderers; OpenGL would not start hidden). Forcing the failure (zero derivatives in the last band before the cut-off) reproduced both of the owner's screenshots: the block's top edge on the same row (y = 323) and its left edge at the same place (x = 323).
+**Correct pattern:** Derivatives are taken outside every conditional and the effect fades by its strength, not by a branch. A normal is only replaced when the new vector has a length (`src/world/materials.ts`).
+**Rule:** When a fault appears on one machine in every browser, stop testing browsers and read the shaders for anything the standard leaves undefined: derivatives inside conditionals, `pow` of a negative base, `normalize` of a zero vector, a division whose divisor can be zero.
+
+## Lesson: when a fault will not reproduce, force the suspected failure and compare it with the report
+**Problem:** The earlier lesson ("do not ship a guess for a fault that will not reproduce") left the fault open for two rounds. It was right about not guessing and gave no way forward.
+**Correct pattern:** Make the suspected failure happen on purpose and lay the result over the report. A forced failure that puts the block's edges on the same pixels as the owner's screenshots is evidence; one that does not rules the suspect out. Then leave a test that can fail: `?debug=badpx` puts broken pixels in the view, `tools/qa/badpixel.mjs` checks they are really there and that the picture round them is unchanged.
+**Rule:** "Not reproduced" is where the work changes method, not where it stops: measure the report, simulate the cause, compare.
+
+## Lesson: one broken pixel must not be able to take out the frame
+**Problem:** Thirty pixels that were not a finite number, in the middle of the view, came out as a 700 by 650 pixel black block: the glow's blur spreads "not a number" at every level of its pyramid.
+**Correct pattern:** The post-processing chain mends such a pixel from its sound neighbours before anything else reads it, and the glow's first pass drops it (`MendEffect` and `keepGlowFinite` in `src/world/World.tsx`). The test is on the bits (all exponent bits set), because a compiler may fold `x != x` away. The mend uses the "source" blend: the default blend is a mix, and a mix with a broken pixel is broken again.
+**Rule:** A blur over high-range colour needs a guard in front of it. Which shader breaks depends on the graphics chip, so the frame has to survive a broken pixel wherever it comes from.
+
+## Lesson: a compiler may fold the fault you wrote on purpose
+**Problem:** The first test pixel was written as `uZero / uZero` in the shader. It came out as plain white: the compiler had simplified `x / x` to 1.
+**Correct pattern:** The value is handed over from JavaScript as a uniform set to `NaN`; the scan then counted 30 broken pixels.
+**Rule:** Check that a deliberate fault really is one (count it) before trusting a test built on it.
+
+## Lesson: `pow(x, 2.0)` is not a square
+**Problem:** Eight shaders squared a signed value with `pow(x, 2.0)` (the dust band in the sky, crater rims, storm collars, the flight flash).
+**Root cause:** GLSL leaves `pow` undefined for a negative base, whatever the exponent. Direct3D compiles a constant exponent of 2 into a multiplication; other back ends may return "not a number".
+**Correct pattern:** `bell(x)` in `src/world/glsl.ts` writes the square out. Bases that are a dot product of two unit vectors are clamped to 1 first (rounding can put them a hair above).
+**Rule:** `pow` is for a base that cannot be negative. A square is `x * x`.
+
+## Lesson: compare two captures of the 3D layer alone
+**Problem:** The new test compared a clean frame with one holding broken pixels and found up to 0.7% of the frame different. The differences were the name and the menu fading in at slightly different moments.
+**Correct pattern:** `?bare=1` hides the page's text and `?t=` freezes the scene clock; then the two frames differ by 0.001% at most.
+**Rule:** Before comparing pictures, switch off everything that runs on its own clock.
+
+## Lesson: a value returned from a test script is copied out of the page
+**Problem:** A capture script crashed the page. It called `timeline().time(t)` inside the driver's `evaluate`, and that call returns the timeline, which the driver then tried to copy out of the page.
+**Rule:** In a page script, return plain numbers and strings, or nothing.
+
+## Lesson: a lit panel is a placeholder for a room
+**Problem:** The owner on the open hatch: "I dont want to just see a yellow filler wall". Behind the sliding door there was one flat panel with a warm colour on it.
+**Correct pattern:** A doorway was cut through the hull (underlayer, the plates across it, the frame built as four members) and a room was modelled behind it: 2.4 m deep, wider than the doorway, with an inner pressure door, lamps, ribs, lockers, air bottles, a helmet and a grating. Its own lamps are baked into one small texture and it is drawn unlit, so it costs one draw call and no light (`tools/blender/build_rocket.py`, `src/world/HomeSet.tsx`).
+**What made the difference:** Depth. The first version had the inner door 1.2 m behind the opening and the same size as it: it filled the doorway and read as another flat wall. With the back wall 2.5 m in, the walls, floor and ceiling show in perspective round a door that looks smaller.
+**Rule:** What is seen through an opening needs a far wall well behind it and smaller than it on screen. Look at it from where the visitor stands before adding detail.
+
+## Lesson: a Blender export is not the file the site ships
+**Problem:** After rebuilding the lander, `rocket.glb` was 2.8 MB instead of 0.5 MB.
+**Root cause:** The build script writes a plain GLB; `tools/assets/compress.mjs` (Draco) is a separate step.
+**Rule:** After any `tools/blender/build_*.py`, run `npm run assets:compress` and look at the file size.
+
+## Lesson: a site built on 3D needs a way to exist without it
+**Problem:** While trying other graphics back ends I found that a browser which will not create a 3D context gets an empty dark page: the scene threw while starting and took the whole page with it. The site already had a page for a visitor on a weak device, and nothing led them to it.
+**Correct pattern:** Two layers. The site asks once, before loading anything, whether WebGL 2 exists, and if not opens the simple view and never starts the scene. A guard round the scene catches a failure while it starts and does the same. With no 3D to go back to, the simple view hides its ways back and Escape does not close it. `tools/qa/no3d.mjs` takes 3D away in both ways.
+**Rule:** Every optional layer (3D, a font, a picture) gets a test in which it is missing. A check for a capability is not enough on its own: a browser can say yes and still refuse.
