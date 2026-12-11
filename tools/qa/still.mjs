@@ -1,5 +1,5 @@
-// A still of the 3D scene, saved as a web image (used for the simple view's header).
-//   node tools/qa/still.mjs "view=home&bare=1&t=6" public/media/site/home-still.webp [--size 2400x1000] [--width 2000] [--quality 80]
+// A still of the 3D scene, saved as a web image.
+//   node tools/qa/still.mjs "view=home&bare=1&t=6" tasks/captures/home-still.webp [--size 2400x1000] [--width 2000] [--quality 80]
 import { chromium } from 'playwright-core'
 import sharp from 'sharp'
 import { mkdirSync } from 'node:fs'

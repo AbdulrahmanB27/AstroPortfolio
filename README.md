@@ -43,8 +43,12 @@ All content lives in one file: [`public/data/portfolio.json`](public/data/portfo
 
 The studio is public and has no sign-in. It cannot change the live site; it only produces a file.
 
-**Resume PDF:** put the file in `public/` (for example `public/resume.pdf`) and set *Resume → PDF path* to
-`resume.pdf`. Until a PDF is set, the Resume screen offers *Print / save as PDF*, generated from the same data.
+**Resume PDF:** put the file in `public/resume/`, named last name first (`Bahjat_Abdulrahman_Resume.pdf`), and
+set *Resume → PDF path* to `resume/Bahjat_Abdulrahman_Resume.pdf`. A link to the resume opens the PDF's pages
+on the site, with the download above them. The pages are pictures made from the PDF by
+`node tools/art/resume.mjs`, which the build runs first: replace the PDF and the preview follows. Without the
+pictures a link to the resume downloads the PDF. Until a PDF is set, the Resume screen offers
+*Print / save as PDF*, generated from the same data.
 
 **Project images:** put them in `public/media/` and reference them as `media/<file>`.
 `node tools/qa/snap-site.mjs <url> public/media/<name>.webp` captures a real screenshot of a live site.
@@ -60,13 +64,20 @@ Schema, defaults and validation: [`src/content/schema.ts`](src/content/schema.ts
   pill or a click on empty space steps back.
 - **Enter the cockpit:** walk up to the lander, the hatch opens, the mission computer wakes with About,
   Skills, Resume and Contact. *Exit cockpit* or `Esc` returns to the surface.
-- **Simple view** (the small text in the corner): the whole portfolio on one page with no 3D, themed like
-  the rest. The name, resume and contact buttons sit beside a still of the home scene, with degree,
-  graduation, place and goal in one row under them. On a wide window the projects are a flat chart of the
-  star system: pick a planet and its project shows beside it. On a narrower one they are rows that open in
-  place. It has its own address (`/#simple`), so it can be linked to directly, and a visitor who arrives
-  there does not load the 3D scene until they leave it. `Esc`, its *Back* button or the browser's Back
-  closes it.
+- **Simple view** (the small text in the corner): the whole portfolio on one page with no 3D, drawn bold
+  after the owner's concept. The header is about half the window: the name, its last word largest with an
+  orbit drawn across it, beside a drawing of the star rising behind a ridge where the astronaut sits; the
+  projects begin in the first screen. On a wide window (1280 px by 620 px and up) the scroll carries the
+  reader: through the projects it turns a flat chart of the star system, and each project's planet comes
+  round to be read while the scene holds still; through experience it flies a small craft sideways along a
+  flight path from job to job. On other wide windows the chart stays in view at rest while the projects
+  scroll past; on a narrower one the projects are rows, each with its planet, what it is and its links (a
+  row opens in place on its picture, tools and story, and closes no other), and experience is a list. A
+  project's planet is a picture of its 3D planet. A link to the resume shows the PDF's pages first.
+  Nothing loops, and under reduced motion nothing moves and the page is the plain one. It has its own
+  address (`/#simple`), so it can be linked to directly, and a visitor who arrives there does not load the
+  3D scene until they leave it. `Esc`, the *3D site* pill or the
+  browser's Back closes it. A browser that cannot draw the 3D scene gets this page as the whole site.
 - **Reading a display:** from a distance a display is a preview. The first scroll (or a tap or click on it)
   only zooms in; after that the page scrolls. `Esc`, scrolling up at the top (pulling down, on a phone) or a
   click outside pulls back.
@@ -92,10 +103,18 @@ public/models, textures, draco   Blender-built GLBs (Draco), baked cockpit light
 src/content/                     schema, validation, loader
 src/state/                       store, director (every transition), keyboard shortcuts
 src/world/                       scene sets, shots (authored cameras), shaders
-src/ui/                          DOM: menu, mission computer, project display, labels, simple view
+src/ui/                          DOM: menu, mission computer, project display, labels
+src/ui/simple/                   the simple view: header, projects (turning chart), flight path, sections, scroll engine
+src/ui/systemChart.ts            the star system drawn flat: places, the turning system, label planning
 src/admin/                       content studio
 tools/blender/                   one build script per asset (headless Blender 5.x)
 tools/assets/compress.mjs        Draco compression of public/models
+tools/art/hero.mjs               the simple view's drawn star, and the ridge and astronaut laid together
+tools/art/drawn/                 the two drawings it lays together: the ridge, and the astronaut cut out
+tools/art/planets.mjs            the planets' surface maps: seven grey cube maps, made once
+tools/art/resume.mjs             the resume's pages as pictures, made from the PDF (run by the build)
+tools/art/planeticons.mjs        the projects' planets as pictures for the simple view, drawn by the 3D
+                                 scene's own material (planeticons.html is the page it opens)
 tools/qa/                        screenshot harness and automated tests
 tasks/                           plan, lessons, verification evidence
 _legacy/                         the previous implementation, kept for reference only
@@ -129,7 +148,7 @@ npm run qa:perf        # frame-rate measurement (run on mains power, with nothin
 npm run qa:reading     # zoom ("reading") behaviour of the in-world displays (add -- --size phone | --firefox)
 npm run qa:phone       # every state on a phone with real touch input (add -- --size 360x640 | 844x390 ...)
 npm run qa:menu        # the home menu at nine window shapes: sizes, hints on hover, nothing moves, clear of the lander (add -- m1 --firefox, --size 667x375)
-npm run qa:simple      # the simple view at seven sizes: essentials on the first screen, chart or list, no canvas, no looping animation
+npm run qa:simple      # the simple view at nine sizes: the header against the concept's rules, the turning system and the flight path, chart or list, scroll effects, reduced motion, no canvas, no looping animation
 npm run qa:native -- n1 --firefox   # a visible window at the screen's own pixel density (the others run at 1x)
 npm run qa:firefox     # stills and console errors from the installed Firefox
 npm run qa:pace -- "view=home" launch     # frame pacing and shader links through one transition (--firefox)
@@ -140,7 +159,16 @@ node tools/qa/strip.mjs strips "view=orbit" returnHome --scrub --drag 880,-160  
 node tools/qa/frametrace.mjs "view=home"    # per-second frame pacing and canvas size for one view
 node tools/qa/shader-links.mjs [--desktop]  # which shaders link slowly on a first visit, and when
 node tools/qa/panels.mjs [idFilter]         # every project display: content reachable from the top, images load
-node tools/qa/still.mjs "view=home&bare=1&t=6" public/media/site/home-still.webp   # the simple view's header still
+node tools/qa/still.mjs "view=home&bare=1&t=6" tasks/captures/home-still.webp       # one view as a still picture
+node tools/qa/scrollcost.mjs [--slow 6]     # the simple view's scroll effects: fails if one lays the page out; prints their cost (--cost-only)
+node tools/qa/planets.mjs <dir> [--firefox]  # every planet type close up, and the overview (--no-maps, --lazy)
+node tools/art/planets.mjs                  # redraw the planets' surface maps (public/media/planets/)
+node tools/art/planeticons.mjs              # redraw the simple view's planet pictures (dev server running);
+                                            # run it after a planet's type, seed or colours change
+node tools/art/resume.mjs                   # the resume's pages as pictures (the build runs this first)
+node tools/art/hero.mjs                     # redraw the simple view's star, and lay the drawn ridge and
+                                            # astronaut (tools/art/drawn/) together; --only sun or ground;
+                                            # --drawn <dir> and --out <dir> try other drawings without replacing any
 ```
 
 The dev server must be running for capture / journey / secrets / perf / panels. `qa:admin` builds its own copy.

@@ -1,0 +1,292 @@
+/* ── header: the name beside the star, and between them the astronaut on its ridge ── */
+.mast {
+  --y: 0;
+  /* The header is about half the window tall, so the projects begin in the first screen.
+     Everything in the drawing is placed from one picture: the ridge with the astronaut on it. It is 3.369
+     times as wide as it is tall and the astronaut's middle is 22.5% of the way along it. The star rises
+     behind the ridge: its centre is 74.5% along that picture, its radius is 1.283 of the picture's height,
+     and its top just clears the bar, which puts its middle about level with the ridge's foot. So the
+     astronaut is placed, and the star and its arcs follow. */
+  --mast-h: clamp(460px, 53svh, 620px);
+  --ground-h: calc(var(--mast-h) * 0.688);
+  --ground-w: calc(var(--ground-h) * 3.369);
+  --sun-r: calc(var(--ground-h) * 1.283);
+  --sun-top: var(--bar);
+  /* the astronaut's middle, from the window's left: a little left of the window's middle, never so far
+     left that the lines under the name lose their room or that the ridge ends before the window does */
+  --astro-x: max(calc(var(--edge) + 540px), 47.7vw, calc(100vw - var(--ground-w) * 0.77));
+  --ground-x: calc(var(--astro-x) - var(--ground-w) * 0.225);
+  --sun-x: calc(var(--ground-x) + var(--ground-w) * 0.745);
+  /* Room for the first line of the name: it ends before the outer dotted arc, which at the name's height
+     is no more than 1.26 radii left of the star's centre. */
+  --col: calc(var(--sun-x) - var(--sun-r) * 1.28 - var(--edge));
+  /* Room for everything under that line: it ends before the astronaut, whose pack begins 9.55% of the
+     picture's width before its middle. */
+  --clear: calc(var(--astro-x) - var(--ground-w) * 0.0955 - var(--edge) - 20px);
+  /* Left of the astronaut the ridge runs out in a low tail. Its tip is 18.3% of the picture's width before
+     the astronaut's middle and 8% of its height up; from there it climbs 0.62 px for each px towards the
+     astronaut, to 17% at most. The buttons (--reach is how far they go, measured in Hero.tsx) stand above
+     whatever part of it they reach over. */
+  --tail: calc(var(--astro-x) - var(--ground-w) * 0.183 - var(--edge));
+  --under: max(clamp(24px, 3.6svh, 40px), min(var(--ground-h) * 0.17, var(--ground-h) * 0.08 + 8px + (var(--reach, 400px) + 12px - var(--tail)) * 0.62));
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  /* the drawing runs up behind the bar, which is clear while the page is at its top */
+  margin-top: calc(var(--bar) * -1);
+  min-height: var(--mast-h);
+  padding: calc(var(--bar) + clamp(20px, 3.6svh, 40px)) 0 var(--under);
+}
+.mast__art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* the star sinks behind the ridge as the page is scrolled, and the dots of its arc travel a little */
+.mast__sun,
+.mast__arcs {
+  position: absolute;
+  left: calc(var(--sun-x) - var(--d) / 2);
+  top: calc(var(--sun-top) + var(--sun-r) - var(--d) / 2);
+  width: var(--d);
+  height: var(--d);
+  max-width: none;
+  will-change: transform;
+}
+/* in its picture the star's disc is 0.4 of the width out from the middle */
+.mast__sun {
+  --d: calc(var(--sun-r) * 2.5);
+  transform: translate3d(0, calc(var(--y) * 0.24px), 0);
+}
+/* drawn 300 units wide with the star's radius at 100 */
+.mast__arcs {
+  --d: calc(var(--sun-r) * 3);
+  overflow: visible;
+  transform: translate3d(0, calc(var(--y) * 0.24px), 0) rotate(calc(var(--y) * 0.012deg));
+}
+.mast__arcs circle {
+  fill: none;
+  stroke: rgba(242, 180, 90, 0.42);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.mast__arcs circle.is-dotted {
+  stroke: rgba(242, 180, 90, 0.8);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 9;
+}
+/* a small body close in to the star, as the concept has one */
+.mast__arcs circle.is-body {
+  fill: var(--amber);
+  stroke: rgba(247, 169, 52, 0.2);
+  stroke-width: 7;
+}
+/* the ridge runs on to the right of the astronaut, past the window's edge */
+.mast__ground {
+  position: absolute;
+  left: var(--ground-x);
+  bottom: 0;
+  width: var(--ground-w);
+  height: var(--ground-h);
+  max-width: none;
+}
+/* The ridge's picture thins out to nothing over the lowest tenth of its height. Behind that is the page's own
+   dark, so the star, sinking as the page is scrolled, never shows through under the ridge. The dark ends
+   under the lowest point of the skyline that stands in front of the star (12.7% up), so the star itself is
+   never dimmed: it meets the rock at a hard edge, as it does in the concept. */
+.mast__foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--ground-h) * 0.125);
+  background: linear-gradient(to top, var(--bg) 80%, transparent);
+}
+.mast__id {
+  position: relative;
+  z-index: 1;
+  width: var(--col);
+  margin-left: var(--edge);
+}
+/* measures the room under the first line (Hero.tsx sizes the name from it) */
+.mast__room {
+  display: block;
+  width: var(--clear);
+  height: 0;
+}
+.mast h1 {
+  margin: 0;
+  font-family: var(--font-poster);
+  font-weight: 700;
+  /* --name is measured so the first word fills its line and no later word outgrows its room (Hero.tsx) */
+  font-size: min(var(--name, 6vw), 190px);
+  line-height: 0.86;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  /* a warmer cream than the text's: the name is lit by the star */
+  color: #f7ecd8;
+}
+.mast h1 > span {
+  position: relative;
+  /* the far side of the ring below goes behind the letters, and no further back than that */
+  isolation: isolate;
+  display: block;
+  width: max-content;
+}
+/* the last word is set half as large again as the rest */
+.mast h1 > span:last-child:not(:first-child) {
+  margin-top: -0.03em;
+  font-size: 1.42em;
+}
+/* One orbit round the last word. It is drawn in the word's own measure (100 units are the word's width), so
+   it keeps its place whatever the name and the window. Its far side passes behind the letters, its near
+   side in front of them, and it ends on a small body past the word's end. */
+.mast__ring {
+  position: absolute;
+  left: -14%;
+  top: 63%;
+  width: 128%;
+  overflow: visible;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.mast__ring path {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.mast__ring circle {
+  fill: var(--amber);
+}
+.mast__ring--far {
+  z-index: -1;
+  opacity: 0.55;
+}
+.mast__ring--near {
+  z-index: 1;
+}
+.mast__say {
+  max-width: var(--clear);
+}
+.mast__role {
+  /* the stroke stands in its own column, so a second line starts under the first word, not under the stroke */
+  display: flex;
+  align-items: baseline;
+  margin: clamp(12px, 1.9svh, 18px) 0 0;
+  font-family: var(--font-label);
+  font-weight: 400;
+  /* one line beside the astronaut on a laptop and up; a longer role, or a narrower window, takes two */
+  font-size: clamp(11.5px, 0.6vw + 3.6px, 15px);
+  line-height: 1.5;
+  letter-spacing: 0.22em;
+  text-wrap: balance;
+  color: rgba(236, 231, 220, 0.88);
+}
+.mast__role::before {
+  content: '/';
+  flex: none;
+  margin-right: 1.4em;
+  font-family: var(--font-poster);
+  font-weight: 600;
+  font-size: 1.4em;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--amber);
+  transform: skewX(-10deg);
+}
+.mast__tagline {
+  margin: 0.5em 0 0;
+  font-family: var(--font-poster);
+  font-size: clamp(18px, 1.05vw + 8px, 30px);
+  line-height: 1.25;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.mast__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: clamp(18px, 3.2svh, 32px) 0 0 7px;
+}
+
+/* ── the rule under the header: what this is, and where on the map ── */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 26px);
+  padding-top: 4px;
+  font-family: var(--font-label);
+  font-weight: 500;
+  font-size: clamp(10.5px, 0.2vw + 8.6px, 12px);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(236, 231, 220, 0.74);
+}
+.strip i {
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+}
+.strip i:last-child {
+  flex: 0 0 clamp(14px, 3vw, 52px);
+}
+.strip span:first-child::before {
+  content: '//';
+  margin-right: 1.2em;
+  color: var(--ink-faint);
+}
+/* a phone has no room for the spaced-out line: it is set closer, and the rule ends at the coordinates */
+@media (max-width: 479px) {
+  .strip {
+    gap: 10px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+  .strip i:last-child {
+    display: none;
+  }
+  /* the two buttons stand one over the other here: they are made one width */
+  .mast__actions {
+    display: grid;
+    justify-content: start;
+  }
+  .mast__actions > * {
+    justify-content: space-between;
+  }
+}
+
+/* ── no room for the name beside the star: the drawing is a band at the top, the name comes under it ── */
+@media (max-width: 899px) {
+  .mast {
+    --band: clamp(220px, 34svh, 360px);
+    --ground-h: calc(var(--band) * 0.72);
+    --sun-top: 12px;
+    --astro-x: 30vw;
+    --col: calc(100vw - var(--edge) * 2);
+    --clear: var(--col);
+    /* the star fills the band from side to side, so the band starts under the bar: no link stands on it */
+    margin-top: 0;
+    min-height: 0;
+    padding: 0 0 26px;
+  }
+  .mast__role {
+    font-size: clamp(11.5px, 2vw + 3.6px, 13.5px);
+  }
+  .mast__art {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    height: var(--band);
+    overflow: clip;
+  }
+  .mast__id {
+    margin-top: 16px;
+  }
+  .mast__actions {
+    margin-left: 6px;
+  }
+}

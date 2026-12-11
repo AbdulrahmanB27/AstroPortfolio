@@ -39,6 +39,7 @@ export function ProfileSection({ value, onChange }: SectionProps<'profile'>) {
       <Text name="profile.initials" label="Initials" value={value.initials} onChange={(initials) => onChange({ ...value, initials })} />
       <Text name="profile.role" label="Role" value={value.role} onChange={(role) => onChange({ ...value, role })} />
       <Text name="profile.location" label="Location" value={value.location} onChange={(location) => onChange({ ...value, location })} />
+      <Text name="profile.coordinates" label="Coordinates (shown in the simple view)" value={value.coordinates} onChange={(coordinates) => onChange({ ...value, coordinates })} />
     </div>
     <Text name="profile.tagline" label="Tagline" value={value.tagline} onChange={(tagline) => onChange({ ...value, tagline })} />
     <TextList name="profile.about" label="About" itemLabel="Paragraph" items={value.about} multiline
@@ -150,7 +151,7 @@ function ResumeCheck({ path }: { path: string }) {
 export function ResumeSection({ value, onChange }: SectionProps<'resume'>) {
   return <>
     <Text name="resume.pdf" label="PDF path" value={value.pdf} inputMode="url" onChange={(pdf) => onChange({ ...value, pdf })} />
-    <p className="muted">Put the PDF in <code>public/</code>. For example, save it as <code>public/resume.pdf</code> and enter <code>resume.pdf</code>.</p>
+    <p className="muted">Put the PDF in <code>public/resume/</code>, named last name first, and enter its path. For example, <code>resume/Bahjat_Abdulrahman_Resume.pdf</code>. The site shows the PDF's pages before the download; the build makes those pictures from the PDF.</p>
     <ResumeCheck key={value.pdf} path={value.pdf.trim()} />
     <Text name="resume.updated" label="Updated" value={value.updated} onChange={(updated) => onChange({ ...value, updated })} />
     <Text name="resume.summary" label="Summary" value={value.summary} multiline onChange={(summary) => onChange({ ...value, summary })} />

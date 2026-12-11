@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { PlanetSpec, PlanetType } from '../content/schema'
-import { STAR_POS } from './constants'
-import { BELL, SNOISE } from './glsl'
+import { STAR_POS, SYS_Y } from './constants'
+import { assetUrl } from '../content/load'
+import { SNOISE } from './glsl'
 
 /** Default palettes: base, secondary, accent, plus atmosphere rim. Muted but distinct. */
 export const PLANET_LOOKS: Record<PlanetType, { palette: [string, string, string]; rim: string; rimPower: number }> = {
@@ -29,210 +30,340 @@ export function resolvePalette(spec: PlanetSpec): [THREE.Color, THREE.Color, THR
 }
 
 const VERT = /* glsl */ `
-uniform vec3 uStar;
-varying vec3 vObj; varying vec3 vWorld; varying vec3 vN; varying vec3 vLo;
+uniform vec3 uStar; uniform vec3 uFill;
+varying vec3 vObj; varying vec3 vWorld; varying vec3 vN; varying vec3 vLo; varying vec3 vFo;
 void main(){
   vObj = position;
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
   vN = normalize(mat3(modelMatrix) * normal);
-  // direction to the star in the planet's own frame, for the close-up relief shading
+  // directions to the star and to the fill light in the planet's own frame, for the relief shading
   vLo = normalize((uStar - w.xyz) * mat3(modelMatrix));
+  vFo = uFill * mat3(modelMatrix);         // left unnormalised: the ring shares this stage and has no fill
   gl_Position = projectionMatrix * viewMatrix * w;
 }`
 
-const FRAG = /* glsl */ `
-${SNOISE}
-${BELL}
-const int uType = PTYPE;   // compile-time: dead branches are dropped, each type compiles to a small program
-uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uRim;
-uniform float uSeed; uniform float uTime; uniform vec3 uStar; uniform float uDim; uniform float uBump;
-varying vec3 vObj; varying vec3 vWorld; varying vec3 vN; varying vec3 vLo;
+/**
+ * The surfaces are read from seven shared maps (tools/art/planets.mjs), each the six faces of a cube: no poles
+ * to pinch and no edge to wrap. A planet turns the maps its own way (its seed) and reads them by its type's
+ * recipe, so two planets of one type do not look alike. The maps hold heights, distances and tones, never
+ * colours: the colours stay the planet's own three, as the content studio sets them.
+ */
+const MAPS = ['terrain', 'craters', 'gap', 'plate', 'lines', 'gas', 'clouds'] as const
+type MapName = (typeof MAPS)[number]
+/** The margin each face is stored with, so one face's compression cannot bleed into the next (see the tool). */
+const MAP_MARGIN = 8
+const uniformName = (name: MapName) => `t${name[0].toUpperCase()}${name.slice(1)}`
 
-vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
-vec3 hash33(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+function singleChannel<T extends THREE.Texture>(texture: T) {
+  texture.format = THREE.RedFormat
+  texture.type = THREE.UnsignedByteType
+  texture.colorSpace = THREE.NoColorSpace
+  texture.needsUpdate = true
+  return texture
+}
 
 /**
- * Crater field. Every crater has its own depth, rim sharpness and age; outlines are slightly irregular.
- * Only the 8 cells around the point are searched: a crater reaches at most half a cell, so nothing is missed.
+ * One texel on every face: what a map is until it arrives, and what it stays if it never does. A little under
+ * mid-grey, which reads as open sea, unbroken ice and whole crust: a plain planet of its own colours.
  */
-float craters(vec3 p, float scale){
-  p *= scale;
-  float wob = snoise(p * 1.7);
-  p += 0.085 * vec3(wob, snoise(p * 1.7 + 4.1), -wob);
-  vec3 b = floor(p - 0.5); vec3 f = p - b; float h = 0.0;
-  for (int x = 0; x <= 1; x++) for (int y = 0; y <= 1; y++) for (int z = 0; z <= 1; z++) {
-    vec3 g = vec3(float(x), float(y), float(z));
-    vec3 o = hash33(b + g);
-    vec3 o2 = hash33(b + g + 17.0);
-    float rr = 0.1 + 0.26 * o.x * o.x;
-    float d = length(g + o - f) / rr;
-    if (o2.z > 0.22 && d < 1.38) {
-      float age = o2.x;                                   // 0 fresh .. 1 worn down
-      float depth = mix(0.6, 0.18, age) * (0.6 + 0.8 * o2.y);
-      float bowl = d < 1.0 ? -(1.0 - d * d) * depth : 0.0;
-      float rim = bell((d - 1.0) / mix(0.12, 0.24, age)) * mix(0.26, 0.06, age) * smoothstep(1.38, 1.12, d);
-      float peak = (rr > 0.27 && d < 0.3) ? (1.0 - d / 0.3) * 0.15 * (1.0 - age) : 0.0;
-      h += bowl + rim + peak;
+function plainMap() {
+  const faces = Array.from({ length: 6 }, () => {
+    const face = document.createElement('canvas')
+    face.width = face.height = 1
+    const pen = face.getContext('2d')
+    if (pen) {
+      pen.fillStyle = '#787878'
+      pen.fillRect(0, 0, 1, 1)
+    }
+    return face
+  })
+  return singleChannel(new THREE.CubeTexture(faces))
+}
+
+/** Small screens and machines short of memory get the maps at half size: a quarter of the memory. */
+function wantsHalfSize() {
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  return Math.min(window.screen.width, window.screen.height) < 700 || (memory !== undefined && memory <= 4)
+}
+
+function cubeFromStrip(strip: HTMLImageElement, half: boolean) {
+  const tile = strip.naturalWidth / 6
+  const face = tile - 2 * MAP_MARGIN
+  const size = half ? face / 2 : face
+  const faces = Array.from({ length: 6 }, (_, i) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    canvas.getContext('2d')?.drawImage(strip, i * tile + MAP_MARGIN, MAP_MARGIN, face, face, 0, 0, size, size)
+    return canvas
+  })
+  const cube = singleChannel(new THREE.CubeTexture(faces))
+  cube.generateMipmaps = true
+  cube.minFilter = THREE.LinearMipmapLinearFilter
+  cube.magFilter = THREE.LinearFilter
+  cube.anisotropy = 4
+  return cube
+}
+
+/**
+ * Fine grain that fills space and repeats, so it can be laid over a sphere at any scale with no seam. It is
+ * what keeps a surface crisp when the camera is closer than the maps resolve. Made here: nothing to fetch.
+ */
+function grainTexture() {
+  const N = 64
+  const data = new Uint8Array(N * N * N)
+  let state = 0x9e3779b9
+  const random = () => {
+    state ^= state << 13
+    state ^= state >>> 17
+    state ^= state << 5
+    return (state >>> 0) / 4294967296
+  }
+  const layers = [8, 16, 32].map((cells) => ({ cells, values: Float32Array.from({ length: cells ** 3 }, random) }))
+  const weights = [0.5, 0.3, 0.2]
+  const ease = (t: number) => t * t * (3 - 2 * t)
+  for (let z = 0; z < N; z++) {
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        let sum = 0
+        layers.forEach(({ cells, values }, n) => {
+          const at = (i: number, j: number, k: number) => values[((k % cells) * cells + (j % cells)) * cells + (i % cells)]
+          const [fx, fy, fz] = [(x * cells) / N, (y * cells) / N, (z * cells) / N]
+          const [i, j, k] = [Math.floor(fx), Math.floor(fy), Math.floor(fz)]
+          const [u, v, w] = [ease(fx - i), ease(fy - j), ease(fz - k)]
+          const near = (at(i, j, k) * (1 - u) + at(i + 1, j, k) * u) * (1 - v) + (at(i, j + 1, k) * (1 - u) + at(i + 1, j + 1, k) * u) * v
+          const far = (at(i, j, k + 1) * (1 - u) + at(i + 1, j, k + 1) * u) * (1 - v) + (at(i, j + 1, k + 1) * (1 - u) + at(i + 1, j + 1, k + 1) * u) * v
+          sum += weights[n] * (near * (1 - w) + far * w)
+        })
+        data[(z * N + y) * N + x] = Math.round(sum * 255)
+      }
     }
   }
-  return h;
+  const grain = new THREE.Data3DTexture(data, N, N, N)
+  grain.wrapS = grain.wrapT = grain.wrapR = THREE.RepeatWrapping
+  grain.minFilter = THREE.LinearMipmapLinearFilter
+  grain.magFilter = THREE.LinearFilter
+  grain.generateMipmaps = true
+  grain.unpackAlignment = 1
+  return singleChannel(grain)
 }
 
-/** Cellular plates: x = distance to the nearest site, y = to the second nearest, z = id of the nearest. */
-vec3 plates(vec3 p){
-  vec3 i = floor(p); vec3 f = fract(p); float f1 = 9.0; float f2 = 9.0; float id = 0.0;
-  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-    vec3 g = vec3(float(x), float(y), float(z));
-    vec3 o = hash33(i + g);
-    float d = length(g + o - f);
-    if (d < f1) { f2 = f1; f1 = d; id = o.x + o.y * 0.37; } else if (d < f2) { f2 = d; }
+type MapUniform = THREE.IUniform<THREE.Texture>
+type MapUniforms = Record<string, MapUniform>
+let shared: MapUniforms | null = null
+/**
+ * The maps, shared by every planet and fetched once, the first time a planet is made (so never by a visitor
+ * who stays in the simple view). Each uniform starts as a plain grey map and is swapped when its picture has
+ * loaded; a picture that fails to load leaves its planets plainly coloured.
+ */
+function surfaceMaps(): MapUniforms {
+  if (shared) return shared
+  const plain = plainMap()
+  const maps: MapUniforms = { tGrain: { value: grainTexture() } }
+  const half = wantsHalfSize()
+  /**
+   * The faces are four bytes a texel and wanted only for the upload, so a map lets go of them once it is on the
+   * graphics card and keeps the plain faces in their place. If the graphics context is lost and restored, three
+   * uploads those (which is how this hears of it) and the map is made again from its picture. The one it
+   * replaces is a texel a face and is left to the collector: three cannot dispose of a texture across a restore
+   * without deleting from the context that is gone.
+   */
+  const show = (uniform: MapUniform, strip: HTMLImageElement) => {
+    const cube = cubeFromStrip(strip, half)
+    cube.onUpdate = () => {
+      if (cube.image === plain.image) show(uniform, strip)
+      else cube.image = plain.image
+    }
+    uniform.value = cube
   }
-  return vec3(f1, f2, id);
-}
-
-/** Rock and moon: returns height, writes the large-scale tone and the crater term. */
-float rockField(vec3 sp, out float n, out float cr){
-  n = fbm5(sp * 1.9);
-  float scale = uType == 6 ? 2.9 : 2.2;
-  cr = craters(sp, scale) + 0.45 * craters(sp + 3.1, scale * 2.5);
-  return n * 0.05 + cr * 0.06;
-}
-
-/** Ember: crust plates. Returns height, writes the seam distance, plate tone, noise and the molten mask. */
-float emberField(vec3 sp, out float gap, out float tone, out float n, out float molten){
-  n = fbm5(sp * 1.4);
-  vec3 q = sp * 2.1 + 0.22 * vec3(fbm3(sp * 1.6), fbm3(sp * 1.6 + 5.0), fbm3(sp * 1.6 + 9.0));
-  vec3 pl = plates(q);
-  gap = pl.y - pl.x;
-  tone = fract(pl.z * 7.3);
-  molten = smoothstep(0.02, 0.36, fbm3(sp * 0.7 + 3.0));
-  return n * 0.035 + tone * 0.022 - smoothstep(0.1, 0.0, gap) * 0.05;
-}
-
-/** Height only (no colour), used for the two extra samples that build the close-up normal. */
-float reliefH(vec3 sp){
-  float r = 0.0;
-  if (uType == 4) {
-    float cont = fbm5(sp * 1.3);
-    r = smoothstep(0.02, 0.11, cont) * smoothstep(0.1, 0.6, cont) * 0.045;
-  } else if (uType == 2) {
-    float n = fbm5(sp * 1.6);
-    r = n * 0.03 - pow(clamp(1.0 - abs(snoise(sp * 3.1 + n * 0.8)), 0.0, 1.0), 9.0) * 0.03;
-  } else if (uType == 3) {
-    r = fbm5(sp * 1.5) * 0.05 + craters(sp, 2.6) * 0.018;
-  } else if (uType == 5) {
-    float a, b, c, d;
-    r = emberField(sp, a, b, c, d);
-  } else if (uType != 1) {
-    float a, b;
-    r = rockField(sp, a, b);
+  for (const name of MAPS) {
+    const uniform: MapUniform = { value: plain }
+    maps[uniformName(name)] = uniform
+    const strip = new Image()
+    strip.decoding = 'async'
+    strip.onload = () => show(uniform, strip)
+    strip.src = assetUrl(`media/planets/${name}.webp`)
   }
-  return r;
+  shared = maps
+  return maps
 }
+
+/** How this planet turns the shared maps. Worlds with caps, belts or bands keep their axis: they turn about it only. */
+function mapTurn(spec: PlanetSpec) {
+  const roll = (k: number) => Math.abs(Math.sin(spec.seed * k) * 43758.5453) % 1
+  const keepsAxis = spec.type === 'gas' || spec.type === 'ocean' || spec.type === 'desert'
+  const full = Math.PI * 2
+  const turn = new THREE.Matrix4().makeRotationFromEuler(keepsAxis ? new THREE.Euler(0, roll(12.9898) * full, 0) : new THREE.Euler(roll(12.9898) * full, roll(78.233) * full, roll(39.425) * full))
+  if (roll(4.123) > 0.5) turn.scale(new THREE.Vector3(1, -1, 1)) // north and south change places
+  return new THREE.Matrix3().setFromMatrix4(turn)
+}
+
+const FRAG = /* glsl */ `
+const int uType = PTYPE;   // compile-time: dead branches are dropped, each type compiles to a small program
+uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uRim;
+uniform float uTime; uniform vec3 uStar; uniform vec3 uFill; uniform float uDim; uniform float uBump; uniform mat3 uTurn;
+uniform sampler3D tGrain;
+#if PTYPE == 1
+uniform samplerCube tGas;
+#else
+uniform samplerCube tTerrain;
+#endif
+#if PTYPE == 0 || PTYPE == 3 || PTYPE == 5 || PTYPE == 6
+uniform samplerCube tCraters;
+#endif
+#if PTYPE == 2 || PTYPE == 5
+uniform samplerCube tGap; uniform samplerCube tPlate;
+#endif
+#if PTYPE == 2 || PTYPE == 5
+uniform samplerCube tLines;
+#endif
+#if PTYPE == 4
+uniform samplerCube tClouds;
+#endif
+varying vec3 vObj; varying vec3 vWorld; varying vec3 vN; varying vec3 vLo; varying vec3 vFo;
+
+vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
+/** A point of the surface as the maps see it: the planet's slow rotation, then its own turn of the maps. */
+vec3 onMaps(vec3 d){ return uTurn * spin(d, uTime * 0.012); }
+float grain(vec3 m){ return texture(tGrain, m * 3.1).r - 0.5; }
+float fineGrain(vec3 m){ return texture(tGrain, m.zxy * 11.3 + 0.37).r - 0.5; }
+
+// Height of the ground at a point of the maps, in planet radii, and the readings it was made from (for the
+// colour). A second, unrelated reading of a map is the same map with its axes changed round.
+#if PTYPE == 0 || PTYPE == 6
+float relief(vec3 m, out vec4 s){
+  float k = texture(tCraters, m).r - 0.5;
+  float t = texture(tTerrain, m.yzx).r - 0.5;
+  float g = grain(m);
+#if PTYPE == 6
+  float mare = smoothstep(-0.02, -0.1, t);      // the lowlands are flooded plains: only ghosts of their craters show
+  s = vec4(k, t, g, mare);
+  return k * 0.042 * (1.0 - 0.7 * mare) + t * 0.03 * (1.0 - mare) + g * 0.004 * (1.0 - 0.6 * mare);
+#else
+  // rugged ground with fewer craters than a moon
+  s = vec4(k, t, g, 0.0);
+  return k * 0.024 + t * 0.105 + g * 0.008;
+#endif
+}
+#elif PTYPE == 3
+float relief(vec3 m, out vec4 s){
+  float t = texture(tTerrain, m).r - 0.5;
+  float k = texture(tCraters, m.zxy).r - 0.5;
+  float g = grain(m);
+  s = vec4(t, 0.0, k, g);
+  return t * 0.115 + k * 0.022 + g * 0.005;
+}
+#elif PTYPE == 2
+float relief(vec3 m, out vec4 s){
+  float t = texture(tTerrain, m).r - 0.5;
+  float gap = texture(tGap, m.zxy).r;
+  float far = texture(tLines, m.yzx).r;
+  float g = grain(m);
+  float crack = smoothstep(0.04, 0.008, gap);
+  float line = smoothstep(0.13, 0.06, far);
+  // the ice is pushed up into a low ridge either side of a crack or a line
+  float shoulder = smoothstep(0.16, 0.04, gap) * (1.0 - crack) + smoothstep(0.26, 0.13, far) * (1.0 - line);
+  s = vec4(t, crack, line, gap);
+  return t * 0.022 + shoulder * 0.004 - crack * 0.011 - line * 0.006 + g * 0.003;
+}
+#elif PTYPE == 4
+float relief(vec3 m, out vec4 s){
+  float g = grain(m);
+  float c = texture(tTerrain, m).r + g * 0.012;
+  s = vec4(c, g, 0.0, 0.0);
+  return max(c - 0.5, 0.0) * 0.1;
+}
+#elif PTYPE == 5
+float relief(vec3 m, out vec4 s){
+  float gap = texture(tGap, m).r;
+  float tone = texture(tPlate, m).r;
+  float t = texture(tTerrain, m.yzx).r - 0.5;
+  float g = grain(m);
+  s = vec4(gap, tone, t, g);
+  return (tone - 0.5) * 0.014 + t * 0.045 + (texture(tCraters, m.zxy).r - 0.5) * 0.02 + g * 0.007 - smoothstep(0.06, 0.0, gap) * 0.02;
+}
+#endif
 
 void main(){
-  vec3 p = spin(normalize(vObj), uTime * 0.012 + uSeed);
-  vec3 sp = p + uSeed * 0.37;
+  vec3 d0 = normalize(vObj);
+  vec3 m = onMaps(d0);
   vec3 alb = uA; float h = 0.0; vec3 emi = vec3(0.0); float gloss = 0.0; float cloud = 0.0;
+  vec4 s = vec4(0.0);
+  float fg = fineGrain(m);
 
-  if (uType == 1) {                      // banded gas giant
-    float lat = p.y;
-    float lon = atan(p.z, p.x);
-    // zonal jets of uneven width, with turbulence carried along them
-    float jet = snoise(vec3(lat * 2.3 + uSeed, uSeed * 1.7, 0.0));
-    vec3 q = vec3(sp.x * 2.2, sp.y * 9.0, sp.z * 2.2);
-    float t1 = fbm5(q + vec3(uTime * 0.004, 0.0, 0.0));
-    float t2 = snoise(q * 2.7 + 11.0 + t1 * 0.8);
-    float y2 = lat + 0.05 * jet + 0.042 * t1 + 0.012 * t2;
-    float bands = sin(y2 * 16.0 + uSeed) * 0.5 + 0.5;
-    // narrow dark belts of uneven strength riding between the broad zones
-    float belt = smoothstep(0.62, 0.98, sin(y2 * 31.0 + jet * 3.0 + 0.6)) * (0.45 + 0.55 * snoise(vec3(lat * 5.0, uSeed, 2.0)));
-    float fine = sin(y2 * 47.0 + 1.7 + t1 * 2.2) * 0.5 + 0.5;
-    float hair = sin(y2 * 120.0 + t2 * 3.0) * 0.5 + 0.5;
-    alb = mix(uA, uB, smoothstep(0.25, 0.75, bands));
-    alb = mix(alb, uC, smoothstep(0.55, 1.0, fine) * 0.4 * (1.0 - 0.55 * bands));
-    alb = mix(alb, uC * 0.78, clamp(belt, 0.0, 1.0) * 0.55);
-    alb *= 0.9 + 0.16 * hair;
-    // shear at the band edges curls into chevrons and festoons
-    float edge = 1.0 - abs(bands * 2.0 - 1.0);
-    float eddy = snoise(vec3(sp.x * 7.0 + t1 * 2.4, y2 * 34.0, sp.z * 7.0));
-    alb = mix(alb, mix(uB * 1.05, uC, 0.5 + 0.5 * eddy), edge * edge * 0.62 * smoothstep(-0.1, 0.7, eddy));
-    float streak = snoise(vec3(sp.x * 1.3, sp.y * 60.0, sp.z * 1.3) + t1) * 0.6 + snoise(vec3(sp.x * 2.9, sp.y * 131.0, sp.z * 2.9)) * 0.4;
-    alb *= 0.86 + 0.3 * streak * (0.5 + 0.5 * bands);
-    // a great storm with a dark collar and a turbulent wake
-    vec2 sc = vec2(lon * 0.55, lat) - vec2(0.5, -0.26);
-    vec2 sw = sc * vec2(1.0, 1.9);
-    float rs = dot(sw, sw);
-    float storm = exp(-rs * 26.0);
-    float collar = bell((sqrt(rs) - 0.25) / 0.05);
-    float swirl = 0.5 + 0.5 * sin(atan(sw.y, sw.x) * 2.0 + sqrt(rs) * 46.0 + t1 * 2.0);
-    float wake = bell((lat + 0.26) / 0.07) * smoothstep(0.1, 0.45, sc.x) * smoothstep(1.2, 0.4, sc.x);
-    alb = mix(alb, mix(uA, uB, 0.5 + 0.5 * eddy), wake * 0.55);
-    alb = mix(alb, uC * 0.72, collar * 0.45);
-    alb = mix(alb, mix(uC * 1.25 + 0.04, uB, swirl * 0.55), storm * 0.9);
-    // a second, paler storm on the far side, and a string of small ovals
-    vec2 s2 = (vec2((lon < 0.0 ? lon + 6.2832 : lon) * 0.55, lat) - vec2(2.25, 0.22)) * vec2(1.0, 1.8);
-    float r2 = dot(s2, s2);
-    alb = mix(alb, uC * 0.8, bell((sqrt(r2) - 0.17) / 0.04) * 0.35);
-    alb = mix(alb, uB * 1.1, exp(-r2 * 60.0) * 0.85);
-    // a dark barge a third of the way round, so some storm is in view from any side
-    vec2 s3 = (vec2((lon < -1.0 ? lon + 6.2832 : lon) * 0.55, lat) - vec2(1.35, -0.06)) * vec2(1.0, 2.6);
-    float r3 = dot(s3, s3);
-    alb = mix(alb, uC * 0.62, exp(-r3 * 95.0) * 0.85);
-    alb = mix(alb, uB, bell((sqrt(r3) - 0.13) / 0.03) * 0.3);
-    float pl = lat - 0.36;
-    alb = mix(alb, uB * 1.12, exp(-pl * pl * 900.0) * smoothstep(0.6, 0.95, 0.5 + 0.5 * sin(lon * 9.0 + uSeed)) * 0.75);
-    // polar hoods
-    alb = mix(alb, mix(uC, uA, 0.4) * 0.8, smoothstep(0.6, 0.95, abs(lat)) * 0.7);
-    h = 0.0;
-  } else if (uType == 4) {               // ocean world
-    float cont = fbm5(sp * 1.3);
-    float land = smoothstep(0.02, 0.11, cont);
-    float elev = smoothstep(0.1, 0.6, cont);
-    vec3 sea = mix(uA * 0.5, uA, smoothstep(-0.5, 0.05, cont));
-    alb = mix(sea, mix(uB, uC, elev), land);
-    float cap = smoothstep(0.8, 0.9, abs(p.y) + cont * 0.08);
-    alb = mix(alb, vec3(0.9, 0.93, 0.95), cap);
-    gloss = (1.0 - land) * 0.9;
-    h = land * elev * 0.045;
-    cloud = smoothstep(0.1, 0.5, fbm5(spin(p, uTime * 0.007) * 2.5 + 9.0 + uSeed)) * 0.85;
-  } else if (uType == 2) {               // ice
-    float n = fbm5(sp * 1.6);
-    float crack = pow(clamp(1.0 - abs(snoise(sp * 3.1 + n * 0.8)), 0.0, 1.0), 9.0);
-    float crack2 = pow(clamp(1.0 - abs(snoise(sp * 7.4 - n)), 0.0, 1.0), 12.0);
-    alb = mix(uA, uB, smoothstep(-0.4, 0.5, n));
-    alb = mix(alb, uC, clamp(crack * 0.9 + crack2 * 0.5, 0.0, 1.0));
-    gloss = 0.45; h = n * 0.03 - crack * 0.03;
-  } else if (uType == 3) {               // desert
-    float n = fbm5(sp * 1.5);
-    float dunes = sin((sp.x + sp.y * 0.6) * 36.0 + n * 9.0) * 0.5 + 0.5;
-    float dark = smoothstep(0.1, 0.5, fbm3(sp * 0.9 + 5.0));
-    alb = mix(uA, uB, smoothstep(-0.35, 0.45, n));
-    alb = mix(alb, uC, dark * 0.72);
-    alb *= 0.93 + 0.09 * dunes;
-    float cap = smoothstep(0.85, 0.93, abs(p.y) + n * 0.05);
-    alb = mix(alb, vec3(0.86, 0.84, 0.8), cap * 0.8);
-    h = n * 0.05 + craters(sp, 2.6) * 0.018;
-  } else if (uType == 5) {               // ember: readable crust plates, a few molten seams
-    float gap, tone, n, molten;
-    h = emberField(sp, gap, tone, n, molten);
-    float fissure = smoothstep(0.07, 0.012, gap) * molten;
-    float halo = smoothstep(0.32, 0.0, gap) * molten;
-    alb = mix(uA, uB, 0.2 + 0.65 * tone) * (0.85 + 0.3 * smoothstep(-0.4, 0.6, n));
-    alb *= 0.9 + 0.2 * fbm3(sp * 8.0);
-    alb *= 1.0 - 0.55 * smoothstep(0.12, 0.0, gap);       // dark seams between all plates
-    float pulse = 0.82 + 0.18 * sin(uTime * 0.5 + tone * 20.0);
-    emi = mix(uC * vec3(1.0, 0.42, 0.22), uC * vec3(1.2, 1.0, 0.7), fissure) * (fissure * 1.5 + halo * halo * 0.09) * pulse;
-  } else {                                // rock / moon
-    float n, cr;
-    h = rockField(sp, n, cr);
-    float maria = smoothstep(0.05, 0.45, fbm3(sp * 0.8 + 2.0));
-    alb = mix(uA, uB, smoothstep(-0.4, 0.5, n));
-    alb = mix(alb, uC, maria * 0.6);
-    alb *= 1.0 + clamp(cr, -0.5, 0.4) * 0.16;
-    alb *= 0.92 + 0.16 * fbm3(sp * 9.0);                  // fine mottling instead of repeated crater tone
-  }
+#if PTYPE == 1                           // gas giant: the map is a place on the ramp from belt to zone
+  // finer than the map resolves: streaks drawn out along the bands
+  float streaks = texture(tGrain, vec3(m.x * 2.0, m.y * 38.0, m.z * 2.0)).r + 0.5 * texture(tGrain, vec3(m.z * 4.1, m.y * 97.0, m.x * 4.1)).r - 0.75;
+  // and wisps that fray the edge of every band
+  float wisp = texture(tGrain, vec3(m.x * 5.0, m.y * 21.0, m.z * 5.0) + 0.3).r - 0.5;
+  float v = texture(tGas, normalize(m + vec3(0.0, wisp * 0.024, 0.0))).r + streaks * 0.15 + fg * 0.03;
+  alb = v < 0.5 ? mix(uC * 0.85, uA, smoothstep(0.0, 0.5, v)) : mix(uA, uB, smoothstep(0.5, 1.0, v));
+#elif PTYPE == 4                         // ocean world
+  h = relief(m, s);
+  float c = s.x;
+  float aa = max(fwidth(c), 0.0012);
+  float land = smoothstep(0.5 - aa, 0.5 + aa, c);
+  float elev = clamp((c - 0.5) / 0.4, 0.0, 1.0);
+  float depth = clamp((0.5 - c) / 0.4, 0.0, 1.0);
+  vec3 sea = mix(uA * 1.3 + vec3(0.0, 0.035, 0.03), uA * 0.4, smoothstep(0.0, 0.45, depth));   // pale over the shelves
+  float wet = texture(tTerrain, m.yzx).r;
+  vec3 ground = mix(uB, uC, smoothstep(0.42, 0.6, wet + elev * 0.3));
+  ground = mix(ground, uC * 0.72, smoothstep(0.3, 0.65, elev) * 0.65);
+  ground = mix(ground, vec3(0.9, 0.92, 0.95), smoothstep(0.66, 0.84, elev + s.y * 0.25));
+  ground *= 1.0 + 0.22 * s.y + 0.14 * fg;
+  alb = mix(sea, ground, land);
+  float cap = smoothstep(0.8, 0.9, abs(d0.y) + (c - 0.5) * 0.25);
+  alb = mix(alb, vec3(0.9, 0.93, 0.95), cap);
+  gloss = (1.0 - land) * (1.0 - cap) * 0.9;
+  // the weather drifts over the ground; its edges are broken up finer than its map resolves
+  vec3 sky = uTurn * spin(d0, uTime * 0.019 + 2.0);
+  float billow = (texture(tGrain, sky * 2.3 + 0.11).r - 0.5) * 0.17 + fg * 0.07;
+  cloud = smoothstep(0.5, 0.76, texture(tClouds, sky).r + billow);
+#elif PTYPE == 2                         // ice: plates, the cracks between them, and long lines across them
+  h = relief(m, s);
+  float tone = texture(tPlate, m.zxy).r - 0.5;
+  alb = mix(uA, uB, smoothstep(-0.2, 0.25, s.x + tone * 0.35 + fg * 0.2));
+  alb = mix(alb, uC, smoothstep(0.22, 0.0, s.w) * 0.2);             // a stain spreads a little way from each crack
+  alb = mix(alb, uC, clamp(s.y * 0.95 + s.z * 0.72, 0.0, 1.0));
+  alb *= 1.0 + 0.1 * fg;
+  gloss = 0.45;
+#elif PTYPE == 3                         // desert: uplands, dark provinces, old craters, dunes in the lowlands
+  h = relief(m, s);
+  float province = texture(tTerrain, m.yzx).r;
+  alb = mix(uA, uB, smoothstep(-0.06, 0.38, s.x + s.w * 0.2));
+  alb = mix(alb, uC, smoothstep(0.5, 0.63, province + s.w * 0.06) * 0.72);
+  alb *= 1.0 + clamp(s.z * 2.0, -0.18, 0.12);
+  alb *= 1.0 + 0.045 * sin(dot(m, vec3(52.0, 31.0, 44.0)) + province * 60.0) * smoothstep(0.05, -0.1, s.x);
+  alb *= 1.0 + 0.16 * s.w + 0.1 * fg;
+  float cap = smoothstep(0.86, 0.93, abs(d0.y) + s.x * 0.14);
+  alb = mix(alb, vec3(0.86, 0.84, 0.8), cap * 0.85);
+#elif PTYPE == 5                         // ember: crust plates, a few molten seams
+  h = relief(m, s);
+  float gap = s.x; float tone = s.y;
+  float molten = smoothstep(0.41, 0.56, texture(tGrain, m * 0.37 + 0.2).r);
+  float wide = min(fwidth(gap) * 1.6, 0.3);                 // a seam stays a pixel wide however small the planet is drawn
+  float fissure = smoothstep(0.045 + wide, 0.008, gap) * molten;
+  float halo = smoothstep(0.34, 0.0, gap) * molten;
+  alb = mix(uA, uB, 0.2 + 0.65 * tone) * (0.8 + 0.5 * (s.z + 0.5));
+  alb *= 1.0 + 0.3 * s.w + 0.16 * fg;
+  alb *= 1.0 - 0.6 * smoothstep(0.075 + wide, 0.0, gap);    // dark seams between all plates
+  alb *= 1.0 - 0.4 * smoothstep(0.11, 0.04, texture(tLines, m.zxy).r);   // old fractures run across them
+  float pulse = 0.82 + 0.18 * sin(uTime * 0.5 + tone * 20.0);
+  emi = mix(uC * vec3(1.0, 0.42, 0.22), uC * vec3(1.2, 1.0, 0.7), fissure) * (fissure * 1.5 + halo * halo * 0.12) * pulse;
+#else                                    // rock and moon: craters over rough ground
+  h = relief(m, s);
+#if PTYPE == 6
+  alb = mix(uA, uB, smoothstep(-0.12, 0.3, s.y + s.z * 0.2)) * 0.88;
+  alb = mix(alb, uC * 0.85, s.w * 0.85);
+  alb *= 1.0 + clamp(s.x * 2.4, -0.2, 0.22) * (1.0 - 0.5 * s.w);
+  alb *= 1.0 + 0.12 * s.z + 0.08 * fg;
+#else
+  alb = mix(uA, uB, smoothstep(-0.22, 0.26, s.y + s.z * 0.25));
+  alb = mix(alb, uC, smoothstep(0.47, 0.6, texture(tTerrain, m.zxy).r + s.z * 0.08) * 0.8);   // dark provinces
+  alb *= 1.0 + clamp(s.x * 2.2, -0.24, 0.2);       // crater floors lie in their own shade, rims catch the dust
+  alb *= 1.0 + 0.22 * s.z + 0.14 * fg;
+#endif
+#endif
 
   vec3 G = normalize(vN);
   vec3 L = normalize(uStar - vWorld);
@@ -240,34 +371,56 @@ void main(){
   float geo = dot(G, L);
   float mu = clamp(dot(G, V), 0.0, 1.0);                   // a hair above 1 would make the pow() below undefined
   bool gas = uType == 1;
+  // the fill: a dim cool light from above the orbital plane, the only light the unlit side gets
+  float geoFill = dot(G, uFill);
+  // both lights again, as the relief turns the surface to or from them
   float ndl = geo;
+  float ndf = geoFill;
+  vec3 lt = vLo - d0 * dot(vLo, d0);                       // the way to the star, along the ground
 #if PTYPE != 1
-  {
-    // Close-up relief. Diffuse shading only needs the slope along the light, so one extra height sample
-    // (a step towards the star along the surface) replaces a full normal from two.
-    vec3 sx = dFdx(vWorld); vec3 sy = dFdy(vWorld);
-    float foot = max(length(sx), length(sy)) / max(uBump, 1.0);
-    float k = smoothstep(0.02, 0.0035, foot);
-    vec3 d0 = normalize(vObj);
-    vec3 lt = vLo - d0 * dot(vLo, d0);
-    float st = length(lt);
-    if (k > 0.001 && st > 0.02) {
-      float e = 0.006;
-      float h1 = reliefH(spin(normalize(d0 + (lt / st) * e), uTime * 0.012 + uSeed) + uSeed * 0.37);
-      float slope = 0.6 * k * (h1 - h) / e;
-      ndl = (geo - slope * st) / sqrt(1.0 + slope * slope);
-    }
-  }
+  // Relief. Diffuse shading only needs the slope along the light, so one more reading of the height (a step
+  // along the surface towards the light) replaces a full normal. The step goes towards whichever light shows
+  // at this point: the star on the day side, the fill on the night side.
+  // It is read every time, not only where it will be used: a texture read inside a branch has no defined
+  // level of detail.
+  float foot = max(length(dFdx(vWorld)), length(dFdy(vWorld))) / max(uBump, 1.0);
+  float k = smoothstep(0.06, 0.006, foot);
+  vec3 fo = vFo / max(length(vFo), 1e-6);
+  vec3 ft = fo - d0 * dot(fo, d0);
+  vec3 wt = mix(ft, lt, smoothstep(-0.34, -0.14, geo));
+  float sw = length(wt);
+  vec3 wd = wt / max(sw, 1e-4);
+  float e = 0.006;
+  vec4 unused;
+  float h1 = relief(onMaps(normalize(d0 + wd * e)), unused);
+  // (fades out where the light stands straight overhead and the step has no direction)
+  float slope = 0.6 * k * smoothstep(0.02, 0.12, sw) * (h1 - h) / e;
+  float unit = 1.0 / sqrt(1.0 + slope * slope);
+  ndl = (geo - slope * dot(lt, wd)) * unit;
+  ndf = (geoFill - slope * dot(ft, wd)) * unit;
 #endif
   // gas giants scatter light round the terminator; solid bodies keep a crisper edge
   float day = smoothstep(gas ? -0.18 : -0.06, gas ? 0.5 : 0.34, ndl) * smoothstep(-0.14, 0.1, geo);
+  // That curve is flat over most of the sunlit face, so on its own it shows relief only beside the terminator.
+  // Slopes turned from the star stay darker all the way across (zero for a gas giant, which has no relief).
+  day *= clamp(1.0 + 2.0 * (ndl - geo), 0.35, 1.15);
   vec3 sun = vec3(1.95, 1.66, 1.34);
   vec3 col = alb * day * sun;
   if (gas) col *= mix(0.5, 1.0, pow(mu, 0.45));           // limb darkening: reads as depth of atmosphere
-  if (cloud > 0.0) col = mix(col, vec3(1.0, 0.97, 0.93) * smoothstep(-0.1, 0.3, geo) * sun * 0.85, cloud * 0.8);
+#if PTYPE == 4
+  // the weather throws its shadow on the ground, a little way down-light; thick cloud is brighter than thin
+  col *= 1.0 - 0.34 * (1.0 - cloud) * smoothstep(0.5, 0.76, texture(tClouds, uTurn * spin(normalize(d0 - lt * 0.02), uTime * 0.019 + 2.0)).r + billow);
+  col = mix(col, vec3(1.0, 0.97, 0.93) * smoothstep(-0.1, 0.3, geo) * sun * (0.5 + 0.3 * cloud), cloud * 0.92);
+#endif
   col += vec3(1.0, 0.9, 0.75) * pow(max(dot(G, L + V) / max(length(L + V), 1e-4), 0.0), 64.0) * gloss * day * 1.3;
-  // night side: a cool fill so no body ever vanishes into the sky
-  col += alb * vec3(0.05, 0.058, 0.072) * (1.0 + 1.6 * (1.0 - mu) * (1.0 - mu));
+  // Unlit side: the fill wraps right round, so no body vanishes into the sky and none goes flat. It is shaped
+  // by the same relief (as strongly as the star's light is, above) and falls on the cloud deck too, so the
+  // far side is the same planet in the dark.
+  // Dark ground would still vanish under so little light, so the fill sees a lifted version of the colour.
+  float wrap = 0.5 + 0.5 * clamp(geoFill + 2.0 * (ndf - geoFill), -1.0, 1.0);
+  vec3 dim = sqrt(max(mix(alb, vec3(0.9, 0.93, 0.95), cloud * 0.8), 0.0));
+  float fill = (0.026 + 0.09 * wrap * wrap) * mix(1.0, 0.25, smoothstep(-0.1, 0.35, geo));
+  col += dim * vec3(0.69, 0.8, 1.0) * fill * (1.0 + 1.6 * (1.0 - mu) * (1.0 - mu));
   col += emi;
   float fres = pow(1.0 - mu, gas ? 4.5 : 3.0);
   col += uRim * fres * (0.2 + 0.8 * smoothstep(-0.3, 0.4, geo)) * (gas ? 1.35 : 1.0);
@@ -282,13 +435,15 @@ export function makePlanetMaterial(spec: PlanetSpec) {
     vertexShader: VERT,
     fragmentShader: FRAG,
     uniforms: {
+      ...surfaceMaps(),
       uA: { value: a },
       uB: { value: b },
       uC: { value: c },
       uRim: { value: new THREE.Color(look.rim).multiplyScalar(look.rimPower) },
-      uSeed: { value: (spec.seed % 97) * 0.731 },
+      uTurn: { value: mapTurn(spec) },
       uTime: { value: 0 },
       uStar: { value: STAR_POS.clone() },
+      uFill: { value: SYS_Y.clone() },
       uDim: { value: 1 },
       uBump: { value: 1 },
     },

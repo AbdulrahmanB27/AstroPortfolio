@@ -18,6 +18,8 @@ interface AppState {
   reading: boolean
   /** The plain one-page version of the site is laid over the scene. */
   simple: boolean
+  /** The resume's pages are shown over whatever is open. */
+  resumeOpen: boolean
   /** The 3D scene cannot run here (no WebGL 2, or it failed to start): the plain page is the whole site and stays open. */
   no3d: boolean
   content: Portfolio | null
@@ -64,6 +66,7 @@ export const useApp = create<AppState>((set) => ({
   reading: false,
   simple: NO_3D || (typeof window !== 'undefined' && window.location.hash === '#simple'),
   no3d: NO_3D,
+  resumeOpen: false,
   content: null,
   contentError: null,
   draftPreview: false,

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, EffectGroup, FXAA, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { BlendFunction, Effect, ToneMappingMode, type BloomEffect } from 'postprocessing'
 import * as THREE from 'three'
 import { FAR, STAR_DIR, STAR_POS, SUN_DIR, SYS_Y } from './constants'
@@ -244,12 +244,22 @@ function PostFX() {
   }, [size, dpr, samples])
   return (
     <EffectComposer multisampling={samples} frameBufferType={THREE.HalfFloatType}>
-      <primitive object={mend} dispose={null} />
-      {/* bloom is a blur: half resolution looks the same and costs a quarter */}
-      <Bloom ref={(bloom: BloomEffect | null) => void (bloom && keepGlowFinite(bloom))} mipmapBlur resolutionScale={qa.debug.has('fullbloom') ? 1 : 0.5} intensity={qa.debug.has('nobloom') ? 0 : 0.5} luminanceThreshold={1.0} luminanceSmoothing={0.3} radius={0.72} levels={qa.debug.has('fullbloom') ? 7 : 6} />
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      <Vignette offset={0.28} darkness={0.66} />
-      <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.11} />
+      <EffectGroup>
+        <primitive object={mend} dispose={null} />
+        {/* bloom is a blur: half resolution looks the same and costs a quarter */}
+        <Bloom ref={(bloom: BloomEffect | null) => void (bloom && keepGlowFinite(bloom))} mipmapBlur resolutionScale={qa.debug.has('fullbloom') ? 1 : 0.5} intensity={qa.debug.has('nobloom') ? 0 : 0.5} luminanceThreshold={1.0} luminanceSmoothing={0.3} radius={0.72} levels={qa.debug.has('fullbloom') ? 7 : 6} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        <Vignette offset={0.28} darkness={0.66} />
+      </EffectGroup>
+      {/* Edges are smoothed in a second pass, on the picture as a screen shows it. Smoothed before the tone
+          curve, a rock against the star or lit sand against a shadow keeps its steps: the average of a very
+          bright value and a dark one is still very bright. It must not share a pass with the effects above:
+          the smoothing reads the pass's input, and would put back pixels that have had no tone curve. Its
+          blending of single pixels is kept low, or the faint stars go with the steps. */}
+      <EffectGroup>
+        {!qa.debug.has('noaa') && <FXAA subpixelQuality={0.3} />}
+        <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.11} />
+      </EffectGroup>
     </EffectComposer>
   )
 }

@@ -85,8 +85,9 @@ void main(){
   float edge = 1.0 - smoothstep(0.82, 1.0, r);
   gl_FragColor = vec4(vec3(1.0, 0.6, 0.28) * glow * lanes * edge * uGain, 1.0);
 }`,
+        // Not flagged transparent, so with its render order it is drawn before every planet and they cover it.
+        // Drawn after them, the half of the plane in front of a body tinted its lower half up to a hard line.
         blending: THREE.AdditiveBlending,
-        transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),

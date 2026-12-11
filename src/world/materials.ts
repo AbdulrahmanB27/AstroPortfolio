@@ -5,8 +5,10 @@ import { VNOISE } from './glsl'
  * Regolith / rock: albedo and baked AO come from vertex colours; this adds procedural grain and a
  * fine bump so close ground never looks like a smooth gradient. Distance-faded to avoid shimmer.
  */
-export function makeRegolith(opts: { bump?: number; grain?: number; roughness?: number } = {}) {
-  const { bump = 0.02, grain = 1, roughness = 0.95 } = opts
+export function makeRegolith(
+  opts: { bump?: number; grain?: number; roughness?: number; night?: { star: THREE.Vector3; fill: THREE.Vector3; amount: { value: number } } } = {},
+) {
+  const { bump = 0.02, grain = 1, roughness = 0.95, night } = opts
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0 })
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uBump = { value: bump }
@@ -54,8 +56,27 @@ float regoH(vec3 p){ return vfbm(p * 1.1) * 0.62 + vfbm(p * 4.2 + 7.0) * 0.38; }
   if (len2 > 1e-30 && len2 < 1e30) normal = bent * inversesqrt(len2);
 }`,
       )
+    // The side turned from the star. Under the scene's own lights it is a black disc, and from out in the
+    // system it is most of what shows of the body. It gets the dim cool fill the project planets get
+    // (planetMaterial.ts): from above the orbital plane, on a lifted version of the ground's own colour.
+    if (night) {
+      shader.uniforms.uStar = { value: night.star }
+      shader.uniforms.uFill = { value: night.fill }
+      shader.uniforms.uNight = night.amount
+      shader.fragmentShader = shader.fragmentShader.replace('uniform float uBump;', 'uniform float uBump; uniform vec3 uStar; uniform vec3 uFill; uniform float uNight;').replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+{
+  vec3 nW = inverseTransformDirection(normal, viewMatrix);
+  float geo = dot(nW, normalize(uStar - vWPos));
+  float wrap = 0.5 + 0.5 * dot(nW, uFill);
+  float fill = (0.026 + 0.09 * wrap * wrap) * mix(1.0, 0.25, smoothstep(-0.1, 0.35, geo));
+  totalEmissiveRadiance += sqrt(max(diffuseColor.rgb, 0.0)) * vec3(0.69, 0.8, 1.0) * fill * uNight;
+}`,
+      )
+    }
   }
-  m.customProgramCacheKey = () => `regolith-${bump}-${grain}`
+  m.customProgramCacheKey = () => `regolith-${bump}-${grain}-${night ? 'night' : 'day'}`
   return m
 }
 

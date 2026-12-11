@@ -5,8 +5,8 @@ import { bindScreen } from './screenAnchor'
 import { useScrollCue } from './useScrollCue'
 import { useReading } from './useReading'
 import { ScreenCue } from './ScreenCue'
-import { assetUrl } from '../content/load'
-import { isEmail, isSafeAsset, isSafeLink, type Portfolio } from '../content/schema'
+import { useResumeLink } from './ResumePreview'
+import { isEmail, isSafeLink, type Portfolio } from '../content/schema'
 
 const TAB_LABEL: Record<Tab, string> = { about: 'About', skills: 'Skills', resume: 'Resume', contact: 'Contact' }
 
@@ -80,7 +80,7 @@ function Skills({ c }: { c: Portfolio }) {
 }
 
 function Resume({ c }: { c: Portfolio }) {
-  const pdf = isSafeAsset(c.resume.pdf) ? assetUrl(c.resume.pdf) : null
+  const resume = useResumeLink(c)
   return (
     <div className="pane pane--resume">
       <div className="pane__lead pane__lead--row">
@@ -88,9 +88,9 @@ function Resume({ c }: { c: Portfolio }) {
           <h2>Resume</h2>
           <p className="pane__role">{c.profile.name}</p>
         </div>
-        {pdf ? (
-          <a className="btn btn--primary" href={pdf} download target="_blank" rel="noopener noreferrer">
-            Download PDF
+        {resume ? (
+          <a className="btn btn--primary" {...resume.link}>
+            {resume.previews ? 'View the PDF' : 'Download PDF'}
           </a>
         ) : (
           <button type="button" className="btn btn--primary" onClick={() => window.print()}>
