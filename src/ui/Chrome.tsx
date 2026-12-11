@@ -5,7 +5,8 @@ import { director } from '../state/director'
 import { Console } from './Console'
 import { ProjectPanel } from './ProjectPanel'
 import { OrbitHud } from './OrbitHud'
-import { SimpleView } from './SimpleView'
+import { SimpleView } from './simple/SimpleView'
+import { ResumePreview } from './ResumePreview'
 import { qa } from '../qa/params'
 
 /** Designed load state: never a half-built scene. */
@@ -213,6 +214,7 @@ export function Chrome() {
       <PrintResume />
       <Loader />
       <SimpleView />
+      <ResumePreview />
     </div>
   )
 }

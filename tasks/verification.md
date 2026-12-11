@@ -451,6 +451,439 @@ Not re-run after this change: `reading.mjs`, the other five phone sizes, `menu.m
 `firefox.mjs` (none of them touches the code that changed). Not tested: a real machine without WebGL; a 3D
 context that is lost after the scene has started.
 
+## Owner feedback round 6 (2026-12-10, captures `r6s`, `r6sf`, `r6m`, `r6mf`, `r6bad`, `r6no3d*`, `r6j*`, `r6r*`, `r6p`, `r6c`, `r6f`, `round6`)
+
+What was asked and what was done is in `tasks/todo.md` section 16. Nothing of this round is committed or
+deployed. The whole set was run once on the code as it stood after the second design pass; the header and
+skills were then changed again (see "The header, after the second outside read"), and everything that
+touches the simple view was run again on the final code. Each row says which run it is from.
+
+| Check | Result | Run |
+|---|---|---|
+| `tsc --noEmit`, `npm run build` | clean; `dist` 8.7 MB (8.0 MB before: five project pictures, the star, the astronaut, the Saira font) | final |
+| `qa:schema` | 7 projects, 0 errors, 0 warnings | first |
+| `simple.mjs`, seven sizes | Chrome 167/167, Firefox 167/167 (156 checks before the new ones) | final |
+| `no3d.mjs` | Chrome 36/36, Firefox 36/36 | final |
+| `phone.mjs` 390x844, 360x640, 320x568, 844x390, 667x375, 1024x768 | 62/62 each | final |
+| `phone.mjs` 412x915, 768x1024 | 63/63 each | final |
+| `journey.mjs` laptop / phone / reduced motion / Firefox | 34/34 each | final |
+| `secrets.mjs` | 22/22 | final |
+| `capture.mjs r6c` | 37 captures with 0 console errors | final |
+| `menu.mjs`, nine window shapes | Chrome 121/121, Firefox 109/109 | first |
+| `badpixel.mjs` | 19/19 | first |
+| `reading.mjs` laptop / phone / Firefox | 28/28, 24/24, 28/28 | first |
+| `qa:admin`, `panels.mjs` | 15/15, all 7 project displays reachable at every size | first |
+| `firefox.mjs r6f` | stills in Firefox, no errors | first |
+| `perf.mjs --vsync`, 1920x1080, on battery | system view 60 fps, project view 59.8, twelve planets 60, home 60; full-size buffer, no frame over 34 ms | first |
+
+Not re-run on the final code: `menu.mjs`, `badpixel.mjs`, `reading.mjs`, `qa:admin`, `panels.mjs`,
+`firefox.mjs`, `perf.mjs`. What changed after them is `src/ui/simple/simple.css` and two test files, none of
+which those scripts load.
+
+**The first phone run failed one check at all eight sizes** ("nothing in the simple view runs off the right
+edge": the outline word behind each heading). The word is cut by the window's edge on purpose and the page
+cannot be pushed sideways (a check that passed in the same run). The check now tests what is read, leaves out
+drawing, and a new check makes sure drawing is cut at the edge. Second run: all pass.
+
+**Search result.** In the served page: title "Abdulrahman Bahjat — Portfolio", a canonical address,
+`og:site_name` and `WebSite` structured data that parses, name "Abdulrahman Bahjat". No "Engineering
+Portfolio" in anything the site ships. Not verifiable from here: what Google shows, and when it re-reads.
+
+**Planets.** Every planet photographed from seven sides before and after, in the system view and the
+project view (`tasks/captures/round6/planets_before.png`, `planets_after.png`). Before: relief only beside
+the terminator; unlit sides near black and flat; a hard line across the unlit side of bodies behind the
+dust disc. After: relief on the whole sunlit face and, dimly, on the unlit side; clouds on the ocean
+planet's night side; no line. The home planet from five sides in the system view: its far side shows its
+ground instead of a black disc. Not judged by the owner yet; how bright a night side should be is taste.
+
+**Content.** PrayerLock's two links open (the store page and its own site). MyRoom's pictures were captured
+from its own built app. MyKitchen's "Open the app" address opens a blank page for a visitor (its script is
+not on that server); the link is the owner's and was left as it is.
+
+**The header, after the second outside read.** Two independent reads by Codex (screenshots with the name
+replaced, no contact details): first, on the first pass, "largely meets the brief"; second, on the later
+state, "mostly meets the visual brief", with one finding that mattered: an orbit line through the role line
+at two sizes. Measured after that, with the letters made see-through, at 1920x1080, 1600x900, 1440x900,
+1366x768, 1280x720, 1180x820, 1024x768 and 900x700:
+- behind the role line and the pitch, before: brightest point 31 to 218 of 255 at every size (orbit lines at
+  the lines' ends; at 1024 px the star's dots under the end of the role line). After: 10 to 12 (plain ground).
+- the name against the star: the star's picture is lit out to 0.424 of its width from its centre (measured
+  from the file); the check in `simple.mjs` had allowed for 0.21. With the real name the last letters stood
+  on the star's light at all eight sizes. After: the light begins 25 to 31 px right of the name at all eight;
+  the name is 122 px at 1920 (was 125), 99 px at 1366 (was 104), 85 px at 1180 (was 90), 73 px at 1024 (was 78).
+- skills: a sliver of the stroke showed at the start of each line after a first attempt to stop lines ending
+  on one; now none starts or ends a line (checked by measurement at seven sizes).
+The second outside read was made before these last changes; the final state was looked at by me only.
+
+Not acted on from that read: chart label size, the pills round technology names, the height of the heading
+block at 1920 px, what "Details +" says (listed in `tasks/todo.md`).
+
+## Owner feedback round 7 (2026-12-10, captures `r7_simple`, `r7_simple_ff`, `r7_no3d`, `r7_journey*`, `r7_menu`, `r7_phone_*`, `r7c`, `r7f`, `r7planets*`, `round7`)
+
+What was asked and what was done is in `tasks/todo.md` section 17. Nothing of this round, or of round 6, is
+committed or deployed. The whole set was run on the code as it stood after the last change to the 3D scene
+(run "full"). After that only the simple view's scroll engine and the chart's hand changed (scroll cost,
+below), and everything that opens the simple view was run again (run "last").
+
+| Check | Result | Run |
+|---|---|---|
+| `tsc --noEmit`, `npm run build` | clean; `dist` 9.7 MB (8.7 MB after round 6: seven planet maps 0.55 MB, a larger star picture) | last |
+| `qa:schema` | 7 projects, 0 errors, 0 warnings | full |
+| `simple.mjs`, eight sizes, with the scroll effects and reduced motion | Chrome 249/249, Firefox 249/249 (167 checks before this round's) | last |
+| `no3d.mjs` | Chrome 36/36, Firefox 36/36 | last |
+| `journey.mjs` laptop / reduced motion | 35/35 / 34/34 | last |
+| `journey.mjs` phone / Firefox | 35/35 each (new: the name stays where it appeared, 45 px from the left on the laptop, 20 px on the phone) | full |
+| `secrets.mjs` | 22/22 | full |
+| `badpixel.mjs` | 19/19 | full |
+| `menu.mjs` | Chrome 121/121, Firefox 109/109 | full |
+| `reading.mjs` laptop / phone / Firefox | 28/28, 24/24, 28/28 | full |
+| `phone.mjs` 390x844, 360x640, 320x568, 844x390, 667x375, 1024x768 | 62/62 each | full |
+| `phone.mjs` 412x915, 768x1024 | 63/63 each | full |
+| `panels.mjs` | all 7 project displays reachable at every size | full |
+| `planets.mjs`, Chrome and Firefox | all seven maps loaded, every planet type captured close up and in the overview, no console errors | full |
+| `planets.mjs --no-maps` (the map files refused) | no errors; every planet drawn in its colours, mean brightness 58 to 215 of 255, none black | full |
+| `planets.mjs --lazy` | nothing from `media/planets/` is fetched while the simple view is open; all seven after leaving it | full |
+| `shader-links.mjs` | slow links only while loading (435, 269, 79, 69 ms, all before 2.4 s); 181 frames in 3 s at home | full |
+| `pace.mjs "view=home" launch`, Chrome and Firefox | 28 to 31 frames each half second, no frame over 60 ms, no shader linked during the transition | full |
+| `firefox.mjs`, `capture.mjs` | no errors; 37 captures, 0 console errors or warnings | full |
+| `qa:admin` | 15/15 | full |
+| `perf.mjs --vsync`, 1920x1080 | 60 frames a second in all six views (home, cockpit, system, a project, flight, a system of twelve); no frame over 34 ms, the slowest 22 ms (flight) | last |
+| `scrollcost.mjs` | see "Scroll cost" | last |
+
+### Looked at, not only counted
+- The 3D star at 1920x1080 (one device pixel per CSS pixel), 1440x900 at two, a 390x844 phone at three, in
+  the home view, the system view, the top of the launch, the cockpit window and flight mode, Chrome and
+  Firefox: the same line-drawn ball in every view; in the system view (140 px across) its lines are whole.
+- Every planet type close up and the overview, before and after, in one sheet
+  (`tasks/captures/round7/planets_before_after.jpg`).
+- The simple view's header at 1920x1080 and 390x844 with the redrawn star, beside the concept
+  (`simple_header_concept_before_after.jpg`).
+- Edges at this laptop's own density, enlarged three times (`edges_before_after.jpg`): the stair-steps on
+  the rocks against the star are gone; a few single-pixel nicks remain on the nearest rock's top edge.
+
+### The outside read
+A fresh reader (a subagent with no part in the work) was given the final pictures and the concept and asked
+for faults. It ran once, before the last changes to the star. Its words on the header: "clearly better than
+the previous attempt, but still visibly short of the concept".
+- Acted on, each first confirmed on an enlarged crop: the 3D star broke into bright fragments in the system
+  view (fixed, nested line families); a straight double groove on the rock planet read as a seam (removed);
+  the star's lines read as "a contour map or a fingerprint" (the field is now a slope carried by two swirls,
+  in the drawing and in the 3D star).
+- Not acted on: the astronaut's pose and blocky build, the faceted rock where the concept has a grainy ridge,
+  the regular grid of the half-tone dots, the top bar cutting the star, the gas planet's softness, cloud
+  cover on the ocean planet, dark night sides.
+- Its claim of moiré in the star's dots on a phone was from a capture at one device pixel per CSS pixel, which
+  no phone has. Checking it showed something else: a phone was fetching the smallest star picture and
+  stretching it (fixed, `sizes`).
+- The star after its last change, and the fixes above, were looked at by me only.
+
+### Scroll cost
+`scrollcost.mjs` scrolls the simple view from top to bottom, 14 px a frame, with the effects on and then off
+(reduced motion), and reads the browser's own counters. All figures are from this laptop, on mains.
+- Layouts a frame with the effects on: 0.45 to 0.5 when first measured. A trace named the cause: the chart
+  hand's `transition: width` (238 of the 388 frames through the projects). After the fix: 0.09 at 1920x1080,
+  1366x768 and 1180x820, 0.10 on a 390x844 phone at three device pixels, the same in every run. This is what
+  the tool judges (0.25 allowed), because it is the one figure that repeats.
+- Style passes a frame: 1.6 with the effects (0.4 without) in the wide layout, 1.0 (0.2) on the phone: one
+  for the numbers written, and a second on frames where a transition is also running.
+- Main-thread time the effects add to a frame at full speed, every run of the final code: 1366x768: 0.85,
+  0.93, 1.13, 1.11, 1.32, 1.29, 2.39, 1.02 ms; 1920x1080: 1.59, 1.45; 1180x820: 1.09; phone: 1.20, 1.95.
+  Before the hand's fix, 1366x768: 1.59 and 1.60. The spread is the machine, not the code, so no limit is
+  set on it. I did set one first (1.4 ms, from three runs); the next run at 1920x1080 failed it, and I
+  withdrew it rather than raise it until it passed.
+- On a processor slowed six times, frames over 25 ms, final code: 1366x768, three runs: 20, 20 and 19 of 665
+  with the effects, 9, 16 and 12 without; 1920x1080: 22 of 759 against 13; phone: 10 of 458 against 3.
+  Before the hand's fix, thirteen runs at 1366x768 gave 14 to 147 with the effects and 9 to 38 without.
+  Before the first fix (round 6's code: the number written on the whole projects block) about every other
+  frame through the projects was missed.
+- What remains is the browser working out the styles of the few elements each number is written on.
+  Scrolling itself is done by the browser's compositor and does not wait for that: on a slow device the
+  effects would update less often; the page would still scroll. That is reasoning, not a measurement on
+  such a device.
+- The hand after its fix: its end is within 1 px of the centre of the planet being read, at 1366x768 and
+  1920x1080, in Chrome and Firefox, for the first, third and last project; the page is no wider than the
+  window (measured with a throwaway script, not a repo check).
+
+## Owner feedback round 8 (2026-12-10 and 11, captures `round8`, `r8_simple_ff`, `r8_no3d*`, `r8_phone_*`, `r8_journey*`)
+
+What was asked and what was done is in `tasks/todo.md` section 18. Nothing of this round, or of rounds 6 and
+7, is committed or deployed. Two runs. "full": every suite, on the evening of 2026-12-10, on the code as it
+stood then. "last": on 2026-12-11, on the final code, everything that opens the simple view, with the build,
+the studio, the scroll cost and the frame rate. No file of the 3D scene has changed since 2026-12-10 16:35,
+before this round began, so the suites that only open the 3D scene were not run again.
+
+| Check | Result | Run |
+|---|---|---|
+| `tsc --noEmit`, `npm run build` | clean; `dist` 11 MB (9.7 MB after round 7: the Poppins face in all its subsets, the ground pictures, a larger star) | last |
+| `qa:schema` | 7 projects, 0 errors, 0 warnings, round trip stable | full |
+| `simple.mjs`, nine sizes, with the two held scenes and reduced motion | Chrome 380/380, Firefox 380/380 (249 checks before this round's) | last |
+| `no3d.mjs` | Chrome 36/36, Firefox 36/36 | last |
+| `journey.mjs` laptop / reduced motion / phone / Firefox | 35/35, 34/34, 35/35, 35/35 | last |
+| `phone.mjs` 390x844, 360x640, 320x568, 844x390, 667x375, 1024x768 | 62/62 each | last |
+| `phone.mjs` 412x915, 768x1024 | 63/63 each | last |
+| `qa:admin` | 15/15 | last |
+| `scrollcost.mjs` | see "Scroll cost" | last |
+| `perf.mjs --vsync`, 1920x1080 | cockpit, system, a project, flight, a system of twelve: 60 frames a second, no frame over 19 ms. Home: see below | last |
+| `secrets.mjs` | 22/22 | full |
+| `badpixel.mjs` | 19/19 | full |
+| `menu.mjs` | Chrome 121/121, Firefox 109/109 | full |
+| `reading.mjs` laptop / phone / Firefox | 28/28, 24/24, 28/28 | full |
+| `panels.mjs` | all 7 project displays reachable at every size | full |
+| `planets.mjs`, `planets.mjs --lazy` | all seven maps loaded and captured; none fetched while the simple view is open | full |
+| `shader-links.mjs`, `pace.mjs` Chrome and Firefox | no shader linked during the transition | full |
+| `firefox.mjs`, `capture.mjs` | no errors; 37 captures, 0 console errors or warnings | full |
+
+Suites that failed on the way, and what they found:
+- "full", `phone.mjs` at 390x844, 360x640 and 320x568, 61/62: the new strip under the header ran past the
+  right edge. Fixed (set closer under 480 px), and `simple.mjs` now measures the strip at every size.
+- First "last" run, `phone.mjs` at 320x568, 61/62: the longest section heading was 7 px wider than its
+  column. Fixed (its smallest size follows the window).
+- `simple.mjs` once gave 379/380 at 1280x680 on a rest of the turning system. Sampled over time, the panel
+  was at 0.99 of full when the check read it, 500 ms after the scroll: the change-over is a 0.34 s
+  transition and the machine was busy. The check now waits for running transitions to end. Both browsers
+  then gave 380/380.
+
+Frame rate of the 3D home view: in three runs of all six views it measured 56, 53 and 60 frames a second
+(the other five views 60 each time); alone, three times, 60 each, with the scene having lowered its own
+drawing size to 1728x972, as it is built to do. The laptop was on mains with other programs using about a
+third of the processor, after half an hour of suites. The home scene's code is the one that measured 60 in
+round 7. I did not find out whether the dip is the machine or the scene at full size.
+
+### Looked at, not only counted
+- The header at the concept's own size beside the concept and round 7's
+  (`tasks/captures/round8/header_concept_before_after.jpg`), and enlarged crops of the astronaut, the ridge,
+  the star's limb, the bar and the buttons against the same crops of the concept.
+- The page from top to foot at 1920x1080, 1672x941, 1366x768 and 1280x680, and on phones of 390x844 and
+  320x568 at two device pixels: the header, the turning system at rests 1, 2, 4 and 7 and half-way between
+  two, the flight at four places, About, Skills, Contact and the foot
+  (`tasks/captures/round8/scroll_scenes.jpg` has three of them).
+- The chart at four rests, enlarged: every label's lines towards its planet, the picked label clear of its
+  ring, one planet unnamed on the 560 px chart at two of the four.
+- The star's tone in three patches of the page and the concept: face 153,79,11 against 163,84,19 (the ridge
+  now reaches into that patch; on the patch clear of it the face measured 159,82,12 before the header moved);
+  lit limb 213,151,60 against 214,143,48.
+
+### The outside read
+A fresh reader (a subagent with no part in the work) was given nineteen pictures and the concept, once, on
+2026-12-11, before the last batch of changes. Its verdict: "The header's layout is now close to the
+reference: bar, name, orbit, pitch, buttons, strip, star placement and both arcs land within about 10-50 px.
+The artwork is the gap; the astronaut and ground look like a dark 3D render beside a drawn star."
+- Acted on, each first confirmed on an enlarged crop or by measurement: the ground read as sand and had a
+  near-white patch under the knee; the star's limb was paler than the concept's; the accent and the name's
+  colour were off the concept's; the mark was half the concept's size; too much air under the name and over
+  the chart; the picked planet's label was under the fold; half-way between two projects half the window was
+  empty; words were cut by the window's edge in the flight; the stars stood in a lattice; a point hung at
+  the end of a line; corner labels floated away from their planets; a body riding an arc was cut by the
+  window's edge; the phone's two buttons were of unequal width; the concept's small body by the star was
+  missing.
+- Not acted on: a redrawn, more detailed astronaut (it is a rendered figure; see "Not done"); fewer, bolder
+  lines on the star; the bar's rule running to the window's edge and the arc's top showing under the bar
+  (both by design); one project's picture letterboxed (cropping would cut its words); the air round the
+  scenes at 1920x1080; the flight's years out of sequence (the content's order, the owner's).
+- Everything changed after the read was looked at by me only.
+
+### Scroll cost
+`scrollcost.mjs` on the final code, this laptop, on mains, once at each size:
+- Layouts a frame with the effects and both held scenes on: 0.10 at 1366x768 and 1280x680, 0.09 at
+  1920x1080 and on a 390x844 phone at three device pixels (0.25 allowed; 0.03 or less with the effects off).
+- Style passes a frame: 1.5 to 1.6 in the wide layouts (0.4 to 0.5 without), 1.0 (0.2) on the phone.
+- Main-thread time added to a frame: 0.63, 0.31, 0.84 and 0.82 ms. Printed, not judged (see round 7).
+- On a processor slowed six times, frames over 25 ms with the effects against without: 32 of 693 against 22
+  of 494 at 1366x768, 27 of 877 against 15 of 626 at 1920x1080, 32 of 646 against 20 of 618 at 1280x680, 9
+  of 455 against 6 of 455 on the phone. Most are in the projects (17 to 22), where the system turns.
+- The label planner, timed in the browser: 3 to 17 ms for a chart of seven, on mount and when the chart's
+  width changes by 20 px.
+
+### The drawn astronaut and ridge (2026-12-11, after the owner's "Yes, generate one")
+Asked whether an image tool should draw the two in the concept's style, the owner agreed. What was done:
+- Two runs of Codex's image tool (`gpt-6.2-sol`, effort high, about five minutes each, both exit 0). Run 1:
+  three astronauts and two ridges. Run 2: two ridges, drawn to a guide outline. Sent as references: text-free
+  crops of the concept, my own earlier pictures, a black-on-white outline, and a brief with no name, address
+  or link in it. The whole concept (it carries the owner's name) was not sent. Seven pictures came back,
+  all with real transparency, none with text.
+- Kept: one astronaut and one ridge of the second run (`tools/art/drawn/`). `tools/art/hero.mjs` lays them
+  together in the frame the header was measured from, so `mast.css` kept every number but one (below).
+- The frame, measured on the new picture beside the render it replaced: the tail's top edge at 20, 19, 18,
+  17, 16, 15 and 14% before the astronaut's middle stands 5.7, 6.9, 8.6, 11.0, 13.6, 15.5 and 16.8% up
+  (render: 5.8, 7.0, 8.6, 10.6, 13.9, 16.1, 17.2); the pack begins 9.36% before the middle. The distance
+  from the second button's foot to the nearest of the picture (a 12 px margin beside the button counted
+  in), drawn against render, in px: 10/10 at 1672x941, 9/9 at 1536x864, 7/4 at 1440x900, 2/1 at 1366x768,
+  1/-7 at 1280x800, 11/4 at 1280x680, 5/4 at 1180x820, 18/16 at 1024x768, 28/25 at 900x700; nothing of the
+  picture under the buttons at 1920x1080 and 2560x1300 with either. Never smaller than with the render.
+- The concept's outline, read off the concept: the seat level, a flat-topped outcrop right of the boots, a
+  dip where the star's limb comes down, then a stepped climb to the highest point about 95% along. The
+  ridge of run 2 follows the guide within two pixels; the outcrop's flat shoulder was added in the script
+  (the guide had brought it to a point).
+- Tones, in the same boxes and the same bands of the concept and the page. Astronaut (share of the figure,
+  mean colour): dark 61% 31,23,20 against 61% 34,25,20; middle 28% 67,44,28 against 22% 66,44,28; light 4%
+  141,99,57 against 7% 140,102,58; bright 6% 230,198,146 against 9% 224,193,135. The helmet's bright part:
+  16% 232,208,169 against 19% 227,204,159. Rock, three boxes (foreground, mountain, right flank), black:
+  70, 80, 81% against 67, 70, 72%; lit: 11, 12, 8% against 16, 14, 13%; bright (the crests): 7, 2, 2%
+  against 5, 5, 6%. The rock is still a little more lit than the concept's on the mountain and the flank.
+- The dark behind the ridge's foot (`.mast__foot`) was lowered from 26% of the picture's height to 12.5%:
+  sized for the render, it dimmed the star in a soft strip above the drawn ridge, whose lowest point in
+  front of the star is 12.7% up. Shown first with a style added in the browser, then written into
+  `mast.css`. The star now meets the rock at a hard edge; scrolled 220 px, the star is behind the ridge and
+  nothing shows under the foot.
+- Looked at: the first screen at 1920x1080, 1672x941, 1366x768, 1280x800, 1280x680, 900x700, 390x844 at
+  three device pixels and 320x568 at two, no console errors in any; the astronaut, the outcrop, the ridge in
+  front of the star and the buttons' end beside the tail enlarged three or four times against the same
+  crops of the concept; the 1672x941 header beside the concept and the render
+  (`tasks/captures/round8/header_drawn_astronaut.jpg`).
+- Three outside reads (subagents given pictures only): after the first fit ("close": the outline of the
+  ridge was my render's, not the concept's; the astronaut too orange; a pale patch where the star met the
+  ground), after the retoning ("close": the astronaut now dull and olive, the rock's light in streaks), and
+  after the tones were matched by their spread ("close": no halo, fringe, edge, cut-off or floating figure;
+  the suit should be greyer with cream light, the rock's light broader, the outcrop blockier). Each remark
+  was checked against a measurement or an enlargement of the concept before anything was changed. The last
+  state (after the third read) was not read again.
+- Checks on the final files (the picture and `mast.css` as they now are), 2026-12-11: `tsc` clean;
+  `simple.mjs` 380/380 in Chrome and 380/380 in Firefox; `no3d.mjs` 36/36 in each; `phone.mjs` 62/62 at
+  390x844, 360x640, 320x568, 844x390, 667x375 and 1024x768, 63/63 at 412x915 and 768x1024; `journey.mjs`
+  35/35 laptop, 34/34 reduced motion, 35/35 phone, 35/35 Firefox; `npm run build` clean. `scrollcost.mjs`
+  PASS at 1366x768 and 1920x1080 (0.10 and 0.09 layouts a frame; 23 of 693 and 18 of 877 frames missed on
+  a processor slowed six times, 20 and 14 without the effects). Not rerun, because nothing they exercise
+  changed: `qa:admin` and the 3D-only suites.
+- A measuring trap met here: the first two scroll-cost runs counted 164 and 147 missed frames of 693. The
+  dev server, up since the morning, was using a third of the machine's processor while idle. Restarted, the
+  machine was at 2% and the count was 23.
+- Found on the way: sharp returns a blurred one-channel picture in three channels. The astronaut's shadow
+  and a mask had been read from the wrong place, and the same call had been in the render's finishing since
+  round 7 (the pack's lamp glow). All three calls now take one channel.
+
+### A softer-shaded astronaut (2026-12-11, after the owner's "Yes, one more")
+- One more run of Codex's image tool (`gpt-6.2-sol`, effort high, 3.5 minutes, exit 0): three astronauts,
+  1254 px square, all with real transparency, none with text. One command inside the run failed (a check for
+  a Python module that is not installed); the pictures were not affected. Sent: an enlarged crop of the
+  concept's astronaut (no text in it), a crop of the page's own header picture, and a brief with no name,
+  address or link. Ten pictures over the day's three runs.
+- Chosen by looking at the three at the page's size and enlarged three times beside the concept: the first
+  is closest in the helmet's size, the pack with its side clips and the pose; the second's lit shapes are
+  larger and its knees higher; the third has a warm rim under the seat and boots that would read as a halo
+  on the rock. Edges: 1.5% of the kept figure's pixels are half clear; on the page's dark and on a flat
+  orange, enlarged, no halo or fringe.
+- The frame: the figure is 400 by 371 at 295,181 in the picture (the first was 413 by 371 at 289,181): the
+  same height and the same middle, 13 px narrower. The distance from the second button to the picture at
+  the eleven window sizes is what it was (nothing under the buttons at 1920x1080 and 2560x1300; 10, 9, 7, 2,
+  1, 11, 5, 18, 28 px at the others).
+- Tones, measured only where both pictures are figure (four patches inside the pack, the helmet, the arm
+  and back, the legs): the tones that half, three quarters, nine tenths and all but a thirtieth of them are
+  darker than are 0.12, 0.16, 0.24, 0.68 in the concept and 0.11, 0.15, 0.23, 0.64 on the page (the drawing
+  as it came: 0.15, 0.20, 0.27, 0.61). Shares and mean colours, concept against page: dark 69% 26,21,20
+  against 71% 26,21,19; middle 23% 66,45,32 against 22% 65,44,30; light 3% 154,95,36 against 3% 158,94,31;
+  bright 4% 235,198,127 against 4% 237,193,94. The bright share is mostly the lamps, which are a deeper
+  yellow than the concept's (243,194,80 against 243,189,32); the helmet's bright part is 9% 232,198,146
+  against 9% 235,198,142.
+- The rock's lit colour, concept against page, after its red was raised 5%: under the figure, lit 116,78,53
+  against 108,78,56 and bright 189,130,84 against 179,132,93 (before: 104,79,56 and 172,133,94); in the
+  three boxes used before, lit 101,72,53 / 118,78,52 / 107,75,54 against 109,75,50 / 107,77,55 /
+  108,77,54 and bright 191,145,105 / 172,120,83 / 178,128,89 against 183,130,86 / 178,129,91 /
+  181,131,92. The shares did not move; under the figure the page is still more lit (57% black against 68%).
+- Looked at: the first screen at 1920x1080, 1672x941, 1366x768, 1280x800, 1280x680, 900x700, 390x844 at
+  three device pixels and 320x568 at two, and 1672x941 scrolled 220 px, no console errors in any; the
+  astronaut and its seat enlarged four times at 1920 px; the header beside the concept and the first
+  drawing (`tasks/captures/round8/header_softer_astronaut.jpg`).
+- Two outside reads (one subagent, pictures only, not told which astronaut was which). First: the new one
+  is closer than the first drawing; no fringe at any size, nothing floating or sunk, the lamps' glow not
+  pasted on; the suit a little dark and brown, the rock under the figure paler than the concept's, no haze
+  behind the figure; "close". Second, after the two were set from measurements, blind between the two
+  tonings: the newer is closer in suit and in rock by a small margin; inside the figure "not darker, not
+  lower in contrast, slightly browner in the midtones"; no new defect; "close". What it says would move it
+  most is the haze between the figure and the star, which was not done.
+- Every suite that touches the simple view, on the final picture: the simple view 380 of 380 in Chrome and
+  380 of 380 in Firefox; the no-3D fallback 36 of 36 in each; phones 62 of 62 at 390x844, 360x640, 320x568,
+  844x390, 667x375 and 1024x768 and 63 of 63 at 412x915 and 768x1024; the journeys 35 (laptop), 34 (less
+  motion), 35 (phone) and 35 (Firefox). Not run again for this change: the type check and the build (no
+  code changed, only the picture and its tool), the scroll-cost measure, the studio round trip, the 3D-only
+  suites.
+
+## Owner feedback round 9 (2026-12-11, captures `r9_*` and `round9`)
+
+The request, the readings and what was built are in section 19 of `tasks/todo.md`. One run of every suite on
+the final code (nothing in `src/` or `public/` changed while it ran, or after it):
+
+| Suite | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npm run build` (runs `tools/art/resume.mjs` first) | built |
+| `npm run qa:schema` | 7 projects, 0 errors, 0 warnings, round trip stable |
+| `simple.mjs` Chrome | 448/448 |
+| `simple.mjs` Firefox | 448/448 |
+| `no3d.mjs` Chrome, Firefox | 36/36, 36/36 |
+| `phone.mjs` 390x844, 360x640, 320x568, 844x390, 667x375, 1024x768 | 63/63 each |
+| `phone.mjs` 412x915, 768x1024 | 64/64 each |
+| `journey.mjs` laptop, reduced motion, phone, Firefox | 39/39, 38/38, 39/39, 39/39 |
+| `planets.mjs`, `--lazy`, `--no-maps` | 7 maps on every planet; 0 maps fetched in the simple view, 7 after leaving it; plain planets without maps, none dark |
+| `reading.mjs` Chrome, Firefox | 28/28, 28/28 |
+| `menu.mjs` | 121/121 |
+| `secrets.mjs` | 22/22 |
+| `badpixel.mjs` | 19/19 |
+| `firefox.mjs` (four 3D views) | no errors |
+| `npm run qa:admin` | 15/15 |
+| `scrollcost.mjs` 1366x768, 1920x1080, 900x700, 390x844 | 0.1, 0.09, 0.11, 0.1 layouts a frame (0.25 allowed); the effects add 0.18, 0.37, 0.8, 0.7 ms a frame |
+
+### New checks this round
+
+- `simple.mjs`: the name's lines do not move sideways as the header leaves; no row is open at first and every
+  row shows its summary and links; a row opens in place (no other row closes, nothing above it moves, nothing
+  further to open inside it); a row closed from its foot is put away with its head in view and the keyboard
+  on it; every project's planet is a picture cut from one sheet and the 3D maps are not fetched; a planet
+  whose look is not on the sheet is drawn flat; the resume's file is named last name first; the resume button
+  opens the page sharp and inside the window with the download above it; `Esc`, a click beside the page and
+  *Close* each put it away, leave the simple view open and return the keyboard to the button.
+- `phone.mjs`: *Close* at a row's foot puts it away with its head in view.
+- `journey.mjs`: the cockpit's Resume tab opens the preview and `Esc` returns to the tab; with the display
+  zoomed in, a click beside the resume's page closes the preview and leaves the display zoomed
+  (`cockpit_resume_click_beside_page`: preview closed, `reading` still true, mode cockpit). That last one is
+  the fault found by reading `useReading.ts`.
+
+### Looked at, not only counted
+
+- The resume preview at 1366x768 in Chrome and Firefox, at 390x844, and in the cockpit on the laptop and the
+  phone size: the page on dark ground, the bar with *Download PDF* and *Close*, text sharp at laptop width.
+  On a phone the whole page is shown at the screen's width, so its text is small until the reader pinches
+  (the page allows it; not tried by hand).
+- The rows at 390x844 (double density) and 900x700: closed, one open, two open, closed from the foot.
+- The planet sheet, and the planets in the rows, the chart at rest and the turning chart.
+- The 3D star from the surface (two times, 34 s apart), in the system view, on a phone size, at double
+  density, in Firefox, and in the intro, the landing, the launch, the cockpit window, flight mode and behind
+  a project display. No errors in any.
+
+### The 3D star: outside reads and measurements
+
+Three reads by a fresh reader given pictures only (the concept's star, the old 3D star or the previous
+attempt, the new one), one after each of three versions:
+
+1. Old star against the first new one: the new one closer, "high confidence", verdict "close". Too tight and
+   busy, almost no dots, flat tone, no lit limb.
+2. First new one against the second: the second closer, about 85%, "close". Lit edge too wide and chalky,
+   lines too thick, kinks in the bends, dots too regular.
+3. The third alone against the concept and the old star: "close", about 70%; the owner's complaint
+   "largely" no longer applies; lines too uniform ("a contour map"), dots in neat rows, the lit edge a pale
+   wash with hatch marks.
+
+The fourth and final version answers the third read's three points (lines of uneven weight and place, dots
+that vary and thin out in clouds, a crescent of light the lines brighten into). It was looked at by me, in
+every view above, and not put to a reader again.
+
+- Motion (the scene clock stepped, 80 frames over 8 s from the surface, 60 over 6 s in the system view):
+  the change from frame to frame is 3.65 to 3.73 of 255 from the surface and 0.41 in the system view, steady
+  throughout, so nothing pops. About 2.9 of that is the film grain.
+- Frame rate, 1920x1080 with the screen's sync: home 58.8, system view 60, cockpit 60 (one frame over 34 ms
+  in the home run). Without sync the median frame is 1.6 ms with the star and 1.5 without at one pixel per
+  pixel, 1.5 and 1.7 at two: the star costs about a tenth of a millisecond. (The frames-a-second figures of
+  the unsynced runs are not quoted: each run held about 4.5 s of start-up hitches.)
+
+### Not verified this round
+
+- The final star was not read by an outside reader; the three earlier versions were.
+- Nothing was tried on a real phone: the pinch on the resume's page, the rows under a thumb, the star on a
+  phone's graphics chip.
+- The resume preview with a PDF of more than one page (the tool and the dialog handle several; the owner's
+  has one).
+- A screen reader on the resume dialog and on the rows.
+- The owner has not seen any of round 9.
+
 ## Not verified / not done
 - No real device was used: phone and tablet results are emulation in desktop Chrome (six sizes, real touch
   events through the DevTools protocol).
@@ -458,8 +891,30 @@ context that is lost after the scene has started.
   screen's own density) were run. Safari and WebKit were not. The black block the owner reported on
   2026-11-26 and again on 2026-11-29 (on their other device, in several browsers) was never seen on this
   laptop; its fix (round 5) is not confirmed on that device.
-- Rounds 1 to 4 are deployed (2026-11-28); round 5 is not. On the live site only the home screen and the
-  simple view were looked at, in the desktop app's own browser.
+- Round 8 was not seen by the owner before these notes were written. Not done in round 8: the astronaut
+  and the ridge are generated drawings fitted to the concept, not copies of it (the concept has a warm haze
+  between the astronaut and the star where the page is black; its rock is mostly shadow with a few lit
+  facets where the page's is more broadly lit; its figure leans back a little more; the rock thins out about
+  25 px above the strip's rule where the concept's runs down to it); the header is about 30 px taller than the concept at
+  the concept's size (the owner's pitch runs two lines); the 3D star was not redrawn to the picture's denser
+  recipe. The two held scenes run only from 1280 x 620 with a mouse or trackpad in mind: they were driven by
+  scripted scrolling, not by a hand on a wheel or a trackpad, and never on a phone (which gets the plain
+  page). The changes made after the outside read were not put to a reader again. The home view's dip to 53
+  to 56 frames a second in two of six runs was not traced.
+- Rounds 1 to 5 are deployed (round 5 on 2026-11-29); rounds 6, 7, 8 and 9 are in the working tree only. On the
+  live site only the home screen, the simple view and the airlock were looked at, in the desktop app's own
+  browser.
+- Round 7 was not seen by the owner before these notes were written. Not done in round 7: the astronaut in
+  the simple view's header keeps the site's blocky model and its leaning pose, and the ground is still a
+  faceted rock; at one device pixel per CSS pixel, thin bright things in the 3D home scene (the lander's
+  panel seams, both antennas, the lit rims of rocks) still sparkle or break into dashes, as they did before
+  this round. The planets' maps were not tried on a slow connection (a planet is plain until its maps
+  arrive), and the half-size map path for small-texture devices was not exercised on such a device. The
+  scroll effects were measured on a slowed desktop processor, not on a real slow device.
+- Round 6 was not seen by the owner before these notes were written. The final header was not put to an
+  outside reader again after its last change. The planets and the new simple view were not run on a real
+  phone or a slow machine: "cheap to draw" rests on what the page is made of (no canvas, no looping
+  animation, transforms tied to the scroll), not on a measurement on such a device.
 - No screen-reader pass. Keyboard access was exercised only through the journeys (Tab/Enter/Escape paths).
 - Motion smoothness was judged from stills and frame-time numbers, not from recorded video.
 - No sound was implemented (optional in the brief).

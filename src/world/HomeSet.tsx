@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
-import { ASTRO_POS, ASTRO_UP, HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, ROCKET_POS, ROCKET_UP, STAR_POS } from './constants'
+import { ASTRO_POS, ASTRO_UP, HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, ROCKET_POS, ROCKET_UP, STAR_POS, SYS_Y } from './constants'
 import { fx } from './rig'
 import { findMaterial, makeRegolith, tuneProp } from './materials'
 import { SNOISE } from './glsl'
@@ -11,6 +11,8 @@ import { qa } from '../qa/params'
 import { ROCKET_YAW } from './shots'
 
 const BASE = import.meta.env.BASE_URL
+/** How much fill the globe's unlit side gets: none from the surface, all of it once the planet is a body in the system view. */
+const GLOBE_NIGHT = { value: 0 }
 export const HOME_ASSETS = [`${BASE}models/home_terrain.glb`, `${BASE}models/home_planet.glb`, `${BASE}models/astronaut.glb`, `${BASE}models/rocket.glb`]
 HOME_ASSETS.forEach((u) => useGLTF.preload(u))
 /** The room behind the lander's door: its own lamps, baked into one picture (tools/blender/build_rocket.py). */
@@ -261,7 +263,7 @@ void main(){
       m.castShadow = isRock ? !qa.debug.has('norockshadow') : !qa.debug.has('noterrainshadow')
       m.receiveShadow = true
     })
-    const far = makeRegolith({ bump: 0, grain: 0.6 })
+    const far = makeRegolith({ bump: 0, grain: 0.6, night: { star: STAR_POS, fill: SYS_Y, amount: GLOBE_NIGHT } })
     globe.scene.traverse((o) => {
       const m = o as THREE.Mesh
       if (m.isMesh) {
@@ -309,6 +311,7 @@ void main(){
     if (globeRef.current) {
       const s = 1 + (HOME_GLOBE_ORBIT_SCALE - 1) * fx.system
       globeRef.current.scale.setScalar(s)
+      GLOBE_NIGHT.value = fx.system
     }
     const r = rocketRef.current
     if (r) {

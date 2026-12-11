@@ -135,10 +135,21 @@ if (await page.locator('.plist__row').count()) {
   await page.tap('.plist__row >> nth=1')
   await page.waitForTimeout(500)
   check('tapping a project row opens it in place', (await page.locator('.plist__row >> nth=1').getAttribute('aria-expanded')) === 'true' && (await page.locator('.plist > li:nth-child(2) .pcard__image').count()) === 1)
+  await page.tap('.plist > li:nth-child(2) .plist__close')
+  await page.waitForTimeout(400)
+  const shut = await page.evaluate(() => ({ open: document.querySelector('.plist > li:nth-child(2) .plist__row').getAttribute('aria-expanded'), top: Math.round(document.querySelector('.plist > li:nth-child(2)').getBoundingClientRect().top), height: innerHeight }))
+  check('Close at its foot puts the row away with its head in view', shut.open === 'false' && shut.top >= 0 && shut.top < shut.height - 60, JSON.stringify(shut))
 }
 await shot('simple_projects')
-const wide = await page.evaluate(() => [...document.querySelectorAll('.simple__page *')].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).map((el) => el.className || el.tagName).slice(0, 5))
-check('nothing in the simple view runs off the right edge', wide.length === 0, wide.join(', '))
+// What is read must stay inside the window. Drawing may be cut by its edge on purpose (the outline word behind a
+// heading drifts past it): that is anything hidden from assistive technology that also cannot be pointed at.
+const wide = await page.evaluate(() => {
+  const drawn = (el) => el.closest('[aria-hidden="true"]') && getComputedStyle(el).pointerEvents === 'none'
+  return [...document.querySelectorAll('.simple__page *')].filter((el) => !drawn(el) && el.getBoundingClientRect().right > innerWidth + 1).map((el) => String(el.getAttribute('class') || el.tagName)).slice(0, 5)
+})
+check('nothing that is read in the simple view runs off the right edge', wide.length === 0, wide.join(', '))
+const cut = await page.evaluate(() => { const s = document.querySelector('.simple'); return { scroll: s.scrollWidth, client: s.clientWidth } })
+check('drawing that passes the edge is cut there, not scrolled to', cut.scroll <= cut.client + 1, JSON.stringify(cut))
 await page.tap('.simple__bar nav button:has-text("Contact")')
 await page.waitForTimeout(900)
 await shot('simple_contact')

@@ -1,0 +1,815 @@
+/* a project's planet, drawn flat: type, colours, size, ring and moons as in the 3D system */
+.planet {
+  --d: 30px;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--d);
+  height: var(--d);
+  isolation: isolate;
+  transition: transform 0.25s var(--ease-out);
+}
+.planet__disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 46%),
+    radial-gradient(circle at 74% 80%, rgba(3, 4, 7, 0) 30%, rgba(3, 4, 7, 0.82) 84%),
+    var(--pattern, none),
+    var(--a);
+  box-shadow: 0 0 0 1px rgba(3, 4, 7, 0.55), 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+.planet[data-type='gas'] .planet__disc {
+  --pattern: linear-gradient(172deg, transparent 0 14%, var(--b) 14% 23%, transparent 23% 38%, var(--c) 38% 44%, var(--b) 44% 56%, transparent 56% 70%, var(--c) 70% 76%, transparent 76%);
+}
+.planet[data-type='desert'] .planet__disc {
+  --pattern: linear-gradient(8deg, transparent 0 22%, var(--b) 22% 34%, transparent 34% 52%, var(--c) 52% 58%, transparent 58% 72%, var(--b) 72% 84%, transparent 84%);
+}
+.planet[data-type='ice'] .planet__disc {
+  --pattern: linear-gradient(156deg, var(--b) 0 26%, transparent 26% 60%, var(--c) 60% 72%, transparent 72%);
+}
+.planet[data-type='ocean'] .planet__disc {
+  --pattern: radial-gradient(ellipse 30% 22% at 36% 38%, var(--b) 0 96%, transparent 100%), radial-gradient(ellipse 24% 18% at 66% 62%, var(--b) 0 96%, transparent 100%), radial-gradient(ellipse 14% 9% at 30% 74%, var(--c) 0 96%, transparent 100%);
+}
+.planet[data-type='rock'] .planet__disc,
+.planet[data-type='moon'] .planet__disc {
+  --pattern: radial-gradient(ellipse 11% 11% at 62% 34%, var(--c) 0 92%, transparent 100%), radial-gradient(ellipse 15% 15% at 32% 60%, var(--c) 0 92%, transparent 100%), radial-gradient(ellipse 8% 8% at 70% 68%, var(--c) 0 92%, transparent 100%), radial-gradient(ellipse 20% 20% at 44% 30%, var(--b) 0 60%, transparent 100%);
+}
+.planet[data-type='ember'] .planet__disc {
+  --pattern: radial-gradient(ellipse 9% 9% at 44% 60%, var(--c) 0 55%, transparent 100%), radial-gradient(ellipse 6% 6% at 66% 36%, var(--c) 0 55%, transparent 100%), radial-gradient(ellipse 5% 5% at 30% 40%, var(--c) 0 55%, transparent 100%), radial-gradient(ellipse 24% 24% at 60% 58%, var(--b) 0 50%, transparent 100%);
+}
+/* the planet's picture, a hair wider than the drawing under it, so none of that shows at its edge */
+.planet__skin {
+  position: absolute;
+  inset: -0.5px;
+  border-radius: 50%;
+  background-repeat: no-repeat;
+}
+.planet__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 190%;
+  height: 54%;
+  border: calc(var(--d) * 0.075) solid var(--b);
+  border-radius: 50%;
+  opacity: 0.78;
+  transform: translate(-50%, -50%) rotate(-20deg);
+}
+/* the near half of the ring passes in front of the planet */
+.planet__ring--front {
+  z-index: 1;
+  clip-path: inset(50% 0 0 0);
+}
+.planet__moon {
+  position: absolute;
+  width: max(4px, 17%);
+  height: max(4px, 17%);
+  border-radius: 50%;
+  background: #b7b2a8;
+  box-shadow: inset -1px -1px 1px rgba(3, 4, 7, 0.6);
+}
+.planet__moon[data-i='0'] {
+  right: -36%;
+  top: 2%;
+}
+.planet__moon[data-i='1'] {
+  left: -34%;
+  bottom: 6%;
+}
+.planet__moon[data-i='2'] {
+  right: -22%;
+  bottom: -28%;
+}
+
+/* ── the chart of the system: thin lanes, the star, a planet for each project ── */
+.chart__map {
+  position: relative;
+  /* everything inside is sized from the chart's own width, so it keeps its proportions as it scales */
+  container-type: inline-size;
+  aspect-ratio: 1000 / 540;
+}
+.chart__orbits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart__orbits ellipse {
+  fill: none;
+  stroke: rgba(236, 231, 220, 0.17);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.3s ease;
+}
+/* the lane of the project being read */
+.chart__orbits ellipse.is-picked {
+  stroke: rgba(242, 180, 90, 0.78);
+}
+.chart__star {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7.4cqw;
+  height: 7.4cqw;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 44% 42%, #fff4da, #f7c773 44%, #dd8d31 76%, #b96a1d);
+  box-shadow: 0 0 2.4cqw 0.6cqw rgba(242, 180, 90, 0.38), 0 0 9cqw 3.4cqw rgba(242, 180, 90, 0.12);
+}
+.chart ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chart li {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.chart li.is-picked {
+  z-index: 2;
+}
+.chart li:hover,
+.chart li:focus-within {
+  z-index: 3;
+}
+.chart__planet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transform: translate(-50%, -50%);
+  /* the label's type: 16 units of a chart 1000 wide, held between readable limits */
+  font-size: clamp(11px, 1.6cqw, 13.5px);
+  line-height: 0;
+  cursor: pointer;
+}
+/* the planet itself; where the scroll carries the planets round it is also what grows as a planet comes near */
+.chart__body {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+/* the ring that marks the planet being read */
+.chart__body::before {
+  content: '';
+  position: absolute;
+  inset: -22%;
+  border: 1.5px solid var(--amber);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.84);
+  transition: opacity 0.25s ease, transform 0.35s var(--ease-out);
+}
+.chart__planet.has-ring .chart__body::before {
+  inset: -56%;
+}
+.chart__planet.is-picked .chart__body::before {
+  opacity: 1;
+  transform: none;
+}
+.chart__planet:hover .planet,
+.chart__planet:focus-visible .planet {
+  transform: scale(1.1);
+}
+/* A label: the project's name and what it is, on a little dark ground so that no lane runs through a word. */
+.chart__label {
+  --gap: 0.56em;
+  position: absolute;
+  display: grid;
+  gap: 0.2em;
+  width: max-content;
+  max-width: 12.5em;
+  padding: 0.36em 0.62em 0.42em;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: rgba(5, 6, 10, 0.9);
+  line-height: 1.25;
+  text-align: left;
+  transition: opacity 0.22s ease, border-color 0.2s ease;
+}
+.chart__label b {
+  font-family: var(--font-poster);
+  font-weight: 600;
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+.chart__label i {
+  font-style: normal;
+  font-size: max(10px, 0.76em);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 220, 0.76);
+}
+/* A label sits on the side of its planet where it keeps clear of the others (chosen in systemChart.ts,
+   which mirrors these rules). A ringed planet reaches further sideways than its disc. Beside its planet a
+   label stands a little off, and a short line with a point at its end joins the two. */
+.chart__planet.has-ring .chart__label {
+  --reach: 45%;
+}
+.chart__label[data-side='e'],
+.chart__label[data-side='w'] {
+  --gap: 1.44em;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.chart__label[data-side='e'] {
+  left: calc(100% + var(--reach, 0%) + var(--gap));
+}
+.chart__label[data-side='w'] {
+  right: calc(100% + var(--reach, 0%) + var(--gap));
+}
+.chart__label[data-side='e']::before,
+.chart__label[data-side='w']::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: calc(var(--gap) - 0.3em);
+  height: 5px;
+  margin-top: -2.5px;
+  /* the line, and the point at the planet's end of it */
+  background:
+    radial-gradient(circle at 2.5px 50%, currentColor 2.2px, transparent 2.7px),
+    linear-gradient(currentColor, currentColor) 0 50% / 100% 1px no-repeat;
+  color: rgba(236, 231, 220, 0.6);
+}
+.chart__label[data-side='e']::before {
+  right: 100%;
+}
+.chart__label[data-side='w']::before {
+  left: 100%;
+  transform: scaleX(-1);
+}
+.chart__label[data-side='n'] {
+  bottom: calc(100% + var(--gap));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.chart__label[data-side='s'] {
+  top: calc(100% + var(--gap));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.chart__label[data-side='ne'] {
+  left: var(--corner, 80%);
+  bottom: var(--corner, 80%);
+}
+.chart__label[data-side='nw'] {
+  right: var(--corner, 80%);
+  bottom: var(--corner, 80%);
+}
+.chart__label[data-side='se'] {
+  left: var(--corner, 80%);
+  top: var(--corner, 80%);
+}
+.chart__label[data-side='sw'] {
+  right: var(--corner, 80%);
+  top: var(--corner, 80%);
+}
+.chart__planet:hover .chart__label,
+.chart__planet:focus-visible .chart__label {
+  border-color: var(--line-strong);
+}
+/* the planet at the reading line is ringed: a label at its corner stands out at the ring, not inside it */
+.orbit .chart__planet.is-picked .chart__label {
+  --corner: 102%;
+}
+.orbit .chart__planet.is-picked.has-ring .chart__label {
+  --corner: 126%;
+}
+/* a label's lines are set towards its planet */
+.chart__label[data-side$='w'] {
+  text-align: right;
+}
+.chart__label[data-side='n'],
+.chart__label[data-side='s'] {
+  text-align: center;
+}
+/* A narrow chart names its planets and leaves out what each is: the panel beside it says that. The planner
+   in systemChart.ts counts on it (LABEL_SUB_FROM). */
+@container (max-width: 639.98px) {
+  .chart__label i {
+    display: none;
+  }
+}
+/* a label with no room for its second line goes without it */
+.chart__label.is-short i {
+  display: none;
+}
+/* a label with no clear place at this turn of the system shows only while its planet is pointed at */
+.chart__label.is-crowded {
+  opacity: 0;
+  pointer-events: none;
+}
+.chart__planet:hover .chart__label.is-crowded,
+.chart__planet:focus-visible .chart__label.is-crowded {
+  opacity: 1;
+}
+/* the one being read: its label boxed in amber */
+.chart__planet.is-picked .chart__label {
+  border-color: var(--amber);
+}
+.chart__planet.is-picked .chart__label b {
+  color: var(--amber);
+}
+.chart__planet.is-picked .chart__label::before {
+  color: var(--amber);
+}
+.chart__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}
+.simple__page p.chart__hint {
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: rgba(236, 231, 220, 0.62);
+}
+.pcard__step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-poster);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.pcard__step button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0 0 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.pcard__step button:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.pcard__step button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ── the projects carried round by the scroll: the chart and one panel hold still under the heading while
+   the page scrolls on, one long step for each project ── */
+.orbit {
+  /* the chart keeps a width its labels were planned for; the project gets the rest, the larger share */
+  --chart-w: clamp(540px, calc((100vw - var(--edge) * 2) * 0.45), 780px);
+  /* as tall as the heading, the chart and its foot need, and never taller than the window has room for */
+  --stage-h: min(calc(100vh - var(--bar) - 30px), max(500px, calc(var(--chart-w) * 0.54 + 190px)));
+  height: calc(var(--stage-h) + var(--steps) * 78vh);
+}
+.orbit__stage {
+  position: sticky;
+  /* under the bar, and in the middle of what is left of a tall window */
+  top: max(calc(var(--bar) + 12px), calc((100vh + var(--bar) - var(--stage-h)) / 2));
+  display: flex;
+  flex-direction: column;
+  height: var(--stage-h);
+}
+.orbit__stage .sect__head {
+  flex: none;
+}
+.orbit__scene {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--chart-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(22px, 2.8vw, 54px);
+}
+/* nothing eases here: where a planet is, how large and how bright, is the scroll's own doing */
+.orbit .planet,
+.orbit .chart__body::before {
+  transition: none;
+}
+.orbit .chart li,
+.orbit .chart__body {
+  will-change: transform;
+}
+/* while the system turns no planet is labelled; at a project every one is */
+.chart__map.is-turning .chart__label {
+  opacity: 0;
+}
+/* The panels lie on one another behind a rule, and one is up at any moment: the project nearest the reading
+   line. Half-way between two projects one goes and the next comes, in a quarter of a second, so wherever the
+   scroll stops there is a project to read. */
+.orbit__panels {
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  min-height: 0;
+  padding-left: clamp(20px, 2.6vw, 46px);
+  border-left: 1px solid rgba(242, 180, 90, 0.42);
+}
+.orbit__panels .pcard {
+  grid-area: 1 / 1;
+  max-height: 100%;
+  /* opened details may be longer than the scene is tall: they scroll here, then the page goes on */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.orbit__panels .pcard.is-reading {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity 0.24s ease 0.1s, transform 0.32s var(--ease-out) 0.1s;
+}
+
+/* ── the projects beside a chart that stays put (less motion asked for, or a short window): every project
+   scrolls past it as a panel ── */
+.pchart {
+  display: grid;
+  grid-template-columns: clamp(540px, 45%, 780px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(22px, 2.8vw, 54px);
+}
+.pchart > .chart {
+  position: sticky;
+  /* it comes to rest about the middle of the window, beside the project being read */
+  top: max(calc(var(--bar) + 16px), calc(50vh + var(--bar) / 2 - 200px));
+}
+.pchart__panels {
+  display: grid;
+  gap: clamp(44px, 9vh, 100px);
+  padding-bottom: 6vh;
+  container-type: inline-size;
+}
+/* beside the chart on a smaller window there is no room for the picture beside the text: it goes under */
+@container (max-width: 600px) {
+  .pchart__panels .pcard--panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pchart__panels .pcard {
+  /* at least half a window each, so one project is in front of the reader at a time */
+  min-height: 50vh;
+  align-content: start;
+  padding-left: clamp(20px, 2.6vw, 46px);
+  border-left: 1px solid var(--line);
+  transition: border-color 0.4s ease;
+}
+.pchart__panels .pcard.is-reading {
+  border-left-color: rgba(242, 180, 90, 0.7);
+}
+
+/* ── one project: its number, title, what it is and where to see it; beside that its picture and tools ── */
+.pcard {
+  min-width: 0;
+}
+.pcard--panel {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: clamp(18px, 2.2vw, 40px);
+}
+.simple__page p.pcard__count {
+  margin: 0 0 1em;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.22em;
+  color: var(--amber);
+}
+.simple__page .pcard--panel h3 {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: clamp(26px, 1.6vw + 8px, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.012em;
+}
+.simple__page p.pcard__meta {
+  margin: 1em 0 1.3em -1.1em;
+  font-family: var(--font-label);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 220, 0.74);
+}
+/* type, year and role: a narrow line breaks between them, never inside one */
+/* The point between two pieces stands before the second, in a margin that is cut away: so a line never
+   begins or ends on one. */
+.pcard__meta,
+.plist__text i {
+  clip-path: inset(0 0 0 1.1em);
+}
+.plist__text i {
+  margin-left: -1.1em;
+}
+.pcard__meta em,
+.plist__text i em {
+  position: relative;
+  display: inline-block;
+  padding-left: 1.1em;
+  font-style: normal;
+}
+.pcard__meta em::before,
+.plist__text i em::before {
+  content: '·';
+  position: absolute;
+  left: 0.22em;
+}
+.pcard__lead {
+  margin-bottom: 18px;
+}
+.simple__page p.pcard__summary {
+  margin-bottom: 1em;
+  font-size: clamp(1em, 0.3vw + 0.92em, 1.16em);
+  line-height: 1.5;
+  color: rgba(236, 231, 220, 0.9);
+}
+/* where to see it: each link stands on an amber bar */
+.pcard .slinks a {
+  padding: 2px 0 5px;
+  font-family: var(--font-poster);
+  text-decoration: none;
+  border-bottom: 2px solid var(--amber);
+}
+.pcard__show .chips {
+  margin: 14px 0 0;
+}
+.pcard__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  /* shown whole: a wordmark or a square render must not lose its ends to fit the frame */
+  object-fit: contain;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* dark artwork on a see-through ground gets light ground, and room round it (Work.tsx finds these) */
+.pcard__image[data-ground='light'] {
+  box-sizing: border-box;
+  padding: 7% 8%;
+  background: #d9d3c6;
+}
+.pcard__plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(90% 120% at 18% 0%, rgba(242, 180, 90, 0.1), rgba(242, 180, 90, 0) 60%), var(--panel);
+}
+/* the arc of its orbit, passing behind the planet */
+.pcard__plate::before {
+  content: '';
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: 50%;
+  height: 220%;
+  border-top: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+.pcard__more {
+  margin-top: 18px;
+}
+.pcard .chips {
+  margin-bottom: 1em;
+}
+.pcard details {
+  margin: 0;
+}
+.pcard summary {
+  display: inline-block;
+  padding: 0.2em 0;
+  font-size: 0.86em;
+  letter-spacing: 0.05em;
+  color: var(--amber);
+  cursor: pointer;
+  list-style: none;
+}
+.pcard summary::-webkit-details-marker {
+  display: none;
+}
+.pcard summary::after {
+  content: ' +';
+}
+.pcard details[open] summary::after {
+  content: ' −';
+}
+.pcard details p {
+  margin-top: 0.7em;
+}
+
+/* ── projects on a narrower window: every project as a row that says what it is and where to see it; a
+   row opens in place on its picture, its tools and its story ── */
+.plist {
+  /* every planet's column: a ringed planet is drawn smaller, so its ring keeps inside it */
+  --icon: 46px;
+  --col: 64px;
+  --gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.plist > li {
+  border-top: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.plist__row {
+  display: grid;
+  grid-template-columns: var(--col) minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 4px var(--gap);
+  width: 100%;
+  min-height: 72px;
+  padding: 17px 2px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+/* The planet and the mark sit beside the title and its line; what the project is runs under them, as wide
+   as the text can be. The text's parts are placed in the row's own grid. */
+.plist__row .planet {
+  grid-row: 1 / span 2;
+  justify-self: center;
+}
+.plist__text {
+  display: contents;
+}
+.plist__text > * {
+  grid-column: 2;
+}
+.plist__text b {
+  grid-row: 1;
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: clamp(1.4em, 3.4vw + 0.6em, 2em);
+  line-height: 1.04;
+  color: var(--ink);
+}
+.plist__text i {
+  grid-row: 2;
+  font-family: var(--font-label);
+  font-weight: 500;
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 220, 0.7);
+}
+.plist__text .tag {
+  justify-self: start;
+  font-style: normal;
+}
+.plist__text span {
+  grid-column: 2 / -1;
+  margin-top: 4px;
+  line-height: 1.42;
+  color: rgba(236, 231, 220, 0.84);
+}
+/* the mark that says a row opens: a ring with an arrowhead, which turns over when the row is open */
+.plist__mark {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  transition: border-color 0.2s ease, transform 0.3s var(--ease-out);
+}
+.plist__mark::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-right: 1.5px solid var(--amber);
+  border-bottom: 1.5px solid var(--amber);
+  transform: rotate(45deg);
+}
+.plist__row:hover .plist__mark {
+  border-color: var(--amber);
+}
+.plist .is-open .plist__mark {
+  transform: rotate(180deg);
+}
+/* where to see it, under what it is, whether the row is open or not */
+.simple__page p.plist__links {
+  margin: 12px 0 0;
+  padding-left: calc(var(--col) + var(--gap) + 2px);
+}
+.plist .slinks a {
+  padding: 2px 0 5px;
+  font-family: var(--font-poster);
+  text-decoration: none;
+  border-bottom: 2px solid var(--amber);
+}
+/* an open row: the picture, with the tools and the story beside it where there is room */
+.pcard--inline {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1fr);
+  grid-template-areas: 'image more' 'close close';
+  align-items: start;
+  column-gap: clamp(16px, 3vw, 30px);
+  padding: 20px 2px 6px calc(var(--col) + var(--gap) + 2px);
+  animation: plist-open 0.26s var(--ease-out);
+}
+@keyframes plist-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.pcard--inline[hidden] {
+  display: none;
+}
+.pcard--inline .pcard__image {
+  grid-area: image;
+}
+.pcard--inline .pcard__more {
+  grid-area: more;
+  margin-top: 0;
+}
+.simple__page .pcard--inline .pcard__more p {
+  margin: 0 0 0.8em;
+  font-size: 0.95em;
+  color: rgba(236, 231, 220, 0.84);
+}
+.plist__close {
+  grid-area: close;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font-size: 0.86em;
+  letter-spacing: 0.05em;
+  color: var(--amber);
+  cursor: pointer;
+}
+.plist__close span {
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  border-left: 1.5px solid currentColor;
+  border-top: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+@media (max-width: 760px) {
+  .pcard--inline {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'image' 'more' 'close';
+    padding: 18px 2px 4px;
+  }
+  .pcard--inline .pcard__more {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 420px) {
+  .plist {
+    --icon: 40px;
+    --col: 52px;
+    --gap: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcard--inline {
+    animation: none;
+  }
+  .plist__mark {
+    transition: none;
+  }
+}

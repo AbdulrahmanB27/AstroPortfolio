@@ -17,10 +17,11 @@ const [width, height] = SIZES[sizeName]
 const out = join(root, 'tasks', 'captures', label)
 mkdirSync(out, { recursive: true })
 
-// --firefox drives the installed Firefox over WebDriver BiDi (no touch emulation there: laptop/desktop only)
+// --firefox drives the installed Firefox over WebDriver BiDi (no touch emulation there: laptop/desktop only).
+// It does not take "reduced motion" from the page context below; it takes it as a user preference.
 const useFirefox = args.includes('--firefox')
 const browser = useFirefox
-  ? await firefox.launch({ channel: 'moz-firefox', headless: true, timeout: 120000 })
+  ? await firefox.launch({ channel: 'moz-firefox', headless: true, timeout: 120000, ...(reduced ? { firefoxUserPrefs: { 'ui.prefersReducedMotion': 1 } } : {}) })
   : await chromium.launch({
       channel: 'chrome',
       headless: true,
@@ -69,6 +70,8 @@ const settle = async (ms = 14000) => {
 }
 const tap = (sel, o) => (sizeName === 'phone' ? page.tap(sel, o) : page.click(sel, o))
 const menu = (key) => `.chrome [data-key="${key}"]`
+const nameTop = () => page.evaluate(() => { const box = document.querySelector('.identity.is-on')?.getBoundingClientRect(); return box ? Math.round(box.top) : null })
+let nameDuringApproach = null
 
 // The dev server exposes the test handle without any ?view parameter, so this is the real first-run flow.
 await page.goto(base, { waitUntil: 'load' })
@@ -80,6 +83,7 @@ if (reduced) {
   await check('intro_running', { mode: 'intro', busy: true })
   await page.waitForTimeout(1900)
   await snap('intro_mid')
+  nameDuringApproach = await nameTop()
   // rapid input during the cinematic must not break anything
   await page.mouse.click(width * 0.5, height * 0.5)
   await page.mouse.click(width * 0.8, height * 0.5)
@@ -87,6 +91,12 @@ if (reduced) {
 }
 await settle()
 await check('home_ready', { mode: 'home', busy: false })
+if (nameDuringApproach !== null) {
+  // the name is shown during the approach and must be in the same place once it ends: it does not ride up from the foot of the window
+  await page.waitForTimeout(1500)
+  const settled = await nameTop()
+  record('name_stays_where_it_appeared', settled !== null && Math.abs(settled - nameDuringApproach) <= 8, { duringApproach: nameDuringApproach, settled })
+}
 
 // two places in the scene, the launch first, and a small switch to the plain page
 const labels = await page.evaluate(() => [...document.querySelectorAll('.menu__item .menu__label')].map((e) => e.textContent))
@@ -116,6 +126,45 @@ for (const t of ['skills', 'resume', 'contact']) {
   await page.waitForTimeout(450)
   await check(`cockpit_${t}`, { mode: 'cockpit', tab: t })
 }
+// The Resume tab's button shows the PDF's pages. Esc puts them away and the cockpit stays open; so does a
+// click beside the page, which is not a click beside the display: a zoomed-in display stays zoomed in.
+{
+  const view = 'a:has-text("View the PDF")'
+  const shown = async () => {
+    await page.waitForFunction(() => { const i = document.querySelector('.resumeview img'); return i && i.complete && i.naturalWidth > 0 }, null, { timeout: 15000 }).catch(() => {})
+    await page.waitForTimeout(350)
+    return page.evaluate(() => { const dialog = document.querySelector('.resumeview'); const img = dialog.querySelector('img'); return dialog.open && !!img && img.naturalWidth > 0 && window.__portfolio.app.getState().resumeOpen })
+  }
+  await tap('#tab-resume')
+  await page.waitForTimeout(450)
+  await tap(view)
+  record('cockpit_resume_preview', await shown())
+  await snap('cockpit_resume_preview')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(450)
+  record('cockpit_resume_preview_closed', await page.evaluate(() => !document.querySelector('.resumeview').open))
+  await check('cockpit_after_resume_preview', { mode: 'cockpit', tab: 'resume' })
+  await page.evaluate(() => window.__portfolio.director.setReading(true))
+  await page.waitForTimeout(1500)
+  await tap(view)
+  const open = await shown()
+  const beside = await page.evaluate(() => {
+    const dialog = document.querySelector('.resumeview')
+    dialog.scrollTo({ top: dialog.scrollHeight })
+    const pages = dialog.querySelector('.resumeview__pages').getBoundingClientRect()
+    const last = [...dialog.querySelectorAll('img')].pop().getBoundingClientRect()
+    return { x: Math.round(pages.left + pages.width / 2), y: Math.round((last.bottom + Math.min(pages.bottom, innerHeight)) / 2) }
+  })
+  await page.waitForTimeout(200)
+  await (sizeName === 'phone' ? page.touchscreen.tap(beside.x, beside.y) : page.mouse.click(beside.x, beside.y))
+  await page.waitForTimeout(600)
+  const after = await page.evaluate(() => ({ open: document.querySelector('.resumeview').open, reading: window.__portfolio.app.getState().reading, mode: window.__portfolio.app.getState().mode }))
+  record('cockpit_resume_click_beside_page', open && !after.open && after.reading && after.mode === 'cockpit', after)
+  await page.evaluate(() => window.__portfolio.director.setReading(false))
+  await page.waitForTimeout(1300)
+}
+await tap('#tab-contact')
+await page.waitForTimeout(450)
 const mail = await page.getAttribute('.contact__email a', 'href')
 record('mailto_link', /^mailto:.+@.+/.test(mail ?? ''), { href: mail })
 await tap('.backbtn.is-on')

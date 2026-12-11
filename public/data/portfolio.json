@@ -18,10 +18,11 @@
     "role": "Mechanical Engineering Student · Penn State",
     "tagline": "Physical prototypes on one side, shipped software on the other.",
     "location": "Pennsylvania, USA",
+    "coordinates": "40.7934° N · 77.8600° W",
     "about": [
       "I'm a mechanical engineering student at Penn State who likes finishing what I start: prototypes and robots on one side, and on the other, apps people actually use, which I build by directing AI coding agents. This portfolio is a small star system, and each planet is a project.",
       "In engineering, I design things that have to hold up in real life. My folding cardboard chair held the weight of four people and was the best-performing design in my engineering design class, and in high school I designed and built my robotics team's VEX robot.",
-      "In software, my strongest tool is AI. I write the requirements, direct AI coding agents, test what they produce and drive every bug to a fix until the thing works. That is how I built an online store for a local chocolatier, MyRoom, MyKitchen, PrayerLock, and this site."
+      "In software, my strongest tool is AI. I write the requirements, direct AI coding agents, test what they produce and drive every bug to a fix until the thing works. That is how I built an online store for a local chocolatier, MyRoom, MyKitchen, PrayerLock (now on Google Play) and this site."
     ],
     "goals": [
       "Mechanical engineering and software internships.",
@@ -53,6 +54,19 @@
   ],
   "experience": [
     {
+      "id": "cardboard-chair",
+      "title": "Folding cardboard chair",
+      "org": "Engineering design course, Penn State",
+      "start": "2025",
+      "end": "",
+      "summary": "",
+      "highlights": [
+        "Designed, modeled and built a cardboard chair that folds and unfolds quickly using minimal material.",
+        "Best-performing design in the class: it held the weight of four people."
+      ],
+      "placeholder": false
+    },
+    {
       "id": "sweet-moment-web",
       "title": "Web developer",
       "org": "Sweet Moment Chocolates · Herndon, VA",
@@ -60,9 +74,22 @@
       "end": "",
       "summary": "",
       "highlights": [
-        "Directed AI coding agents to build a custom e-commerce store: catalog, cart, Stripe checkout and an admin CMS.",
-        "Added a static export that snapshots the store into a free GitHub Pages site, for backups and the off-season.",
-        "Wrote the requirements, tested every flow and drove bugs to fixes through launch at sweetmomentchocolate.com."
+        "Wrote the requirements, tested every flow and drove bugs to fixes through launch at sweetmomentchocolate.com.",
+        "Shipped a custom e-commerce store (catalog, cart, Stripe checkout and an admin CMS) by directing AI coding agents.",
+        "Added a static export that snapshots the store into a free GitHub Pages site, for backups and the off-season."
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "vex-team",
+      "title": "Robot designer and builder",
+      "org": "VEX robotics team, King Abdullah Academy",
+      "start": "2023",
+      "end": "",
+      "summary": "",
+      "highlights": [
+        "Designed three robot concepts in Tinkercad from real VEX parts and fittings (Crab Bot, Scorpion, Spin Bot).",
+        "Built the final robot: four-direction drive and an arm with 360° of motion; teammates programmed and drove it."
       ],
       "placeholder": false
     },
@@ -84,32 +111,6 @@
       "end": "",
       "summary": "",
       "highlights": [],
-      "placeholder": false
-    },
-    {
-      "id": "cardboard-chair",
-      "title": "Folding cardboard chair",
-      "org": "Engineering design course, Penn State",
-      "start": "2025",
-      "end": "",
-      "summary": "",
-      "highlights": [
-        "Designed, modeled and built a cardboard chair that folds and unfolds quickly using minimal material.",
-        "Best-performing design in the class: it held the weight of four people."
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "vex-team",
-      "title": "Robot designer and builder",
-      "org": "VEX robotics team, King Abdullah Academy",
-      "start": "2023",
-      "end": "",
-      "summary": "",
-      "highlights": [
-        "Designed three robot concepts in Tinkercad from real VEX parts and fittings (Crab Bot, Scorpion, Spin Bot).",
-        "Built the final robot: four-direction drive and an arm with 360° of motion; teammates programmed and drove it."
-      ],
       "placeholder": false
     }
   ],
@@ -157,7 +158,7 @@
     }
   ],
   "resume": {
-    "pdf": "resume/Abdulrahman-Bahjat-Resume.pdf",
+    "pdf": "resume/Bahjat_Abdulrahman_Resume.pdf",
     "updated": "2026-10",
     "summary": "Mechanical engineering student who builds physical prototypes and ships software by directing AI coding agents."
   },
@@ -186,10 +187,10 @@
       "role": "Web developer",
       "summary": "Custom e-commerce site for a local chocolatier.",
       "description": [
-        "A fully custom online store for Sweet Moment, a handcrafted-chocolate business: product catalog, cart and Stripe checkout, plus an admin panel the owner uses to customize the whole site. I directed the AI coding agents that built it, tested and debugged it, and shipped it at sweetmomentchocolate.com.",
-        "Sweet Moment needed a storefront that looked as premium as the product. I defined what the business needed — the catalog, cart, checkout and a CMS with full customization — and drove AI coding agents through building it: a React front end, an Express API, PostgreSQL through Drizzle ORM and Stripe checkout.",
+        "A fully custom online store for Sweet Moment, a handcrafted-chocolate business, live at sweetmomentchocolate.com: product catalog, cart and Stripe checkout, plus an admin panel the owner uses to customize the whole site.",
+        "My part was the product. Sweet Moment needed a storefront that looked as premium as the chocolate, so I worked out what the business needed (the catalog, cart, checkout and a CMS with full customization), wrote the requirements, tested every flow and drove each bug to a fix through launch.",
         "A server running all year cost money the business didn't need to spend, so I added a static export to the admin: it captures the current state of the store and generates a static copy that runs free on GitHub Pages, as a backup and as an off-season version of the site.",
-        "My part: requirements, product direction, testing and debugging. Implementation by AI coding agents under my direction."
+        "How it was built: AI coding agents wrote the implementation under my direction, with a React front end, an Express API, PostgreSQL through Drizzle ORM and Stripe checkout."
       ],
       "tags": [
         "React",
@@ -248,12 +249,12 @@
       "category": "Desktop app",
       "year": "2026",
       "role": "",
-      "summary": "A daily planner that lives on your desktop.",
+      "summary": "A daily planner that lives on your desktop: on glass over your wallpaper, or as a room you can walk up to.",
       "description": [
-        "MyRoom turns your desktop wallpaper into a daily planner. A hand-drawn study follows the clock from day to dusk to night, and every object in it opens something: the monitor for your day at a glance, the habit board to tick off habits, the wall calendar to count down to a trip. It ships as a Windows tray app, a new-tab browser extension and a Wallpaper Engine wallpaper, and everything stays on your own PC.",
-        "Seven modules — Ideas, Habits & Day Tracker, Tasks, Goals, Quotes, Schedule and Calendar — each work on their own and better together. Instead of another tab you forget to open, MyRoom is your desktop: in room mode its objects open each module as a floating panel, and in clear mode the modules sit on glass cards over your own wallpaper.",
-        "It's local-first: no account and no cloud. A small companion server bundled with the Windows app lets the app, the extension and the Wallpaper Engine build share one dataset, and one PC can share its room with others on the same network, syncing field by field and catching up after going offline.",
-        "Built by directing AI coding agents: about 43,000 lines of TypeScript and Rust, 438 automated tests, and 14 releases since July 2026.",
+        "MyRoom is a daily planner that lives on your desktop. It can sit on glass over your own wallpaper, or it can be the wallpaper: a room whose objects show your day. The calendar hangs on the wall, your tasks are on the pad, the dashboard is on the monitor, and clicking one takes you up to it. There are three rooms with real depth (a study loft, a pine cabin and a seaside studio), each at day, dusk and night, and you can bring a room of your own as a 3D model.",
+        "Seven modules (Ideas, Habits, Tasks, Goals, Quotes, Schedule and Calendar) each work on their own and better together. Each one can also be installed as an app of its own, and a simple mode opens on a dashboard of the day.",
+        "It is local-first: no account and no cloud. It ships as a Windows app that runs as a live wallpaper with a tray icon, and as a new-tab extension for Chrome, Edge and Firefox that shares the same data. One PC can share its room with another PC or a phone on the same network, syncing change by change and catching up after being offline, and it can remind you of what is due with Windows notifications.",
+        "Built by directing AI coding agents: about 62,000 lines of TypeScript and Rust, more than 600 automated tests, and 21 versions since July 2026.",
         "Modular by rule: every read and write goes view → hook → service → repository → storage, and modules never import each other.",
         "Accessible: AA-contrast text, a shared focus ring and full keyboard shortcuts (press ? to list them)."
       ],
@@ -263,6 +264,7 @@
         "Vite",
         "Tailwind CSS 4",
         "zustand",
+        "Three.js",
         "IndexedDB",
         "Tauri 2 / Rust",
         "Node.js",
@@ -270,9 +272,19 @@
       ],
       "media": [
         {
-          "src": "media/projects/myroom-study.webp",
-          "alt": "MyRoom's illustrated study at night: a desk with a monitor and lamp, a wall calendar, a cork board and a quote card, each one opening a module",
-          "caption": ""
+          "src": "media/projects/myroom-loft-dusk.webp",
+          "alt": "MyRoom as a 3D study at dusk: tasks on a pad, goals on a cork board, the calendar on the wall and the clock on a monitor, each one opening its module",
+          "caption": "Study Loft"
+        },
+        {
+          "src": "media/projects/myroom-cabin-night.webp",
+          "alt": "MyRoom as a pine cabin at night, with snow outside the window and the same modules on its walls and desk",
+          "caption": "Pine Cabin"
+        },
+        {
+          "src": "media/projects/myroom-seaside-day.webp",
+          "alt": "MyRoom as a seaside studio by day, an arched window on the sea",
+          "caption": "Seaside Studio"
         }
       ],
       "links": [],
@@ -355,17 +367,44 @@
       "category": "Android app",
       "year": "2026",
       "role": "",
-      "summary": "Native Android app that protects prayer times.",
+      "summary": "Android app on Google Play that pauses distracting apps at prayer time.",
       "description": [
-        "A native Android app that manages my day around prayer: it schedules each prayer and enforces that time, so the phone cannot pull me into a distraction when it is time to pray.",
-        "I built it for my own day: keeping prayer times from getting lost to distraction. Like my other software, I specified it and directed AI coding agents through building and debugging it."
+        "PrayerLock makes room for prayer when the phone keeps pulling you back. When you open an app you have restricted at prayer time, a popup gives you a moment to step away: check in with \"I've prayed\", close the app, or snooze briefly. It is published on Google Play.",
+        "Around that lock it is a full prayer companion: the five daily prayer times with a countdown and a choice of calculation methods, Adhan audio, home-screen widgets, a Qibla compass, morning and evening Adhkar with a counter, and a Quran reader with recitation. Tahseen Lock does for the Adhkar what the prayer lock does for prayer.",
+        "I built it for my own day first, to keep prayer times from getting lost to distraction, then took it through a store release: the listing in English and Arabic, the screenshots, a privacy page and a website. Like my other software, I specified it and directed AI coding agents through building and debugging it."
       ],
       "tags": [
-        "Android"
+        "Kotlin",
+        "Jetpack Compose",
+        "Material 3",
+        "Android",
+        "Google Play"
       ],
-      "media": [],
-      "links": [],
-      "featured": false,
+      "media": [
+        {
+          "src": "media/projects/prayerlock-feature.webp",
+          "alt": "PrayerLock: \"Make room for prayer\", beside its lock screen for Fajr with the buttons \"I've prayed\", \"Close app\" and \"Let me finish\"",
+          "caption": ""
+        },
+        {
+          "src": "media/projects/prayerlock-screens.webp",
+          "alt": "Three PrayerLock screens: the prayer lock, the day's prayer times with a countdown to Asr, and the Qibla compass",
+          "caption": ""
+        }
+      ],
+      "links": [
+        {
+          "label": "Get it on Google Play",
+          "url": "https://play.google.com/store/apps/details?id=com.prayerlockapp",
+          "kind": "live"
+        },
+        {
+          "label": "Visit the site",
+          "url": "https://abdulrahmanb27.github.io/PrayerLock/",
+          "kind": "live"
+        }
+      ],
+      "featured": true,
       "placeholder": false,
       "planet": {
         "type": "ice",
