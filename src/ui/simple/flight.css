@@ -1,0 +1,303 @@
+/* ── experience: a ruled list, the year in the margin ── */
+/* Down the gap between the years and the entries runs a line, drawn as far as has been read, with a small
+   body at its end. It is one strip that slides down inside a slot the height of the list. */
+.xpline {
+  position: relative;
+}
+.xpline__track {
+  --p: 1;
+  position: absolute;
+  top: 0;
+  bottom: -6px;
+  left: calc(var(--label) + clamp(16px, 3vw, 48px) / 2 - 9px);
+  width: 18px;
+  overflow: hidden;
+  overflow: clip;
+  pointer-events: none;
+}
+.xpline__track i {
+  position: absolute;
+  inset: 0 0 6px;
+  background: linear-gradient(rgba(242, 180, 90, 0.5), rgba(242, 180, 90, 0.5)) 50% 0 / 1px 100% no-repeat;
+  transform: translate3d(0, calc((var(--p) - 1) * 100%), 0);
+  will-change: transform;
+}
+.xpline__track i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 4px rgba(242, 180, 90, 0.16);
+}
+.xp {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.xp .sentry {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  gap: 8px clamp(16px, 3vw, 48px);
+  padding: clamp(20px, 3.4vh, 34px) 0;
+  border-top: 1px solid var(--line);
+}
+.simple__page p.sentry__when {
+  margin: 0.75em 0 0;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.2em;
+  color: var(--amber);
+}
+.simple__page .xp h3 {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: clamp(24px, 1.5vw + 12px, 38px);
+  line-height: 1.02;
+}
+.simple__page p.sentry__where {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.4em;
+  margin: 0.3em 0 0.7em;
+  color: rgba(236, 231, 220, 0.7);
+}
+.sentry__where em {
+  font-style: normal;
+  white-space: nowrap;
+}
+.sentry--plain {
+  padding-bottom: 1.2em;
+}
+
+@media (max-width: 760px) {
+  .xp .sentry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* the years stand over their entries here: there is no gap for the line to run down */
+  .xpline__track {
+    display: none;
+  }
+}
+
+/* ── experience as a flight path, travelled sideways: the scene holds still under the heading while the page
+   scrolls, one leg of the path for each job ── */
+.flight {
+  /* a leg is the way from one station to the next; the page scrolls as far down as the craft flies along */
+  --leg: clamp(480px, 40vw, 680px);
+  --card: calc(var(--leg) * 0.84);
+  --band: 120px;
+  --years: 66px;
+  --flight-h: min(calc(100vh - var(--bar) - 30px), 570px);
+  /* and a third of a leg more: the last job is held a moment before the page moves on */
+  height: calc(var(--flight-h) + (var(--legs) + 0.33) * var(--leg));
+}
+.flight__stage {
+  /* where the craft is: it stays here, and the sky goes by under it */
+  --ship-x: calc(var(--edge) + clamp(110px, 14vw, 290px));
+  position: sticky;
+  /* under the bar, and in the middle of what is left of a tall window */
+  top: max(calc(var(--bar) + 12px), calc((100vh + var(--bar) - var(--flight-h)) / 2));
+  display: flex;
+  flex-direction: column;
+  height: var(--flight-h);
+  /* the path runs from one side of the window to the other */
+  margin: 0 calc(var(--edge) * -1);
+  overflow: clip;
+}
+.flight__stage .sect__head {
+  flex: none;
+  margin-inline: var(--edge);
+}
+.flight__sky {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* what leaves the scene thins out at the window's edges, so no word is cut by them */
+.flight__sky::before,
+.flight__sky::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: clamp(28px, 5vw, 90px);
+  pointer-events: none;
+}
+.flight__sky::before {
+  left: 0;
+  background: linear-gradient(to right, #05060a 10%, rgba(5, 6, 10, 0));
+}
+.flight__sky::after {
+  right: 0;
+  background: linear-gradient(to left, #05060a 10%, rgba(5, 6, 10, 0));
+}
+/* everything that goes by: as long as the whole path, and placed so that the first station is at the craft */
+.flight__strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--ship-x) - var(--leg) * var(--lead));
+  width: calc(var(--leg) * var(--length));
+  will-change: transform;
+}
+.flight__stops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* a station: its job above the path, a line down to its point on the path, its year under the path */
+.flight__stops > li {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--leg) * (var(--lead) + var(--k)));
+  width: var(--card);
+}
+.flight__stops > li::after {
+  content: '';
+  position: absolute;
+  left: -4.5px;
+  bottom: calc(var(--years) + var(--band) * (1 - var(--down)) - 4.5px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 4px rgba(242, 180, 90, 0.18);
+}
+/* the job the craft is at is the one in full light; the others stand by, their years still plain to read */
+.flight__card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--years) + var(--band) + 12px);
+  padding: 0 0 4px 20px;
+  opacity: 0.45;
+  transition: opacity 0.35s ease;
+}
+.flight__stops > li.is-here .flight__card {
+  opacity: 1;
+}
+/* the line from the job down to its point on the path */
+.flight__card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: calc(-12px - var(--band) * var(--down));
+  width: 1px;
+  background: linear-gradient(rgba(242, 180, 90, 0.75), rgba(242, 180, 90, 0.3));
+}
+.simple__page .flight__card h3 {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: clamp(22px, 1.1vw + 11px, 32px);
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+}
+.flight__card .slist li {
+  font-size: 0.94em;
+  line-height: 1.45;
+}
+/* the year, large and in outline, under the path at its station */
+.simple__page p.flight__when {
+  position: absolute;
+  left: 18px;
+  bottom: 0;
+  margin: 0;
+  max-width: none;
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: clamp(34px, 2.4vw + 10px, 52px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(236, 231, 220, 0.36);
+  transition: -webkit-text-stroke-color 0.35s ease;
+}
+.flight__stops > li.is-here .flight__when {
+  -webkit-text-stroke-color: var(--amber);
+}
+.flight__band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--years);
+  height: var(--band);
+  pointer-events: none;
+}
+.flight__window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: clip;
+}
+.flight__window--behind {
+  left: 0;
+  width: var(--ship-x);
+}
+.flight__window--ahead {
+  left: var(--ship-x);
+  right: 0;
+}
+.flight__window--ahead .flight__strip {
+  left: calc(var(--leg) * var(--lead) * -1);
+}
+.flight__strip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flight__strip path {
+  fill: none;
+  stroke: rgba(236, 231, 220, 0.9);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.flight__window--ahead path {
+  stroke: rgba(236, 231, 220, 0.5);
+  stroke-dasharray: 7 9;
+}
+/* the craft: a point on the path that the scroll climbs and dives */
+.flight__craft {
+  position: absolute;
+  left: var(--ship-x);
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.flight__craft svg {
+  position: absolute;
+  left: -24px;
+  top: -11px;
+  width: 48px;
+  height: 22px;
+  overflow: visible;
+}
+.flight__craft path {
+  fill: var(--amber);
+  stroke: #05060a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.simple__page p.flight__hint {
+  position: absolute;
+  z-index: 3;
+  right: var(--edge);
+  top: 2px;
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: rgba(236, 231, 220, 0.62);
+}

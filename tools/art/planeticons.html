@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- The page tools/art/planeticons.mjs opens on the dev server: it draws every project's planet with the 3D
+     scene's own material, one at a time, and hands the pictures back. It is not part of the site. -->
+<meta charset="utf-8" />
+<!-- the site's own files (the maps) are asked for from its root -->
+<base href="/" />
+<title>planet pictures</title>
+<body style="margin: 0; background: #000"></body>
+<script type="module">
+  import * as THREE from 'three'
+  import { makePlanetMaterial } from '/src/world/planetMaterial.ts'
+  import { normalizePortfolio } from '/src/content/schema.ts'
+  import { lookOf } from '/src/ui/simple/planetPicture.ts'
+
+  const SIZE = 768 // drawn four times as large as it is kept, then made smaller: a clean edge
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
+  renderer.setPixelRatio(1)
+  renderer.setSize(SIZE, SIZE)
+  renderer.setClearColor(0x000000, 0)
+  // the 3D scene's tone curve (World.tsx), applied here by the renderer
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  document.body.append(renderer.domElement)
+
+  const scene = new THREE.Scene()
+  // seen from far off, so every part of the face is seen square on; the ball fills the picture to its edge
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200)
+  camera.position.set(0, 0, 100)
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128))
+  scene.add(ball)
+
+  const content = normalizePortfolio(await (await fetch('/data/portfolio.json')).json())
+  const looks = [...new Set(content.projects.map((p) => lookOf(p.planet)))]
+  const specs = looks.map((look) => content.projects.find((p) => lookOf(p.planet) === look).planet)
+
+  const materials = specs.map((spec) => {
+    const material = makePlanetMaterial(spec)
+    material.fragmentShader = material.fragmentShader.replace(/(gl_FragColor = vec4\(col \* uDim, 1\.0\);)/, '$1\n  #include <tonemapping_fragment>\n  #include <colorspace_fragment>')
+    // the star up and to the left of the viewer, a little in front: most of the face lit, a soft dark limb
+    material.uniforms.uStar.value.set(-70, 62, 78)
+    material.uniforms.uFill.value.set(0.25, 0.9, 0.35).normalize()
+    material.uniforms.uBump.value = 4
+    material.uniforms.uTime.value = 40
+    return material
+  })
+  // every map has arrived when none of them is the one-texel stand-in any more
+  const arrived = () => Object.entries(materials[0].uniforms).every(([name, u]) => !/^t[A-Z]/.test(name) || name === 'tGrain' || (u.value.image?.[0]?.width ?? 0) > 1)
+  for (let waited = 0; !arrived(); waited += 100) {
+    if (waited > 30000) throw new Error('the planets’ maps did not arrive')
+    await new Promise((done) => setTimeout(done, 100))
+  }
+
+  const pictures = []
+  for (const [i, material] of materials.entries()) {
+    ball.material = material
+    renderer.render(scene, camera)
+    renderer.render(scene, camera) // the maps are uploaded on the first
+    pictures.push({ look: looks[i], png: renderer.domElement.toDataURL('image/png') })
+  }
+  window.__planetPictures = pictures
+</script>

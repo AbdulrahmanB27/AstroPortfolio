@@ -105,7 +105,8 @@ export function useReading(
     let pressedOutside = false
     let pressX = 0
     let pressY = 0
-    const outside = (t: EventTarget | null) => t instanceof Element && !el.contains(t) && !t.closest('button, a')
+    // (a dialog over the page, the resume's pages, is not the room beside the display)
+    const outside = (t: EventTarget | null) => t instanceof Element && !el.contains(t) && !t.closest('button, a, dialog')
     const onPress = (e: PointerEvent) => {
       pressedOutside = outside(e.target)
       pressX = e.clientX

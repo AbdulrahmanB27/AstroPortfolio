@@ -616,7 +616,8 @@ export const director = {
     const st = app()
     // with no 3D scene to go back to, the plain page is the site
     if (!on && st.no3d) return
-    if (st.simple !== on) st.set({ simple: on })
+    // the resume's pages are put away with the page they were opened from
+    if (st.simple !== on) st.set({ simple: on, resumeOpen: false })
     const inUrl = window.location.hash === '#simple'
     if (on && !inUrl) window.history.pushState(null, '', '#simple')
     else if (!on && inUrl) window.history.replaceState(null, '', window.location.pathname + window.location.search)
@@ -631,9 +632,15 @@ export const director = {
     app().set({ no3d: true, simple: true })
   },
 
+  /** The resume's pages, shown over whatever is open (the plain page or the cockpit). */
+  setResume(open: boolean) {
+    if (app().resumeOpen !== open) app().set({ resumeOpen: open })
+  },
+
   /** Step back one level (Escape / back buttons). */
   back() {
     const st = app()
+    if (st.resumeOpen) return director.setResume(false)
     if (st.simple) return director.setSimple(false)
     if (st.busy) return director.skip()
     if (st.reading) return director.setReading(false)

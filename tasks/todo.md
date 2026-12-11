@@ -468,3 +468,415 @@ Not done / open:
   square window on the door reads as a plaque, and on a phone the landing gear is cropped at the sides.
 - Phones and tablets are emulated; no real phone, no Safari.
 - Committed and pushed to `claude/portfolio-rebuild` on 2026-11-29. Not merged into `main`, so not on the live site.
+
+## 16. Owner feedback round 6 (2026-12-10)
+
+Round 5 is live since 2026-11-29 (pull request 10); the last line of section 15 is out of date.
+
+Asked for, in the owner's words: "the first line on the google result is just abdulrahmanbahjat.com. Let's
+change that to something else. And remove engineering portfolio, maybe just keep portfolio"; "Some of the
+planets look low quality from one side, then detailed from the other, fix that"; "I want the simple view too
+be upgraded visually. I want it to be bold. Something like the attached image" (a concept with the name set
+very large, a drawn sun, orbit lines and large project previews), "unique scroll effect at some parts, not
+just up and down. Still keep it optimized for low end devices"; and content: PrayerLock is published, MyRoom's
+interface has changed, plus a list of suggestions to "think of ... before applying".
+
+Plan:
+- [x] **Search result.** The page title already reads "Abdulrahman Bahjat — Portfolio"; the listing Google
+  shows is the old site. Add what Google reads for the line above the address: `WebSite` structured data
+  with the site's name, `og:site_name`, a canonical address.
+- [x] **Planets.** Reproduce first: every planet from its lit side, its unlit side and in between, in the
+  system view and the project view. Fix the cause in the shader, keep 60 frames a second.
+- [x] **Content.** PrayerLock: published, with its store and site links, its own store pictures and a
+  description taken from its listing. MyRoom: text from its current README (3D rooms, glass dock, reminders,
+  each module as an app), new pictures captured from its own built app, counts re-measured. The
+  suggestions: apply what rests on facts already on the site (order of experience, Sweet Moment's wording);
+  ask the owner for what only they know (which tools they can explain in an interview, the Roblox game).
+- [x] **Simple view, bold.** Design plan:
+  - Palette: the site's own (space `#05060a`, ink `#ece7dc`, star amber `#f2b45a`, ember `#e2681b`).
+  - Type: one new face for the very large setting, chosen on the page from eight candidates: **Saira**
+    (weight 900, variable width). It is squared like the site's Aldrich and Michroma, heavy enough to be
+    the picture, and its width axis lets the name stay large on a phone. Body text stays Manrope.
+  - Header: the name as the largest thing on the page, fitted to its column; beside it a drawn star (a
+    contour drawing that breaks into dots, made by `tools/art/hero.mjs`), thin orbit lines, a ridge, and
+    the site's own astronaut seated on it (rendered once from the 3D model).
+  - Projects: the flat system chart stays put on wide windows while every project scrolls past it as a
+    large panel; the chart follows what is being read. Narrow windows keep rows that open in place.
+  - Sections are joined by orbit arcs; headings are large; no cards, no made-up numbers.
+  - Scroll effects, all tied to the scroll position (nothing loops), transform and opacity only, one
+    listener, off under reduced motion: the star sinks behind the ridge; the chart's lanes turn and a hand
+    points at the project being read; section words drift sideways; a marker rides each arc.
+- [x] **Checks**: the whole set, Chrome and Firefox, phone sizes; an independent read of the new look.
+
+Done (2026-12-10). Nothing here is committed or deployed.
+
+- [x] **Search result.** `index.html` now carries `WebSite` structured data (name "Abdulrahman Bahjat"),
+  `og:site_name`, `og:url` and a canonical address. The title was already "Abdulrahman Bahjat — Portfolio",
+  and nothing the site ships says "Engineering Portfolio" any more. What Google shows changes when Google
+  reads the page again, not on a date the site controls.
+- [x] **Planets.** Photographed first, every planet from seven sides (`tasks/captures/round6/planets_before.png`
+  and `planets_after.png`). Three causes, all fixed in `src/world/planetMaterial.ts` and `SystemSet.tsx`: relief
+  showed only beside the terminator; the unlit side was a flat near-black with no relief and no clouds; the
+  dust disc was drawn after the bodies and tinted the lower half of an unlit side up to a hard line. The home
+  planet's far side, a plain black disc from out in the system, got the same fill (`materials.ts`, only in
+  the system view; the surface scene is untouched).
+- [x] **Content.** PrayerLock: on Google Play, with the store and site links (both open), two pictures made
+  from its store graphics, text from its listing, marked featured. MyRoom: rewritten from its README at
+  version 0.1.20, three pictures captured from its own built app, counts re-measured from its repository.
+  Sweet Moment: what was specified and tested comes first, how it was built comes last. Experience: robotics
+  above the earlier jobs.
+- [x] **Simple view, bold** (`src/ui/simple/`). Built as planned, then changed after looking at it at more
+  sizes and after an outside read (Codex, screenshots with the name replaced):
+  - the orbit over the name is a ring round its last word, placed from the word (the first version was
+    placed from the star and landed on the text at some widths);
+  - the name stands on dark ground beside the star at every size. After the second outside read I measured
+    the star's picture and found the last letters of the name on its light at every wide size (the check
+    meant to prevent that used half the star's real width). The star's size, place and lit edge are now set
+    once and the name's column ends where the light begins; the name is about 4% smaller for it (122 px at
+    1920, 99 px at 1366);
+  - every line under the name has its own clear ground; the star's orbits pass behind and none shows
+    through (measured with the letters made see-through: 31 to 218 of 255 before, 10 to 12 after);
+  - the project panel takes the larger share of the width, the chart rests about the middle of the window;
+  - skills are a ruled row for each group, set large (a group of one no longer leaves a column empty); no
+    line of them starts or ends on a stroke;
+  - phone rows: the summary runs under the title at the text's full width; type, year and role break
+    between parts, never inside one; a role line that wraps starts its second line under its first word;
+  - a picture that is dark artwork on a see-through ground gets light ground (MyKitchen's wordmark was a
+    black rectangle).
+- [x] **Checks.** See "Owner feedback round 6" in `tasks/verification.md`.
+
+Not applied, with the reason:
+- "Trim coursework": that is advice for a one-page resume. The page has room, and the list is theirs.
+- The skills list ("Web: HTML" beside React and TypeScript projects) and the Roblox game SHIELDS: not changed
+  and not added. Which tools the owner can explain and debug in an interview, and the game's link, clip and
+  story, are theirs to say. Asked.
+
+Found on the way:
+- MyKitchen's "Open the app" address answers with an empty page (its script is missing on that server).
+  Reported to the owner; it is their other site.
+- The 3D project display crops MyKitchen's wordmark and shows it dark on dark. Not changed in this round.
+- From the second outside read, not acted on (taste, or the owner's call): the chart's labels are small for
+  what they do (11 to 12 px; raising them means re-planning the labels' places in `systemChart.ts`); the
+  technology names sit in outlined pills; the heading block is tall at 1920 px; "Details +" does not say
+  what it opens.
+- Three pictures nothing uses any more were removed from `public/` (`home-still.webp`, `home-still-1200.webp`,
+  `myroom-study.webp`).
+- Blender has moved to `C:\Program Files\Blender Foundation\Blender 5.3`.
+
+## 17. Owner feedback round 7 (2026-12-10)
+
+The owner looked at round 6 and sent the concept again, with a crop of the home scene's ground.
+
+- [x] **Simple view header, closer to the concept.** The star is redrawn (`tools/art/hero.mjs`, now a raster
+  drawing): larger than the header and cut by its top and right edges, deep orange, a broad bright limb on
+  its lit side, long flowing lines of steady width with lighter and darker bands between them, the far side
+  dissolving into half-tone dots, dust off the limb. The lines are the contours of a slope carried along by
+  two swirls: a first version used a field of hills, whose contours are rings (an outside reader called it
+  "a contour map or a fingerprint"); a slope's contours run on across the whole disc, as the concept's do. The astronaut
+  is the site's own model, seated with its knees up and seen from behind, on a faceted rock; both are one
+  render lit by a lamp where the star is (`tools/blender/render_hero_ground.py`), so the rim light, the pack's
+  lamps and the lit facets agree with the drawing. The astronaut is placed from the text; the rock runs on to
+  the window's edge. Pictures made once: star 246 KB at its largest (137 and 72 KB for smaller windows), rock
+  and astronaut 45 KB (29 and 19 KB). The page now tells the browser how wide the star is drawn below 900 px
+  (it had said 45% of the window; it is drawn at about 85%), so a phone no longer stretches the smallest file.
+- [x] **The 3D star in the same look** (`src/world/StarBody.tsx`): deep orange, long flowing lines from the
+  same recipe as the drawing (a slope from pole to pole, carried along by two slowly drifting swirls, so the
+  lines move like ink), lighter and darker bands between them, a bright limb. The corona and bloom are as they
+  were. The old cells and sunspots are gone. Far off (the system view, a phone) the lines are let go in
+  families, every line, then every fourth, then every sixteenth, so each is drawn whole or not at all: the
+  first version broke them into bright fragments there, which the outside reader caught.
+- [x] **The 3D planets textured** (`src/world/planetMaterial.ts`, maps from `tools/art/planets.mjs`): seven
+  shared grey cube maps (heights, craters, cracks, plates, cloud, gas bands), 564 KB together, fetched only
+  with the 3D scene. Each planet turns the maps by its seed and colours them with its own three colours, so
+  the content studio still decides the look. A planet whose maps fail to load is drawn plainly in its colours.
+  The rock planet's long straight scarps were taken out again: on a ball a straight pair of lines reads as a
+  seam (the outside reader's words), not as geology.
+- [x] **The blocky edges on the ground.** Cause: no edge smoothing at all above a pixel ratio of 1.4 (and on
+  phones). Now one smoothing pass over the finished picture at every density (`src/world/World.tsx`).
+- [x] **The name on the home screen no longer rises from the foot of the window.** It fades in top-left and
+  stays (`src/ui/ui.css`); `journey.mjs` checks that it does not travel.
+- [x] **More scroll effects in the simple view**: the name's lines part as the header leaves; each heading's
+  outline word comes in with its letters strung out and closes up, and its stroke stands up; a line with a
+  small body at its end is drawn down the experience list as far as has been read; a skills row's rule draws
+  in from the left as its tools come in from the right; at the foot of the page the star comes up again over
+  the page's edge. Transforms and opacity only, one listener, nothing under reduced motion.
+- [x] **Found while measuring:** scrolling the wide layout on a slowed processor missed every other frame
+  through the projects, since round 6. Cause and fix in `tasks/lessons.md` ("a scroll number is inherited").
+  A second cause, also from round 6, was found with a trace: the chart's hand changed its length as a width,
+  so the page was laid out on most frames through the projects. It is a scale now ("a size that is animated
+  is laid out on every frame"). `tools/qa/scrollcost.mjs` fails if an effect lays the page out again.
+- [x] **Checks**: see `tasks/verification.md`, round 7.
+
+An outside read of the final pictures (a fresh reader given only the pictures and asked for faults) said of
+the header: "clearly better than the previous attempt, but still visibly short of the concept". What it
+named and what was done:
+- star's lines read as a contour map: redrawn (above). Star in the system view broken into fragments:
+  fixed (above). A straight double groove on the rock planet: removed (above).
+- still true, not changed (the owner saw the pictures on 2026-12-10 and answered "Good as is" when asked
+  whether to rework the astronaut and the ground): the astronaut is the site's own blocky model and sits leaning back with its legs
+  out, where the concept's figure is drawn realistically and sits hunched over its knees; the ground is a
+  faceted rock, where the concept has a grainy ridge across the whole width; the star's far side ends in a
+  regular grid of dots, where the concept's stipple is irregular; the bar at the top cuts the star's top.
+- still true, not changed, and older than this round: at one device pixel per CSS pixel, thin bright things in
+  the 3D home scene (the lander's panel seams, both antennas, the lit rims of rocks) sparkle or break into
+  dashes. Edge smoothing cannot mend what is thinner than a pixel; it needs thicker geometry at a distance
+  or a material that widens its highlight. Not started.
+
+Still costing something: with the effects on, a frame of scrolling takes about 1 to 1.5 ms more of the
+browser's main thread on the development laptop (0.9 to 2.4 over a dozen runs), nearly all of it styles. On a
+processor slowed six times that showed as about 20 slow frames in 665 against about 12 without the effects.
+
+Not done, for the owner to decide:
+- The star's picture is 246 KB at its largest size (the old line drawing was 168 KB). An AVIF copy would be
+  smaller; not added, to keep one format.
+- All seven planet maps are fetched whichever planet types the content uses, and the scene does not wait for
+  them: on a slow connection the planets are plain for a moment, then gain their surfaces.
+- Still open from round 6: the questions on the skills list and on SHIELDS.
+
+## 18. Owner feedback round 8 (2026-12-10 and 11)
+
+The owner sent the concept again ("analyze every part of the image, especially the header area. Try to
+replicate it. What you made is not enough.") and asked for scrolling that is itself changed, not effects that
+happen while a page scrolls: like a camera on rails, or a part that scrolls sideways, "something to do with
+orbits or a flight", in 2D. This withdraws the "Good as is" of round 7 on the astronaut and the ground. The
+work stopped once on 2026-12-10 when the owner's usage limit ran out, and was finished on 2026-12-11 when they
+said "Finish round 8".
+
+Done (in the working tree only: nothing of rounds 6, 7 or 8 is committed):
+
+- [x] **The concept measured first.** Star: centre (1398, 495), radius 440 in the 1672 px picture, so its whole
+  top limb is under the bar and its middle is at the ridge's foot; arcs at 1.27 and 1.46 radii; a small body
+  1.16 radii out to the upper left; astronaut's middle 47.8% across; header about 55% of the window. The
+  header's geometry is written from these (`src/ui/simple/mast.css`).
+- [x] **Art.** The astronaut is a new smooth soft-suit figure, hunched over its knees, seen from behind, on a
+  ridge that tapers to the left and rises to dark mountains in front of the star
+  (`tools/blender/render_hero_ground.py`, finished in `tools/art/hero.mjs`). The star is redrawn: three
+  swirls, 260 contour levels in bundles with dotted lines between, a warm limb towards the upper left, a
+  half-tone glow, a whole limb all round (the torn lower-left edge of round 7 is gone), its face brightened to
+  the concept's measured tone. Both were first made by background workers given the concept and the anchor
+  points; I checked each result on the page and reworked the finishing after the outside read (below).
+- [x] **Header to the concept, part by part.** Bar: mark, divider, links, resume as a quiet link, one "3D site"
+  pill; clear over the drawing at the top, solid once scrolled (solid from the start under 900 px). Name in
+  Poppins bold, in a warm cream, the last word 1.42 times the first with one orbit drawn across it to a small
+  body. Role and every other small label in the text face, spaced out (the wide display face is kept for
+  section headings). Two slanted buttons. Under the header a ruled strip with "Portfolio" and the coordinates
+  (new content field `profile.coordinates`, in the studio's Profile section; left empty, it is left out). The
+  row of facts moved to the top of About. Email and profile links left the header (they are in Contact).
+- [x] **Selected Work to the concept.** Heading in wide capitals with a rule (all sections alike; the outline
+  word behind headings is gone). Chart flatter, thin whole lanes, the picked lane and planet ringed in amber,
+  its label boxed, labels joined to their planets by a short line; a divider; the panel: counter, title, type
+  and year, summary, links with amber rules, picture, tools.
+- [x] **Orbit scroll (projects, 1280 x 620 and up).** `ProjectsOrbit` in `src/ui/simple/Work.tsx`,
+  `turningSystem` in `src/ui/systemChart.ts`. The block holds still under its heading while the page scrolls
+  78% of a window for each project; the scroll is the system's clock. Each lane's speed is chosen so that no
+  two planets cover each other at any rest. Each project's planet comes round to rest up and to the right of
+  the star, as the concept has it; between two projects the planets run. One panel is up at any moment, the
+  nearest project's. A planet, the arrows, or the Tab key go to a project.
+- [x] **Flight-path scroll (experience, same windows).** `src/ui/simple/Flight.tsx`. The scene holds still and
+  a pixel of scroll flies the craft a pixel along the path; whole behind, dashed ahead; each job a station
+  with its card above the path and its year, outlined, under it; the last job is held a third of a leg; what
+  leaves the scene thins out at the window's edges.
+- [x] **Rails.** `useScrollFx.ts` gained `addRail`: a scene's reads and writes run inside the one frame the
+  page already has. Under reduced motion no rail runs and neither scene is built.
+- [x] **Fallbacks.** 1180 to 1279 px wide, a short window, or reduced motion: the chart at rest beside
+  scrolling panels, and the ruled experience list. Narrower: projects as rows. Phones get no held scene.
+- [x] **Labels planned from what the page draws.** See the lesson. A chart under 640 px names its planets
+  without the second line. On such a chart one planet goes unnamed, until it is pointed at, at three of the
+  seven rests; from 660 px every planet is named at every rest. Choosing the lanes' speeds takes 3 to 17 ms
+  on this laptop (120 ms in the first version, which planned every label for every candidate speed).
+- [x] **Found by the phone suite and fixed.** The strip ran past the right edge on phones 390 px wide and
+  under (a line that never wraps, set wide): under 480 px it is set closer and its end rule is left out. At
+  320 px the longest section heading was 7 px wider than its column: its smallest size now follows the window.
+- [x] **After the outside read (2026-12-11).** A fresh reader, given only the pictures and the concept, said
+  the header's layout was close and the artwork was the gap. Every claim was checked on an enlarged crop or
+  by measurement before anything was changed. Changed:
+  - ground: lit only where it faces the star, the light broken up, so most of the ridge is near black with
+    orange on its crests (it read as sand); the near-white patch under the astronaut's knee is gone and the
+    suit is warmer; the star's lit limb is warmer (213,151,60 against the concept's 214,143,48 in the same
+    patch)
+  - the accent in the simple view is the concept's fuller amber (`#f7a934`), the name a warm cream
+  - the mark larger, the role lighter, the button and bar type a little larger; 16 px less air under the
+    name and the chart close under its heading, so the chart and the picked planet are in the first screen
+    at 1366 x 768
+  - the picked planet rests up and to the right (it rested down and to the right, its label under the fold)
+  - a project is up wherever the scroll stops (half-way between two, both panels had been at nothing)
+  - the page's stars no longer stand in a lattice; no point hangs at the end of a line of type and year; a
+    label's lines are set towards its planet and the picked label stands clear of its ring; the body riding
+    a section's arc stays inside the window; on a phone the two header buttons are one width; a small body
+    stands close in to the star, as in the concept
+  - not changed, by design: the bar's rule runs to the window's edge; one project picture is letterboxed
+    (cropping it would cut its words); the scenes have air round them at 1920 x 1080
+- [x] **Checks**: `simple.mjs` rewritten where the page changed (nine sizes; 380 checks, 249 before). Results
+  in `tasks/verification.md`.
+- [x] Guide (`CLAUDE.md` section 6 and the star paragraph), README, lessons, verification.
+- [x] **The astronaut and the ridge as drawings (2026-12-11, after the owner's "Yes, generate one").** Asked
+  whether an image tool should draw the two in the concept's style, the owner agreed. Two runs of Codex
+  (`gpt-6.2-sol`, its built-in image tool), given only text-free crops of the concept, my own pictures and a
+  brief with no name in it:
+  - run 1: three astronauts and two ridges. An astronaut was kept (`tools/art/drawn/astronaut.png`, cut out).
+    Its ridges followed my render's outline, because that is what I had given the tool.
+  - an outside reader then named the ridge's outline as the largest remaining difference: the concept's
+    climbs to its highest point at the right edge. Measured, and so it does.
+  - run 2: two ridges drawn to a black-on-white guide of the concept's skyline, with the tail and the level
+    seat the header is built for. Both followed it within two pixels; one was kept (`drawn/ridge.png`).
+  `tools/art/hero.mjs` now lays the two together in the frame the header is measured from (`drawnGround`),
+  so no number in `mast.css` moved: the astronaut in the old one's box, its tones set to the concept's by
+  how the tones are spread over each figure (the suit's brown was right already; more of the figure is kept
+  dark and the light turns from amber to cream; the pack's lamps as drawn, with a little glow round them), a
+  soft shadow where it sits, the rock made solid under its skyline, its lit faces thinned to their crests in
+  grain, the crests themselves lightened, and the light left broad on some planes of the rock (the concept's
+  rock is 70 to 80% black, with a bright line on its crests and broad grainy planes between; the drawing lit
+  whole faces evenly). The outcrop beside the boots, which the drawing brought to a point because my guide
+  did, was given the concept's flat shoulder. Without the two files the script still finishes the render as
+  before.
+  - my first retoning went by the average colour of hand-picked bands and left the astronaut dull and
+    olive; the second outside reader caught it. Matching the spread of tones instead fixed it in one step.
+  - three outside reads in all (after the first fit, after the retoning, after the tones were matched). Each
+    found no fault in how the art sits on the page; what they named was acted on where a measurement of the
+    concept agreed.
+  - the dark behind the ridge's foot (`.mast__foot`) was lowered: sized for the render, it dimmed the star in
+    a soft strip above the drawn ridge. The star now meets the rock at a hard edge, as in the concept.
+  - found on the way: sharp hands a blurred one-channel picture back in three channels. The shadow and a
+    mask were read from the wrong place; the same call had been in the render's finishing since round 7.
+- [x] **A softer-shaded astronaut (2026-12-11, after the owner's "Yes, one more").** Told that the drawn
+  astronaut was still flatter and harder-edged than the concept's, and asked whether one more should be
+  drawn, the owner agreed. One more run of Codex's image tool (the third of the day: three astronauts, ten
+  pictures in all), given an enlarged text-free crop of the concept's astronaut, a crop of the page's own
+  astronaut marked "the pose is right, the rendering must change", and a brief with no name in it.
+  - why the first was flat: my first brief described the concept's style once, from its rock and star
+    (inked, flat-shaded, hard-edged), and asked for the figure in it. The concept paints its figure in soft
+    gradations. The new brief describes the figure's own rendering.
+  - the first of the three was kept (`tools/art/drawn/astronaut.png`): the closest in the helmet's size,
+    the pack and the pose, at the page's size and enlarged. The drawing it replaced is kept beside it
+    (`drawn/first/astronaut.png`) in case the owner prefers it; its tone table was `[0,0,0.7] [0.16,0.125,0.75]
+    [0.24,0.19,0.88] [0.5,0.32,0.78] [0.66,0.8,0.42] [0.8,0.95,0.36] [1,1,0.36]`, its lamps at 0.1 to 0.24
+    across and 0.47 to 0.63 down, with a glow added round them (blur 5, strength 1.3).
+  - tones set by measurement where both pictures are figure and nothing else (four patches: pack, helmet, arm
+    and back, legs). The box used before holds the concept's haze, which reads as dark figure; going by it I
+    nearly darkened the lights by a third. The new drawing carries its lamps' glow, so the script adds none.
+  - an outside reader, shown the concept, the first drawing and the new one without being told which was
+    which: the new one is closer (softly shaded, light where the concept has it). It named the suit as a
+    little dark and brown and the rock under the figure as paler than the concept's warm brown. Measured: the
+    suit was within 0.01 to 0.02 of the concept's tones up to nine tenths and 0.07 low at the top; the rock's
+    lit colour was 6 to 9 levels short of red on average over four places. Both set (`SUIT_TONES`,
+    `RIDGE_LIT`). A second read, again blind between the two tonings, chose the new one for suit and rock:
+    "not darker, not lower in contrast, slightly browner in the midtones", no defect, "close".
+  - `hero.mjs` takes `--drawn <dir>`, so a drawing can be tried without replacing the kept one.
+
+Not done, and why:
+
+- The astronaut and the ridge are generated drawings, close to the concept's but not copies of them. Both
+  readers of the last state named the same thing first: the concept has a warm haze in the sky between the
+  astronaut and the star, and the page is black there (it would be a change to the star's picture, which the
+  owner was not asked about). After that: the concept's rock is mostly shadow with a few lit facets where
+  the page's is more broadly lit (under the figure 57% black against 68%); the concept's figure leans back
+  a little more and is about 8% wider; its pale hairlines on the helmet and pack are crisper and its lamps a
+  paler yellow (seen only enlarged); the rock thins out about 25 px above the strip's rule where the
+  concept's runs down to it (kept: the picture must end without an edge). Right of the boots the star's dots
+  end on the level top of the rock's dark seat (seen only enlarged). The owner has not seen any of it yet.
+- The header is about 30 px taller than the concept at the concept's size: the owner's pitch runs two lines
+  where the concept's runs one, and their role is longer. Their words were not changed.
+- The flight shows the jobs in the content's order, so its years do not run in sequence (2024, 2023, 2025,
+  2022, 2022 to 2023). The order is the owner's, set in the studio; it was not changed.
+- The 3D star was not redrawn to the new picture's denser recipe. The two are the same kind of star; the
+  picture is finer. Porting it means the far form, the frame rate and both browsers checked again.
+- Phones and windows under 1280 px get the plain page. A held scene on a phone would have to be tried on a
+  real one (address bars that change the window's height, touch momentum), and none was available.
+- The bar keeps "Skills" and the resume link, which the concept's bar does not have.
+- The changes made after the first outside read (2026-12-11, before the drawings) were looked at by me only.
+  The drawings were read five times by an outside reader: three times with the first astronaut, twice with
+  the softer one (the last read is of the state now on the page).
+
+## 19. Owner feedback round 9 (2026-12-11)
+
+The owner, on the state of round 8 in the working tree: "im not satisfied with the look of the sun in 3d. The
+pattern is off, also it should move around slowly. I dont want my name to move to as you scroll. You reorder
+the flight order for me. For screens below 1280 x 620: Also the projects need better icons in 2d. Also it
+feels awkward opening them. Also there should be a resume preview. Also the resume file name should be titled
+appropriately starting with my last name."
+
+How each is read (to be said in the report, not asked):
+
+1. **Name.** The name's lines parting sideways as the header scrolls away is what "move" means: the name
+   scrolls off with the page like any text and does nothing of its own.
+2. **Flight order.** The owner hands the order over. Newest first, as on their resume: one order for the
+   flight, the ruled list, the cockpit and the print resume. A change to the content only.
+3. **Resume file name.** `Bahjat_Abdulrahman_Resume.pdf`. The old address stops working once this is live.
+4. **Resume preview.** The resume can be read on the site before it is downloaded: a picture of its page,
+   made by a tool from the PDF, with the download beside it. In the 2D view and in the cockpit's Resume tab.
+5. **Smaller windows, icons.** The flat planets are the projects' icons. They are drawn from the same
+   material as the 3D planets, so a project has one planet in both views.
+6. **Smaller windows, opening.** A row always says what the project is and where to see it; opening one moves
+   nothing else and closes nothing else; nothing is opened twice (no "Details" inside an open row).
+7. **3D star.** The pattern is brought to the concept's and the 2D picture's: bundles of fine lines with open
+   runs between, marbled tones, instead of evenly spaced contours. It flows and turns slowly enough to be
+   calm and fast enough to be seen.
+
+Plan:
+
+- [x] Name still on scroll (`mast.css`, `Hero.tsx`); the checks and the docs that describe the effect.
+- [x] Experience newest first (`public/data/portfolio.json`).
+- [x] Resume renamed; every reference; the studio's hint.
+- [x] Resume preview: tool, picture, a guard against a stale picture, the 2D view, the cockpit.
+- [x] Planet pictures for the 2D view: tool, pictures, `Planet.tsx`, a planet without a picture stays flat.
+- [x] Project rows in narrower windows: what a closed row shows, how one opens and closes.
+- [x] 3D star: pattern, motion, the far form, frame rate, both browsers.
+- [x] Every suite in both browsers, build, captures read by me and by an outside reader; notes.
+
+### What was done
+
+1. **Name.** The sideways parting of the name's lines is gone (`mast.css`, `Hero.tsx`). `simple.mjs` now checks
+   that the name's lines do not move sideways as the header scrolls away.
+2. **Flight order.** `experience` in `public/data/portfolio.json` is newest first: the cardboard chair (2025),
+   Sweet Moment (2024), the VEX team (2023), Launch Trampoline Park (2022 to 2023), Pepco (2022). The flight, the
+   ruled list and the cockpit all read that one order. To fly forward in time instead, reverse the list in the
+   studio: nothing else changes.
+3. **Resume file.** `public/resume/Bahjat_Abdulrahman_Resume.pdf` (was `Abdulrahman-Bahjat-Resume.pdf`). The
+   content, the studio's hint and the README name the new file. Anyone holding the old direct address gets a
+   404 once this is live.
+4. **Resume preview.** `tools/art/resume.mjs` draws each page of the PDF as a picture (1700 px wide, lossless
+   WebP, 190 KB for the one page) and writes a note with the PDF's fingerprint; `npm run build` runs it first,
+   so the picture can never be an older resume than the PDF. A link to the resume (the header's button, the
+   bar's link, the cockpit's Resume tab, now "View the PDF") opens `src/ui/ResumePreview.tsx`: the page on dark
+   ground, *Download PDF* and *Close* above it. `Esc`, *Close* or a click beside the page puts it away and
+   leaves the view under it as it was. Without the pictures a link downloads the PDF as before. New
+   development dependency: `pdfjs-dist` (used by the tool only, not shipped).
+5. **Planet pictures.** `tools/art/planeticons.mjs` opens a small page on the dev server that draws each
+   project's planet with the 3D scene's own material and tone curve, and writes one sheet
+   (`public/media/site/planets.webp`, seven planets, 76 KB) and a list of whose look is in which cell
+   (`src/ui/simple/planetPictures.json`). `Planet.tsx` lays the picture over the flat drawing in every form of
+   the projects (the turning chart, the chart at rest, the rows); the ring and the moons are still drawn round
+   it. A planet whose type, seed or colours have changed since the sheet was drawn has no cell and stays flat
+   in its colours until the tool is run again.
+6. **Project rows.** `ProjectsList` in `Work.tsx`: every row shows its planet (larger: 46 px, 40 on the
+   narrowest phones), title, type, summary and its links, closed. A row opens on its picture, tools and whole
+   story in one piece (no "Details" inside it), closes no other row, and so moves nothing above it; all rows
+   start closed. *Close* at an open row's foot puts it away and brings its head back under the bar. Between
+   760 and 1180 px an open row has the picture beside the text.
+7. **3D star.** `StarBody.tsx` is the drawing's recipe as a shader: three swirls carry the surface along the
+   contours of a stream function (`starFlow` in `starNoise.ts` now holds that function, its slope and one
+   smooth field), the lines come in bundles with open runs, the open levels are dotted, each line has its own
+   weight and sits a little off its even place, the body is burnt orange with a deeper far side, and the limb
+   towards the upper left of the screen is a crescent of light. It moves: the star turns once in six and a
+   half minutes and each swirl drifts its own way, 3 to 5 px a second from the surface. Far off the finer
+   swirls are eased out and the bundles widen with the line families. A click beside the resume's page in the
+   cockpit no longer counts as a click beside the display (`useReading.ts`), found while reading.
+
+### Not done, or short of the concept
+
+- **The star is "close", not "right".** Three outside reads (pictures only), one after each of three
+  versions. Each said the newer was clearly nearer the concept and each ended "close". The last, of the final
+  shader but one: the owner's complaint "largely" no longer applies; lines too uniform, dots too even, lit
+  edge a pale wash with hatch marks. The final version answers those three (uneven lines, dots thinning in
+  clouds, a crescent the lines brighten into) and was read by me only. What a shader cannot do that the
+  drawing does: lines that split and merge, and stipple that is a tone rather than dots on lines.
+- **The star's light follows the screen.** The lit limb is towards the upper left of the window wherever the
+  camera is, as in the drawing. Turning the system does not move it.
+- **Phones draw the far form of the star from the surface** (every fourth line, heavier), because the disc is
+  under 200 px across there.
+- **The planet sheet is made by hand** (`node tools/art/planeticons.mjs`, dev server running), not by the
+  build: it needs a browser with a graphics chip. A planet edited in the studio is flat in the 2D view until
+  it is run.
+- **The cockpit's Resume tab and the PDF are still two things.** The tab's text is the content's; the preview
+  shows the PDF. Nothing checks that they say the same.
+- **Not asked, so not changed:** the order of the projects, the flight's direction of travel.

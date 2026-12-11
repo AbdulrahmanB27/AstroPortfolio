@@ -47,6 +47,8 @@ export interface Profile {
   role: string
   tagline: string
   location: string
+  /** where that is on the map, as it should be printed (the simple view's header strip); may be empty */
+  coordinates: string
   about: string[]
   goals: string[]
   interests: string[]
@@ -257,6 +259,7 @@ export function emptyPortfolio(): Portfolio {
       role: '',
       tagline: '',
       location: '',
+      coordinates: '',
       about: [],
       goals: [],
       interests: [],
@@ -346,6 +349,7 @@ export function normalizePortfolio(input: unknown): Portfolio {
       role: str(profile.role).trim(),
       tagline: str(profile.tagline).trim(),
       location: str(profile.location).trim(),
+      coordinates: str(profile.coordinates).trim(),
       about: paragraphs(profile.about),
       goals: strList(profile.goals),
       interests: strList(profile.interests),
