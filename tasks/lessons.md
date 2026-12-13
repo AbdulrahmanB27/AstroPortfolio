@@ -1001,3 +1001,523 @@ an emissive tint, or relocation — verify silhouettes with a screenshot.
 **Root cause:** Every part was right in kind and identical in degree. A drawing varies by hand; a shader varies only where a number is given something to vary by. I had also drawn the lit limb as a hard band, so the lines inside it read as marks on a white stripe.
 **Correct pattern:** Give each part its own source of difference, from fields the shader already has: each line its own weight and a place a little off the even one (a hash of the line's number), a line's brightness along its length from a stream function, dots that vary in size and thin out in clouds (the fine swirl's stream function), a far side deeper than the near one, and light that grows to the edge as a curve with the lines brightening into it. And smooth before detailing: the kinks went when the smallest swirl was cut to a third, not when anything was added.
 **Rule:** After the kind of mark is right, ask of each mark "what makes two of these differ?" If the answer is nothing, that is the next fault a reader will name.
+
+## Lesson: a tone must not lean on a number read from the neighbouring pixels
+**Problem:** The layered star's ground showed a faint patchwork of squares, some the size of the flow texture's texels and some the size of the ball's facets, in a lossless capture.
+**Root cause:** The tones used screen derivatives twice: the slope of the line field from pixel to pixel (`dFdx`, `dFdy` of a value read from a texture, which steps at every texel) and `fwidth` of the direction on the ball (which steps at every facet of the mesh). A line's distance divides by such a number and hides the steps; a tone multiplies by it and shows them.
+**Correct pattern:** Give tones and widths a measure that is smooth by construction. How much of the star a pixel covers is worked out from the camera (`uPixel`, the distance, the angle to the surface); bundle widths and the band's light go by that (`reach`). Screen derivatives stay where they are only for the distance to a line.
+**Rule:** A screen derivative of anything read from a texture or carried by a mesh is piecewise. Use it for where a line is, never for how light the ground is.
+
+## Lesson: carried in one long step, a surface folds; two short steps follow the swirl
+**Problem:** Three outside reads in a row named sawtooth and zigzag lines on the star, in different places each time. Cutting the small swirls made them fewer, never none.
+**Root cause:** Two causes, found by looking at where the sawteeth were. The wide swirl moved every point 0.19 of the radius in a single straight step; where the swirl is strong that map folds over on itself, and a contour drawn across a fold is a sawtooth. And the hills added to the slope were steep enough in places to cancel it, where the lines crumple.
+**Correct pattern:** Carry the surface in two half steps, the second read from where the first ends: the path bends with the swirl and the map no longer folds, so the lines stay long curves at the same reach. Keep the hills' slope well under the slope they sit on (the smooth field read at a wider scale, the stream function's share cut).
+**Rule:** A warp by a velocity field is a flow, so step it like one. A kink that keeps coming back in new places is the map, not the detail on top of it.
+
+## Lesson: "layered" was sheets over sheets, and the tone had to be measured before the shapes were worth judging
+**Problem:** The first layered star (each bundle the lit edge of a sheet, a shadow under it) was shown to the owner; they chose "More star tweaks". Two outside reads had called it "close" and I had tuned it lighter on their words.
+**Root cause:** Two things. I had tuned the tone by eye and by readers' adjectives through nine versions and ended with a ground at luminance 141 where the concept's is 81, and lines 1.4 times the ground where the concept's are 2.5 times: washed out. And I had taken "layered" to mean relief (light and shadow across each band), which reads as carved wood; in the concept it is flat sheets of slightly different orange with ribbons of lines that pass under other ribbons.
+**Correct pattern:** Measure the reference first: the colour of its ground, its darkest tenth and its lines, in a few rectangles (`node tools/qa/tones.mjs <file> <x,y,w,h>`, new this round), and bring the render to those numbers before judging anything else. Then ask of the owner's word what in the picture makes it true, list the candidates, and build the structural one: here a second sheet of lines under the first, clear in the open ground and faint beneath the upper bundles, and a step of shade from sheet to sheet instead of a shadow.
+**Rule:** When readers disagree, or keep saying "close", stop tuning by adjectives and measure the picture. Tone before line, line before shape.
+
+## Lesson: tune a view on one side of a level-of-detail switch, not inside it
+**Problem:** Seven versions of the layered star were tuned and read from the home view, and every outside read named the same things in different words: soft gradients that followed no line, bundles ending in a smear, comb-like ticks, lines "too few and too thick". Fixes aimed at each did little; one (a bright band where lines pack tight) changed nothing at all.
+**Root cause:** The home view was not the near view. The shader lets the fine lines go where they would be under three pixels apart and lays the tones out for the next family instead. I rendered the two measures as flat colours: the far layout was on over all of the disc but a patch at its middle, and in every ring about half the pixels or more were past the point where the fine lines start to go. The line count had been 120 and I had raised it to 132 for "more lines"; the smooth measure (`reach`) also over-read the real spacing by half. So the star I was tuning was a mix of two families, with tone steps laid out for bundles that were not the ones on screen.
+**Correct pattern:** Before tuning anything that sits on a switch, draw the switch: output the measure as a flat colour, count what share of the view is on each side, and calibrate the smooth estimate against the per-pixel one. Then choose the constant so the view being tuned is wholly on one side (66 lines, families of every second and every eighth so the far views kept their lines), and only then judge the look. The first capture after that had real bundles with flat steps between them, which is what "layered" had been asking for all along.
+**Rule:** When the same complaint survives several different fixes, the fixes share an assumption. Find a number for it and render it. A fix that changes nothing is evidence about the cause, not a reason to push harder.
+
+
+## Lesson: A far view judged by itself
+
+Problem:
+The owner said the star "looks way off" in the system view, after two rounds in which that view had been
+tuned, captured and ranked by outside readers.
+
+Root Cause:
+The far view was drawn by a rule of its own (other bundles, every second line lifted to full ink, no steps
+of tone) and judged by itself, as a small crop, on whether it was clean. Nobody laid it beside the near view
+and asked whether it was the same star. A level of detail had become a second design.
+
+Correct Pattern:
+A far view is the near view, shrunk. Make the reference first: the near picture resized to the far size,
+beside the far render, with the same tone percentiles measured on both. Draw less of the same thing (fewer
+strokes of the same bundles, then their light as a ribbon); never swap the layout. Then look at every view
+the visitor passes through, at the size they see it.
+
+Rule:
+For anything seen at two sizes, shrink the big one to the small one's size and compare before judging the
+small one. Ask a reader "is this the same object", not only "is this clean".
+
+## Lesson: A count that reads brightness
+
+Problem:
+After a change that only varied how bright each line is, the line count fell from 28 to 20 across the star,
+although more lines were being drawn. An hour earlier the same count had said the star was already as dense
+as the concept, while two readers put it at three quarters.
+
+Root Cause:
+`linewidth.mjs` finds lines by a brightness threshold, so dimmer lines and hairlines are not counted, in the
+shader or in the concept. And its box was a small part of the disc, which holds a different piece of the
+pattern every time the line count changes the layout.
+
+Correct Pattern:
+Count over most of the disc, at two clock times, and read a change in the count against what was changed:
+brightness moves it as much as number does. Use it to compare two versions of the shader, not the shader
+with the drawing.
+
+Rule:
+Before trusting a measure, name everything that moves it.
+
+## Lesson: An idea the notes had already ruled out
+
+Problem:
+To make the layers plainer I added a soft shadow past each sheet's edge. The outside reader's first words
+were that the steps looked shaded "like relief". The notes from the round before say, in so many words,
+that the owner's "layered" is flat steps and not relief.
+
+Root Cause:
+I reached for the nearest way to make an edge read, without checking it against what had been learned.
+
+Correct Pattern:
+Flat shades, more distinct from one another, with a hard step exactly at the edge. Before adding a cue to a
+look, read what the notes say the look is not.
+
+Rule:
+Read the lessons for the thing being changed before trying an idea on it.
+
+## Lesson: A match measured at one size and by its middle value
+
+Problem:
+I matched the far star to the near star shrunk by the middle tone of the disc, at the size the system view
+opens at. A reader then found the far star tiger-striped once wheeled in: dark brown on 35 to 40% of it,
+15 to 20% on the near star. Measured, it was 36% against 21%; at the opening size it had been 15% against
+17%, which is why I had not seen it.
+
+Root Cause:
+Two things move with the star's size on the screen: how much of the glow lies over the disc, and how far the
+shades are drawn together. A match at one size says nothing about the next. And a middle value hides how
+the tones are spread: two pictures with the same median can be one flat and one striped.
+
+Correct Pattern:
+Compare how the tones are spread (the share of dark ground, the darkest tenth against the brightest), at
+every size the visitor can bring the thing to: here as the view opens, wheeled in twice and wheeled out.
+
+Rule:
+A match is checked at every size the visitor can reach, and by the spread of tones, not their middle.
+
+
+## Lesson: "Layered" was depth seen through, not sheets
+
+Problem:
+The star of flat stepped sheets (each bundle the edge of a sheet, four shades of orange) was answered with
+"do you see how the top looks as if its on a clear layer", and a picture of lit rods between panes of glass.
+It was the third answer to the word "layered", and my second wrong reading of it (first relief, then paper).
+
+Root Cause:
+Both readings were opaque: something lying on something. The owner's picture is transparent: the same kind
+of bright thing at several depths, each seen through the one above, fading into the dark. I had also written
+my reading into the notes and the memory as a fact ("layered means flat steps of tone"), so it was no longer
+questioned.
+
+Correct Pattern:
+Build the mechanism the owner's picture names. Three sheets of lines at three depths of the ball; the lower
+ones found along the line of sight as glass would bend it, so they slide under the upper lines when the view
+turns; each finer, softer, dimmer and more orange than the one above; the ground is the dark underneath, not
+a face. Check the depth is real by drawing once with the depths at nothing and taking the difference.
+
+Rule:
+A reading of the owner's word is a guess until they confirm it: write it down as mine. When they send a
+picture from another world, take the mechanism from it (here: see-through, depth), not the look.
+
+## Lesson: A strong fold needs the flow's path, not two straight steps
+
+Problem:
+To fold the lines into the concept's tongues the swirl has to carry a point a long way. In one or two
+straight steps the map creased and the lines came out as flights of stairs; at step sizes that could not
+crease, the star was mild stripes, unlike the concept.
+
+Root Cause:
+The number of steps in the shader is bounded by what a pixel can afford (three lookups a step, for the three
+planes). The earlier lesson (two half steps) holds only up to a strength well under what the concept needs.
+
+Correct Pattern:
+Follow the flow once, on the processor, when the texture is made (`carried` in `starNoise.ts`: six midpoint
+steps a texel), and store where each point ends up in the texture's two spare channels. One lookup then
+carries the surface right round a fold. It costs under a tenth of a second once (71 to 92 ms in node at
+eight steps; six are used) and fewer lookups a pixel than before (nine, was twelve).
+
+Rule:
+When the right way to do a thing is too dear to do at every pixel, do it once and store the answer.
+
+## Lesson: The blend between three planes bends the surface too
+
+Problem:
+With the flow's path right, one staircase was still there, always where one plane's say handed over to the
+next.
+
+Root Cause:
+The three planes carry a point by different amounts, and their weights changed quickly from plane to plane
+(the fourth power of the direction). A quick change between two different shifts is a shear of its own.
+
+Correct Pattern:
+Weights that change as slowly as they can: the square of each part of the direction (they add up to one on
+a ball). And read helper fields at the widest scale that serves: the hills on the slope, read from the
+finer swirl's lookup, ruffled every line with the field's smallest bumps; from the wide lookup they are
+free and smooth.
+
+Rule:
+What is added to a warp is part of the warp. A blend's own slope, and a helper field's, count against the
+lines as much as the swirl does.
+
+## Lesson: The far star, wheeled in and turned
+
+Problem:
+The system view looked clean in every capture I had (four zooms, straight on). Turned by a drag after ten
+notches of the wheel, the star's lines were zigzags.
+
+Root Cause:
+The finer folds are eased out on a small star, and the sizes at which they go had been set from the opening
+view. Wheeled right in, the star was 250 pixels across and inside that band: four fifths of the fine folds,
+each too small to hold its lines. The captures stopped at two notches.
+
+Correct Pattern:
+Capture the states a visitor reaches, not the ones the tool starts in: wheel to the stop, then turn in
+steps (`turn.mjs` in the scratch folder), on an ordinary window and on the owner's dense screen (`turn2.mjs`),
+and set the band from what those show. The same round, a deeper tone tuned from the surface left the far
+star lighter than the near star shrunk (dark ground on 12 to 16% against 29%): what counted as "wide open
+ground" was measured in pixels, so the far star had almost none. Measured against the star, it has the near
+star's.
+
+Rule:
+A level of detail is tuned at the edge of its range, in the state the visitor can push it to. A size that
+decides a tone is measured against the object, not the screen.
+
+## Lesson: A patch with nothing to look for
+
+Problem:
+`tasks/todo.md` was 41 MB and 421,019 lines: one paragraph repeated 83,997 times. It had been so for hours
+and through one summary of the work before I opened it.
+
+Root Cause:
+An earlier notes patch replaced an empty search text. Replacing nothing with a paragraph puts the paragraph
+before every character (the count of copies was the file's length plus one, which is that and nothing
+else). Which script did it was not traced; the scripts kept in the scratch folder all require one match.
+Nothing looked at the file afterwards.
+
+Correct Pattern:
+The text was all still there, between the copies: take every copy out, check the count against the length,
+compare with the committed file (no line of it missing), and put the paragraph where it was meant to go.
+Every patch requires its search text to be found exactly once, which an empty one never is, and prints the
+size of what it wrote.
+
+Rule:
+After writing a file, look at its size. A notes file is a file like any other.
+
+## Lesson: Layers of lines read as lines that overlap
+
+Problem:
+The owner, on the star with lines at three depths: "I dont want the lines to overlap."
+
+Root Cause:
+Depth was built as two more sheets of lines under the top one, each with its own pattern. Where a lower
+line passed under an upper one at a slant, the two crossed, and at the size of a screen a dimmer line
+crossing a brighter one is simply two lines crossing.
+
+Correct Pattern:
+One family of lines, each line with its own depth. The star's lines are now the contours of one field, so
+no two can meet; every fourth one is gold and sharp, as if on the top pane, and the ones between are dimmer
+and out of focus, as if on panes under it.
+
+Rule:
+In a line drawing, give depth to the lines of one pattern. Never lay a second pattern of lines under the
+first: lines from two patterns cross.
+
+## Lesson: The contours of a slope are stripes round the ball
+
+Problem:
+The owner: "its almost like stripes that wrap around, I dont like that. It should almost look like
+topography."
+
+Root Cause:
+The lines were the contours of a slope from pole to pole, folded by swirls. Every contour of a slope runs
+on round the whole ball, so however it was folded, the bundles stayed long bands. I had ruled out the
+other choice myself, in a comment ("a field of hills alone gives rings round every hill: a contour map"),
+and never showed it. It was the look the owner wanted.
+
+Correct Pattern:
+The field is a land of hills and hollows; its contours close in rings, one inside the next. Swirls still
+carry the land, so the rings are drawn out and folded, not round.
+
+Rule:
+A look ruled out on my own taste is a guess. When the owner's words can be read as that look, build it and
+show it.
+
+## Lesson: The dust in the orbital plane tinted the star's lower third
+
+Problem:
+In the system view a faint lighter band lay across the lower third of the star, up to a hard edge. It was
+there in the version before, and on the live site, hidden by the busier lines.
+
+Root Cause:
+The dust disc is an additive plane that bodies must cover, so it is drawn before them. Its render order
+was set against the planets' (0) and not against the star's (-5): the star was drawn first, and the part
+of the plane in front of the star's lower half was added on top of it. The comment beside it described
+this very fault, for planets.
+
+Correct Pattern:
+The disc's render order is below the star's (-6). Found by looking at the blue channel alone, amplified:
+the star's own colours have almost no blue, so a veil over it stands out.
+
+Rule:
+A plane that bodies must cover is drawn before every one of them: check each body's render order, not
+only the common one. For a faint veil, look at one colour channel at a time.
+
+## Lesson: Thinning by the slope breaks a far star's lines into dashes
+
+Problem:
+The first far star with contours was a scatter of short dashes.
+
+Root Cause:
+Contours were let go where they would touch, by the slope at the pixel. On a small star that is nearly
+everywhere, and the slope changes along a line: so a line came and went along its own length.
+
+Correct Pattern:
+A far-off star lets contours go by its size on the screen (one number that changes smoothly over the
+disc), sooner than they would touch. The slope still decides on a steep place of a near star, where it is
+rare.
+
+Rule:
+What decides whether a line is drawn must not change along the line.
+
+## Lesson: Depth given by region is a gradient, not layers
+
+Problem:
+The first topographic star gave each contour its depth by its height: gold on the high ground, dim in the
+hollows. An outside reader called it "mostly flat... a single layer of contours with a brightness gradient,
+not glass panes".
+
+Root Cause:
+Things read as lying over one another only where both are seen in the same place. With depth by height
+the bright lines were in one part of the star and the dim ones in another, so nowhere did a bright line
+have a dim one beside it.
+
+Correct Pattern:
+The panes are interleaved: every fourth contour (the index line of a map) is on the top pane, the ones
+between are on the panes under it. Dimmer, softer lines lie between the bright ones everywhere, and since
+all are contours of one field, none crosses another. It is also what a map does, so it reads as topography
+more, not less.
+
+Rule:
+To show one thing over another, put them side by side across the whole picture. A change of tone from one
+region to the next is shading.
+
+## Lesson: A page without a canvas can still fetch the entire scene
+
+**Problem:** On a cold visit to the public `/#simple` page, Chrome fetched six GLBs totaling 3,123,919 encoded bytes, with no canvas on the page. The local production build requested the same models.
+**Root cause:** The app imports the scene modules at startup. HomeSet, CockpitSet and ProbeSet start preloading assets when imported, before React decides whether to mount the world.
+**Correct pattern:** Defer the 3D imports and preloads until the visitor asks for a 3D view. Done on 2026-12-12: `World` is loaded with `import()` (`src/App.tsx`), started at once only for a visitor who arrives on the scene, and `tools/qa/simpleload.mjs` fails if the built plain page fetches a model, a scene texture or the scene's code.
+**Rule:** Test direct entry to Simple view in a fresh browser context. Check network requests before and after entering 3D as well as counting canvases.
+
+## Lesson: Hidden controls can still take focus
+
+**Problem:** Tab after Simple view on the home screen visited the seven projects and Home invisibly.
+**Root cause:** The orbit label group uses opacity and aria-hidden while its buttons remain focusable.
+**Correct pattern:** Make the group inert outside orbit and keep keyboard focus on a visible control when the scene changes. Done on 2026-12-12: the labels take `tabIndex` from the state they belong to (`src/ui/OrbitHud.tsx`), and `tools/qa/keyboard.mjs` walks the Tab order of every state (it fails 8 of 9 on the site as it was).
+**Rule:** Walk the actual tab order in each scene, checking the focused element and its ancestors.
+
+## Lesson: The page's own libraries were packed into the 3D file
+
+Problem:
+After the scene was made a download of its own, the plain page still fetched the 383 KB file of 3D
+libraries.
+
+Root Cause:
+Three things, each found by reading what the built first file imported, not guessed. `manualChunks` as a
+list of package names put React's own parts (`react-dom/client`, the JSX runtime, `scheduler`) wherever
+their first importer was, which was the 3D file. Vite's own loader of later files (`vite/preload-helper`)
+landed there too. So did `use-sync-external-store`, which zustand needs.
+
+Correct Pattern:
+`manualChunks` as a function that sorts by package: what the page needs (React, zustand and what they
+need, the preload helper) into one file, three and gsap into their own, every other package into the 3D
+file. Then read `dist/index.html`: it must not name the 3D file.
+
+Rule:
+After splitting a download off, read what the first file imports. A shared helper in the wrong file
+undoes the split without an error.
+
+## Lesson: A link that was shown and could not be pressed
+
+Problem:
+The loading screen's new link to the one-page portfolio was drawn, and a press on it went to the scene
+behind it.
+
+Root Cause:
+The interface layer lets presses through (`pointer-events: none`) and every control takes them back for
+itself. The new control did not. A picture of the screen showed nothing wrong.
+
+Correct Pattern:
+`pointer-events: auto` on the control. `tools/qa/loading.mjs` holds the models back, presses the link and
+checks where it leads.
+
+Rule:
+A new control is checked by pressing it. A screenshot proves that it is drawn, and nothing else.
+
+## Lesson: The ground under a display's text was lit by the scene
+
+Problem:
+On a phone, the MyRoom display was pale grey-brown behind white text (ground 160 of 255; every other
+project 1 to 10). It was the same on the live site.
+
+Root Cause:
+The probe's screen was a glossy lit surface. Beside that planet, at that angle, it caught the star.
+
+Correct Pattern:
+The screen is drawn unlit (`MeshBasicMaterial`): the ground under text does not depend on where the
+light is. Measured for all seven projects afterwards: 1 to 7 of 255.
+
+Rule:
+Where the page's text lies over the scene, the surface under it is unlit, and it is measured for every
+project, not looked at for one.
+
+## Lesson: Words showing through the status line
+
+Problem:
+On a phone the display's status line lay over the last line of the preview, both readable at once.
+
+Root Cause:
+A project with no links has its status line floating over the corner, and the preview's text faded out
+only at the very bottom, under it.
+
+Correct Pattern:
+In that case the text is gone before it reaches the line (`.project.no-links` and a mask that ends above
+it), so the line stands alone.
+
+Rule:
+Text that fades out under another line of text must be fully gone before it gets there.
+
+## Lesson: A fade at the end of a row that fits
+
+Problem:
+At 320 px the simple view's last section link was dimmed and cut off beside the way back.
+
+Root Cause:
+The row needed 270 px and had 249. And at every width, a fade over the row's last 10 px dimmed the end
+of the last link even when the row fitted.
+
+Correct Pattern:
+Closer links and a narrower way back at 350 px and under; no fade at all, since nothing is cut off.
+Measured at eleven widths from 320 to 430 px: what the row needs against what it has.
+
+Rule:
+A fade says there is more. Where everything fits, it only dims what is there.
+
+## Lesson: A shade as wide as the menu, on a window wider than it
+
+Problem:
+On an upright tablet a dark block with a hard right edge stood behind the menu.
+
+Root Cause:
+The shade behind the phone menu was sized from the menu (its width plus a fixed amount), and a tablet in
+portrait is wider than that.
+
+Correct Pattern:
+The shade spans the window (`100vw` from the window's left edge).
+
+Rule:
+A shade that is meant to reach the window's edge is sized from the window.
+
+## Lesson: Lines brighter than the concept's are lines that shout
+
+Problem:
+The owner found the star's lines "a bit too noticeable".
+
+Root Cause:
+The brightest tenth of the star measured 146 of 255 against the concept's 126, and the lines were wide
+with a glow round them. Each earlier round had asked for more (denser, more layered), and the lines had
+been pushed past the picture they came from.
+
+Correct Pattern:
+Thinner lines, less glow, tones brought down until the brightest tenth is the concept's (126). The three
+panes keep their order, so the depth is still there.
+
+Rule:
+When a thing is tuned up over several rounds, measure it against the reference again before showing it.
+
+
+## Lesson: A transition built of stages jolts where they meet
+
+Problem:
+The owner asked for a smoother launch. Stepped a frame at a time it had 14 abrupt changes of speed: the view
+swung at 2,300 degrees a second for one frame, the lens snapped to a long lens and back, and the lander
+stood still twice on its way up.
+
+Root Cause:
+The launch was five tweens end to end, each with its own easing. An ease-in ends at full speed and the next
+ease-out starts at full speed in another direction. Three tweens in a row drove the lander's height, and each
+began from standstill. Two tweens wrote the camera's position at once for a tenth of a second. The lens was
+eased by adding a share of the difference every frame, which depends on the frame rate. And a curve through
+points 200 and 1,800 apart was read by its parameter, not by distance, so the camera crawled, then leapt.
+
+Correct Pattern:
+One clock from lift-off, and every moving thing worked out from the time alone: the lander's distance along
+one path, the camera's distance along one path (its speed a share of how far it has come), the point it
+looks at, the lens. One writer for each. `tools/qa/launch-trace.mjs` measures the speeds a frame at a time.
+
+Rule:
+Build a transition as one function of time. If two tweens must meet, they meet at rest. Never ease by adding
+to a value each frame. Read a curve by distance, not by its parameter. Measure speeds before and after.
+
+## Lesson: Turning one quality down took another with it
+
+Problem:
+After the star's lines were made subtler the owner said the star "is missing the layered look".
+
+Root Cause:
+The layers were carried by brightness alone: three panes, three levels of gold. Bringing every line down to
+the concept's tones squeezed the three levels together, and nothing else told the panes apart. The check
+after the change measured the tones and asked a reader whether the lines were subtler, not whether the
+layers were still seen.
+
+Correct Pattern:
+Give depth a second cue that does not depend on brightness: focus. The top pane's lines are thin and crisp,
+deeper ones wider and softer. Then brightness can stay low. A blind reader ranked the new star between the
+loud one and the flat one on both counts, and named focus as what was missing before it was added.
+
+Rule:
+Before tuning a thing down, list what else the owner has asked of it, and check each of those after. One cue
+for one quality is fragile: give a quality the owner cares about two.
+
+## Lesson: "Less detailed" in the far view meant none
+
+Problem:
+The owner had said the star "can be less detailed" in the system view. It was drawn with a dozen bold lines.
+They then asked for it plain.
+
+Root Cause:
+A small star with a few heavy lines is not a simpler version of the near star; it reads as a different,
+cruder object. Thinning kept the wrong thing (line weight) and lost the right one (fineness).
+
+Correct Pattern:
+The far star has no lines. They fade out as the system fades in and back in on the way home, so the star is
+never seen to switch.
+
+Rule:
+When a detailed thing must be shown small, show the owner the option with none of the detail next to the
+option with less of it.
+
+## Lesson: A thing switched on at a threshold pops
+
+Problem:
+In the launch the engine's spark and its long trail appeared in one frame when the lander passed a height,
+and vanished in one frame when the system view took over.
+
+Root Cause:
+`visible = lift > 300`: a switch, for a thing 200 pixels long.
+
+Correct Pattern:
+The switch stays (nothing is drawn while it is off), and an opacity runs from 0 to 1 over the next stretch
+of the climb and back to 0 as the lander nears the star.
+
+Rule:
+A thing that appears during a move fades in over part of the move; a bare switch is for things too small to see.

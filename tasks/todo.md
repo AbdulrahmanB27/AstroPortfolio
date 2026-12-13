@@ -880,3 +880,408 @@ Plan:
 - **The cockpit's Resume tab and the PDF are still two things.** The tab's text is the content's; the preview
   shows the PDF. Nothing checks that they say the same.
 - **Not asked, so not changed:** the order of the projects, the flight's direction of travel.
+
+## 20. Owner feedback round 10 (2026-12-11)
+
+The owner, with round 9 live: "I still want some tweaks on the star's pattern. I dont necessarily want it to
+rotate, plus I dont like the dots on there either. Do you see how in the original concept image it looks
+layered, I want it like that". Shown a first layered version, their whole answer was "More star tweaks".
+
+### How I read it
+
+- **No turning.** The star stops turning. It still moves (round 9's "it should move around slowly"): the
+  swirls that fold the lines drift, so the lines flow.
+- **No dots.** The dotted lines in the open ground go. Nothing dotted replaces them: a row of short dashes
+  reads as dots too, so the lower lines are hidden wherever they would be cut that short.
+- **Layered.** In the concept that is flat steps of orange bounded by bundles of lines, with lines passing
+  under lines. Not relief: the first version shaded each band like a raised edge, came out pale, and was not
+  what they meant.
+- **"More star tweaks"** with no detail: not there yet, keep going against the concept. Asked at the end
+  what in particular is off.
+- **The 2D star was not asked about** and is unchanged: its drawing still has dotted lines and is not
+  layered this way. Asked whether to redraw it.
+
+### What was built (`src/world/StarBody.tsx` only)
+
+1. **A star that does not turn.** The turning is gone; each swirl drifts its own way. The wide swirl carries
+   the surface in two short steps, not one long one, so the lines stay long curves and do not fold into
+   sawteeth.
+2. **Layers.** Every bundle of lines is the edge of a sheet. The open ground from one bundle to the next is
+   that sheet's face, flat in its own shade (`layer()` gives the band, the place across the gap, the shade and
+   the gap's width); the shade steps across the bundle between two sheets. A second sheet of lines from
+   another field lies underneath: about half its bundles, clear in open ground wide enough to show a stretch
+   of line, barely seen under an upper bundle, and only on a near star.
+3. **Tones from the concept, measured** (`tools/qa/tones.mjs`, new). The ground went from luminance 141 in
+   the first version to 80 (concept 81); its darkest tenth 69 (60); its brightest tenth 151 (151); the lines
+   are gold, about twice the ground.
+4. **A lit limb the lines run into.** Yellow heat reaching well into the disc from the upper left, white only
+   at the rim, tapering round the limb.
+5. **The near view is the near view.** With 132 lines the star seen from the surface sat inside the switch to
+   the far layout: about half its fine lines were let go and the tones were laid out for the next family of
+   bundles, not the ones on screen. Now 66 lines, with every second and every eighth as the far families (the
+   same lines the far views drew before), and `reach` calibrated against the measured spacing. From the
+   surface every fine line is drawn and every step of tone sits at a bundle.
+6. **A measure from the camera.** How much of the star a pixel covers comes from the camera (`uPixel`), not
+   from neighbouring pixels, so no tone shows the texture's texels or the ball's facets.
+
+### Not done, or short of the concept
+
+- **"Close", nine times.** Nine outside reads (pictures only) over the round. Every one ranked the newest
+  version nearest the concept, the last four with the final structure, and every one ended "close", never
+  "right". What the last read still names: fewer and wider-spaced lines than the concept, bundles that
+  seldom cross, a lit edge that is a soft yellow and not a crisp white crescent, a clean ground where the
+  concept's is mottled. A shader's lines do not split, taper or cross as a hand's do.
+- **Grain on the lit edge.** The scene's film grain shows on the brightest part of the star as a fine
+  speckle. It is the whole scene's grain (the sky's glow has it too), was there before, and was not changed.
+  Named to the owner because they dislike dots.
+- **A phone's system view shows the star plain**, an orange ball with its glow: it is about 90 px across
+  there, too small for lines. The same in every version this round; not compared with the live site.
+- **The far view's lines are heavy** ("a maze" to two readers). Unchanged in kind from the live site.
+- **Not committed, not shipped.** Working tree only, awaiting the owner's word.
+
+
+## 21. Owner feedback round 10, their second answer (2026-12-12)
+
+The owner's words on the second layered star: "Its still a little off, its much better than before, but I do
+think the layer could look a little better and the lines could be denser. Also, it looks way off once I
+launch in the planetary 3d view."
+
+Readings (mine): from the surface they want more lines and plainer layers; and the star in the system view
+does not look like the star seen from the surface, and should.
+
+### What was wrong in the system view
+
+It was drawn by a rule of its own, and judged by itself. Other bundles than the near view's (the layout
+twice as wide), every second line at full ink and lifted (lines about 1% of the disc wide, where the near
+star's are 0.13%), no steps of tone, a flat bright ground (median luminance 124 where the near star shrunk
+to that size is about 100), and on a phone no pattern at all. The picture that showed it: the near star
+resized to the far star's size, laid beside the far star.
+
+### Done
+
+1. **One star at every distance.** The bundles and the sheets are the same in every view. Where a bundle's
+   lines would touch, every second one is let go, then every second of those, then the bundle keeps its
+   middle line: by the slope at the pixel, so nothing switches across the whole star. A bundle too small to
+   show its lines is a ribbon of their light (`ribbon`), and the lines left are drawn finer and fainter on
+   it. The veil that lit the whole far disc is gone. The pattern holds on a smaller star (`held`), so a
+   phone's system view has it.
+2. **Denser from the surface.** 88 lines (66); bundles a half to two thirds full (a third to a half);
+   graded dim lines in the open ground; slimmer strokes; one line in five of a bundle a hairline; on a dense
+   screen a line is 0.8 of a point, not a whole one.
+3. **Plainer layers.** Four flat shades, a hard step at the bundle's last line (1.6 px at most). A soft
+   shadow past each edge was tried and taken out: a
+   reader called it relief, which is what the notes already said layers are not. The sheet underneath shows
+   more of its bundles and runs at a slant to the upper lines (30 degrees, was 44), so it reads as more
+   lines and less as a mesh.
+4. **Tones re-measured.** With more lines the middle of the star had risen to luminance 97; the ground and
+   the gold were deepened a tenth. Now darkest tenth 66, median 84, brightest tenth 146, top hundredth 190
+   (concept, same box: 65, 83, 126, 174).
+
+5. **A last pass, after the third read.** The shades were brought nearer one another (the darkest sheet
+   was 0.73 of the ground and is 0.82, the lightest 1.43 and is 1.36), the glow round a line and the mottle
+   of the ground were turned down, so a sheet's face is flatter. Far off, the open ground has a little of
+   the lines' light too and is no longer drawn deeper, and the ribbons are a third fainter: the bundles
+   stood as yellow stripes on bare brown ground. The sheet underneath is shown only where the open ground is
+   24 px wide or more (was 13): through a narrow gap its lines were short tufts. A sheet's last line is
+   never one of the hairlines, so the step of tone always has a line on it.
+
+Lines crossed on a diameter, counted over most of the visible disc at two moments: 17 and 21 before, 21 and
+26 now (the tool counts 16 on the concept: it misses hairlines; two readers put the new star at 75 to 80% of
+the concept's density and the one before at 40 to 50%).
+
+Dark ground in the middle of the disc (share under luminance 75), the near picture shrunk to the far star's
+size against the far star (`darkshare.mjs` in the scratch folder): near 21 to 23%; far, wheeled in, 36%
+before the last pass and 13% after; far, as the view opens, 15% and 2% (the glow lies over more of a small
+star). The spread from the darkest tenth to the brightest, wheeled in: near 1.97, far 2.38 before and 1.87
+after.
+
+### Outside reads
+
+Four, pictures only.
+
+- The first two, of the versions before three tweaks. Near view: 5/10 before, 7/10 now, both times;
+  layering 3 or 4 before, 6 or 7 now. System view, "the same star, seen from far": 4 and 3.5 before, 7 and
+  7.5 now. Both would show the new one over the old one. The second asked for a lighter darkest sheet,
+  softer stripes far off and calmer crossings of the sheet underneath; all three were done after it.
+- The third, of that version: near 5 before and 7 now, layering 3 and 6, system view 4 and 6; "lines could
+  be denser is answered"; "show it to the client: yes". Still off to it: dark brown on 35 to 40% of the far
+  disc against 15 to 20% near (measured after: 36% against 21%), the far bundles as wide yellow stripes,
+  short tufts where the sheet underneath shows, and relief in the darkest sheets. The last pass (5) is the
+  answer to these.
+- The fourth, on a cheaper model, blind between the version before the last pass and the one after: far
+  off it chose the one after ("more like the shrunk reference": less dark brown, lighter stripes); near, "no
+  real difference", the tufts fainter in the one after, the darker bands of the one before leaning a little
+  towards the concept's darker ground. Far off it still finds the lines fewer and heavier than the near
+  star shrunk, and a few dark pockets lost.
+
+### Not done, or short of the concept
+
+- **Lines are still thicker and more even than the concept's hairlines.** A pixel is the floor on an
+  ordinary screen.
+- **The lit limb is unchanged**: a soft, grainy yellow, not a crisp white crescent. Both readers name it.
+  Not asked for; left.
+- **Closed ovals.** Where the folds close a loop the lines make rings ("bullseyes", "a thumbprint"), near
+  and far. They come from the swirls that make the flow; left.
+- **The far star's lines are fewer and heavier than the near star's shrunk** (fourth reader). A bundle
+  too small for its lines is a ribbon; that is what is left of them.
+- **Tufts.** Where the sheet underneath shows through a gap its lines are short. Rarer and fainter now, not
+  gone (two in the part of the star the readers were shown enlarged).
+- **The 2D drawing is unchanged** (dotted, and not layered this way). The question to the owner is open.
+- **Frame rate.** Not slower than the live star, measured turn about in the same minutes (home 55.7 and
+  56.1 frames a second against the live star's 53.8 and 54.6; system and cockpit alike). The day's absolute
+  numbers are not to be trusted: in the morning 60 a second with the home view's render size at 75 to 90%
+  for every version, the live one too; later the timing tool ran at 56 a second in every view, for every
+  version. Why the laptop was slower than the day before was not traced.
+- **Not committed, not shipped.** Working tree only, awaiting the owner's word.
+
+## 22. Owner feedback round 10, their third answer (2026-12-12)
+
+The owner's words on the third layered star, with a crop of the concept's star and a picture of lit rods
+between panes of glass: "look at the original. Try to match the pattern better. Also, do you see how the top
+looks as if its on a clear layer. Kind of unrelated, but the same idea im going for is how in minecraft you
+can layer glass and put end rods in between for a layered void look. I dont want it exactly like that, but
+the idea. You are already pretty close".
+
+Readings (mine): the lines should fold more like the concept's (tight S-bends, tongues that double back
+round dark islands, no long straight stripes); and "layered" is depth seen through, the bright lines as if
+on a clear pane with dimmer things deeper under it, not the flat stepped sheets of the version they were
+looking at. No dots, and not the glass picture itself. "Pretty close": refine, do not start over.
+
+### Done (`src/world/StarBody.tsx`, `src/world/starNoise.ts`)
+
+1. **Layers as depth.** The four stepped shades are gone. Three sheets of lines at three depths: the gold
+   bundles on top, and two more sheets 0.08 and 0.17 of the radius down, each with fewer bundles, finer,
+   softer, dimmer and more orange than the one above. The lower lines run on under the upper ones. A lower
+   sheet is found along the line of sight as glass would bend it, so it slides under the upper lines when
+   the view turns (only the system view turns, and there it is a few pixels over a long drag), and each
+   sheet's fine folds drift a little differently, so the sheets creep against one another in time.
+2. **The ground is the dark underneath.** Deepest in the middle of wide open ground (30% under the ground's
+   tone), lit under an upper bundle, faintly under a lower one. Wide is measured against the star, not the
+   screen, so the far star has the near star's dark islands.
+3. **The concept's folds.** A wide swirl and a finer one, both stronger than before. Where the
+   flow carries each point is followed once when the texture is made (`carried`, six midpoint steps) and
+   kept in the texture's two spare channels: taken in a step or two in the shader, folds this strong creased
+   the lines into stairs. The three planes are blended by gentler weights, and the hills on the slope are
+   read with the wide swirl (both had put stairs and ruffles back).
+4. **94 lines** (88), and the dim lines in open ground a little stronger.
+5. **The far star.** The finer folds are eased out by how many pixels the star's radius covers (at the
+   middle of the disc: gone at 134, whole at 250), so the system view has the wide folds, drawn clean. A lower sheet's bundle too small for
+   its lines is its one middle line, so the far star keeps its lower sheets.
+6. **Slower drift**, to keep the pace of the lines where it was with stronger folds.
+
+Lookups of the flow texture a pixel: 9 (12). The texture's one-off cost: under a tenth of a second.
+
+### Measured, on the final version
+
+- Near, against the concept (the middle of the disc): darkest tenth 64, median 83, brightest tenth 143, top
+  hundredth 188. Concept: 65, 83, 126, 174. The version before: 66, 83, 144, 190.
+- Lines crossed on a diameter, at two moments: 23 and 21 (the version before: 21 and 26; the tool counts
+  16 on the concept, it misses hairlines).
+- Thinning of the fine lines has begun on 34% of the star seen from the surface, and every second line is
+  half gone on 23%.
+- Depth: drawn once with both depths at nothing, the picture differs by 3.0 to 5.1 of 255 on average in
+  every ring of the disc, along the lower lines. The lower sheets are placed by the view.
+- Dark ground (share under luminance 75), the near picture shrunk to the far star's size against the far
+  star: near 24 to 28%; far, wheeled in, 15 and 19% (12 and 16% before wide was measured against the star);
+  far, as the view opens, 6%. Darkest tenth to brightest, wheeled in: near 1.97 and 2.02, far 1.96 and
+  2.01. What is left between them is the glow, which lies over more of a small star.
+- Motion: 1.30 to 1.34 of 255 a frame at home, 0.30 to 0.32 in the system view (before: 1.5 and 0.3).
+- Frame rate, turn about with the live star: 60 a second in every view; the home view's render size at 85%
+  (live: 80%), every other view at full size on the second pass. The first pass of the session read lower
+  in two views (render size 90%, a project view at 56 a second); the second did not. Measured on the
+  version before the last tune, which changed constants only.
+
+### Outside read
+
+One, blind, on a cheaper model, pictures only: the version before (stepped sheets) and this one before its
+last tune, unlabelled. Pattern: this one nearer the concept ("fold back on themselves, bundle and thin out,
+leave dark open pockets"; the other "long, parallel, combed"). Layers: this one "somewhat" ("fainter, dimmer
+orange lines under the bright ones"), the other "barely to somewhat... layered paper, not layered glass".
+Far: both the same object as near; the other "more like a map with contour bands". It would show this one.
+It asked for a deeper ground between the bundles and lower lines clearly dimmer and sparser, and called the
+lower lines scribbly in one place. The last tune did those three (open ground 22% to 30% deeper, less glow
+under lower bundles, a fifth and two fifths of the lower bundles left out, the deepest sheet's hills calmed)
+and brought the darkest tenth and the median onto the concept's. That tune has not been read from outside.
+
+### Not done, or short of the concept
+
+- **The concept's folds are smaller and tighter** (wriggly loops, hairpins, islands ringed by lines). Ours
+  are two or three big swirls with tongues; the dark ground is mostly channels between bundles.
+- **Brighter in its upper half than the concept** (brightest tenth 143 against 126): more lines, as asked.
+- **Layering reads "somewhat"**, by the one reader, before the last tune. Whether it is the owner's "clear
+  layer" is theirs to say.
+- **The far star's dark share is under the near star's** (15 to 19% against 28%, wheeled in).
+- **On a dense screen, wheeled right in and turned**, the star is at a size where the finer folds are four
+  fifths on, and some bends are angular. Looked at, left.
+- **The lit limb is unchanged** (soft, grainy), and closed ovals are still there where a fold closes a loop.
+- **The 2D drawing is unchanged** (dotted, and not layered this way).
+- **Not committed, not shipped.** Working tree only, awaiting the owner's word.
+
+### Found on the way
+
+`tasks/todo.md` (this file) was 41 MB: an earlier patch had put one paragraph before every character. All
+of it was recovered, checked against the committed file, and the paragraph put where it was meant to go
+(the frame-rate note at the end of section 21). Lesson "A patch with nothing to look for".
+
+## 23. Owner feedback round 10, their fourth answer (2026-12-12)
+
+The owner's words on the fourth star (bundles of gold lines with two dimmer sheets of lines under them),
+with a small crop of it where a dim line passes under bright ones: "I dont want the lines to overlap. Also
+do you see how its almost like stripes that wrap around, I dont like that. It should almost look like
+topography. Then when launched into the planetary view it can be be less detailed."
+
+Readings (mine): no line may cross or run under another, so depth cannot come from a second pattern of
+lines under the first; bundles that run on round the ball are the stripes; the pattern is to be a contour
+map, rings one inside the next; the star in the system view may be plainer than the one seen from the
+surface.
+
+### Done (`src/world/StarBody.tsx`; `src/world/starNoise.ts` as it was)
+
+1. **Topography.** The star's lines are the contours of one land of hills and hollows (2.8 hills to the
+   radius, on wide rises and basins), 36 contours to a unit of height. Contours of one field cannot meet:
+   no line crosses or runs under another anywhere. They close in rings. The field was a slope from pole to
+   pole before, whose every contour ran round the whole ball.
+2. **Layers in the one pattern.** The two lower sheets of lines are gone. The contours are drawn as if on
+   three panes: every fourth one (the index line of a map) is gold, heavy and sharp, on the top pane; the
+   one halfway between two of those is a hot orange, on a pane under it; the two left are dim and out of
+   focus, on the deepest. Dimmer lines lie between the bright ones everywhere. The ground goes down into
+   the dark in the hollows (62% of its tone) and is lightest under the high ground (130%), with no step;
+   the lines dim with it, and each gold line lights the ground a little way to either side.
+   (Tried first: panes by height, gold on the high ground and dim in the low. The outside reader called it
+   flat, a gradient. See "Outside read".)
+3. **Swirls kept, gentler** (the wide one at 0.8 of its carry, the finer one at 0.6): the rings are drawn
+   out and folded, not round, and they flow as the swirls drift and the land creeps.
+4. **The far star is drawn with less.** Contours are let go by the star's size on the screen, sooner than
+   they would touch (as if they ran three and a half times as close): the deepest pane's first, then the
+   middle one's, then every second index line. A line is whole or not there, and the far star is the top
+   pane's gold lines, a dozen or so, drawn nearly as bold as on the near star. The last of them stay until
+   they would touch, so the smallest star still has a few. Thinning by the slope at the pixel alone had
+   broken the far star's lines into dashes.
+5. **Flat tops.** A contour fades where the land is flat for the star's size (sooner on a far star), so a
+   ring is born and ends faint, not as a dot.
+6. **The band across the far star** (`src/world/SystemSet.tsx`): see "Found on the way".
+
+Lookups of the flow texture a pixel: 9, as before. The line of sight bent into the ball, the lower sheets
+and the bundles are gone from the shader, which is 18,642 bytes and 320 lines, from 26,122 and 431.
+
+### Measured
+
+All on the final file (`r13/StarBody_t10.tsx` in the scratch folder is the copy; the tree's file was compared
+with it after the run).
+
+- Tones, the box in the middle of the near star (darkest tenth / middle / brightest tenth / brightest
+  hundredth): concept 65 / 83 / 126 / 174, the fourth version 64 / 83 / 143 / 188, now 57 / 82 / 146 / 184.
+  The upper-left box, in the light: 91 / 159 / 203 / 229.
+- Movement over 8 s at 10 frames a second, mean change a frame of 255: surface 1.08 to 1.11 (the fourth
+  version 1.30 to 1.34), system view 0.29 to 0.31 (0.31 to 0.32). Calmer on the surface, the same far off.
+- Console: no error in any capture (surface at two times, system view at four zooms, turned in four steps,
+  turned on a dense screen with a 2304x1296 buffer, the nine views, phone surface and system view with a
+  624x1350 buffer, dense desktop, launch at 4.2, 4.8 and 5.5 s).
+- Frame rate on mains with the pane parked, two passes: 60 a second in all six views on the second, every
+  buffer whole (1920x1080); the first pass 59.8 to 60 with the surface's buffer at 1344x756 (a first pass
+  reads low, as noted before).
+- `tools/qa/badpixel.mjs` 19 of 19. `tools/qa/firefox.mjs`: four views ready, no errors.
+  `tools/qa/journey.mjs` 39 of 39 on a laptop, on a phone and in Firefox. `tools/qa/secrets.mjs` 22 of 22.
+  `npm run build` built. `npx tsc --noEmit` 0.
+- The dust band: the blue channel down a column of the far star jumped from 7 to 22 at the plane before,
+  and is level after.
+
+### Outside read
+
+Two reads by an outside reader shown pictures only (the concept, the owner's crop, the fourth version and
+the new ones).
+
+1. Of the first topographic star (panes by height): no crossings found; "mostly" no stripes; "fairly
+   convincing" as topography; but the depth "mostly flat... a single layer of contours with a brightness
+   gradient, not glass panes", no index lines, and the smallest far star broken and dim. The panes were
+   interleaved after it (item 2), the far star's guards reworked.
+2. Of the interleaved star: no crossings in the near picture or its detail; stripes "mostly gone", with
+   six to eight contours running side by side in the lower left called "a mild stripe"; as topography "the
+   strongest"; on depth, ahead of the fourth version and of the height panes, and "if lines may not
+   overlap... the only version with any depth", though in the whole near picture the panes flatten
+   together. It would show this one. Least well answered: "less detailed" in the system view ("barely"
+   simpler, the smallest crops dim with stray dashes). After it the far star was made sparser and its lines
+   bolder (item 4); that last change has not been read again. It also asked for darker hollows: not done,
+   the middle box's darkest tenth is already under the concept's (57 against 65).
+
+### Not done, or short of the concept
+
+- A deep ring on a flat hilltop fades in part, which leaves a faint short dash inside one hollow of the
+  near star, and two rings end in a short stub. The reader saw them in the enlarged detail. Not fixed.
+- The lit limb is grainy, as before.
+- The brightest tenth of the middle box is 146 against the concept's 126: more gold line than the concept.
+- The panes are drawn, not moved: nothing slides under anything when the view turns (the fourth version's
+  lower sheets did).
+- The 2D drawing of the star (`tools/art/hero.mjs`) is unchanged: flowing bundles with dotted lines. The
+  two views no longer share a pattern. Not asked for.
+- Not looked at on a real phone or a second machine. Nothing is committed.
+
+### Found on the way
+
+A faint lighter band lay across the lower third of the star in the system view, up to a hard edge. It is
+the dust in the orbital plane: an additive plane that bodies are meant to cover, drawn after the star (its
+render order was -3, the star's -5), so the part of the plane in front of the star's lower half was added
+over it. It was there in the version before and is on the live site, hidden by the busier lines. The disc
+is now drawn before the star (-6). Found by amplifying the blue channel alone. Lesson "The dust in the
+orbital plane tinted the star's lower third".
+
+## 24. Portfolio audit (2026-12-12)
+
+- [x] Review the local build on desktop and emulated phones, from the opening through a project, the cockpit and Simple view.
+- [x] Check the copy, project evidence, navigation and accessibility, then verify the build and available checks.
+- [x] Rank improvements for a first-time visitor. Keep this review advisory and leave the site unchanged.
+
+The local build and schema check passed (seven projects). There is no lint script. Compared the public home
+and Simple view to the local version. Visited all seven project links. MyKitchen opened blank with a 404
+for its entry script. The same address appears in the PDF. The other six destinations rendered.
+
+The review recommends fixing that link, bringing VEX and the folding chair forward for engineering roles,
+showing the menu hints on touchscreens and deferring the 3D downloads in Simple view. The visual audit
+includes temporary browser comparisons for the home menu, project order, VEX preview and 320 px navigation.
+No changes to the app or deployment. The recommendations remain open.
+
+
+## 25. Acting on the audit; a subtler star; then a plain far star, the layers back and a smooth launch (2026-12-12)
+
+Owner, first: "the lines are a bit too noticeable, maybe make them more subtle", and act on the audit of §24,
+except bringing VEX forward: "I want my focus to remain on software". They gave the working MyKitchen address.
+Owner, after seeing it: "make the sun plain when in planetary view. The sun is missing the layered look.
+Smoothen out the launch animation. Then commit, push, and release everything".
+
+Audit, done:
+- [x] MyKitchen's link opens the app at its working address. Project order left as it was (software first).
+- [x] Touchscreens show both menu hints, with room made for them; the shade behind the menu spans the window.
+- [x] The simple view loads none of the 3D scene: the scene is its own download (`World` is lazy; libraries
+      only it uses are packed with it). `tools/qa/simpleload.mjs` fails if the plain page fetches any of it.
+- [x] The corner link says what it is, *One-page portfolio*, and stands under the loading bar too
+      (`tools/qa/loading.mjs`).
+- [x] Project display: the picture is shown whole; dark artwork on a see-through ground gets a light ground;
+      the probe's screen is unlit, so the ground under the text is dark from every side (one project's was
+      160 of 255 on a phone); the status line no longer has words showing through it; on touch it says
+      *Tap to read*.
+- [x] Simple view's bar: all five section links whole from 320 px; a section link moves the keyboard to its
+      section. System labels and cockpit tabs follow the keyboard rule (`tools/qa/keyboard.mjs`).
+- [x] A link to the site previews the simple view's header (`share.jpg`); the AstroPortfolio project's two
+      pictures are retaken from the site (`tools/art/sitepictures.mjs`).
+- [ ] Not done, by the owner's word: VEX and the chair are not brought forward.
+- [ ] Not done, needs the owner: the PDF resume still prints MyKitchen's old address (no source for it in the
+      repository); MyKitchen has no product screenshots (the app needs an account and its own recipes).
+
+Star:
+- [x] Lines turned down to the concept's tones (thinner, less glow). The owner then missed the layers.
+- [x] Layers back without turning the lines up again: the three panes are told apart by focus as well as
+      brightness. The top pane's lines stay thin and crisp; the deeper a line, the wider, softer and dimmer.
+- [x] System view: the star is plain. Lines and the ground's light and dark fade out with `fx.system` and come
+      back on the way home.
+
+Launch:
+- [x] Measured first (`tools/qa/launch-trace.mjs`): 14 abrupt changes of speed. The view whipped round at
+      2,300 degrees a second where the camera's climb met its pull-out, the lens snapped in and out, and the
+      lander stalled twice where one climb handed over to the next.
+- [x] Rebuilt as one move on one clock: the lander's path and speed, the camera's path, where it looks and
+      its lens are each a function of the time since lift-off. Same length (6.85 s), same start and end.
+- [x] The secret launch uses the same move; its first second no longer has two things moving the camera.
+- [x] The engine spark and its trail fade in and out instead of appearing and vanishing.
+
+Release: asked for by the owner in the same message (commit, push, merge to `main`). What was checked before it is in
+`tasks/verification.md`.

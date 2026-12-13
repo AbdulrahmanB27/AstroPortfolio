@@ -884,6 +884,228 @@ every view above, and not put to a reader again.
 - A screen reader on the resume dialog and on the rows.
 - The owner has not seen any of round 9.
 
+## Owner feedback round 10 (2026-12-11, captures `r10_*` and `round10`)
+
+The layered 3D star (`src/world/StarBody.tsx`), second version after the owner's "More star tweaks".
+
+| Check | Result |
+| --- | --- |
+| `tsc --noEmit`, `npm run build`, `qa:schema` | clean; built; 7 projects, 0 errors |
+| `simple.mjs` Chrome, Firefox | 448/448, 448/448 |
+| `no3d.mjs` Chrome, Firefox | 36/36, 36/36 |
+| `phone.mjs` at eight sizes | 63/63 six times, 64/64 twice |
+| `journey.mjs` laptop, reduced motion, phone, Firefox | 39/39, 38/38, 39/39, 39/39 |
+| `planets.mjs`, `--lazy`, `--no-maps` | 7 maps on every planet; lazy ok; plain without maps |
+| `reading.mjs` Chrome, Firefox; `menu.mjs`; `secrets.mjs`; `badpixel.mjs`; `firefox.mjs`; `qa:admin` | 28/28, 28/28; 121/121; 22/22; 19/19; no errors; 15/15 |
+
+The suites ran on the shader before its last change (far-view work skipped on a near star). That change was
+checked by itself: captures at three moments from the surface, the system view, a phone and double density
+differ from the ones before only by film grain (mean difference under 1 of 255, under 0.02% of values over
+12), Firefox loads it with no errors, and it type-checks. The suites were not run again after it.
+
+- Tones, same rectangle of the concept and of the star from the surface (`tools/qa/tones.mjs`): median
+  luminance 80 against the concept's 81, darkest tenth 69 against 60, brightest tenth 151 against 151; the
+  first version shown to the owner was 141.
+- Motion (clock stepped, 80 frames over 8 s from the surface, 60 over 6 s in the system view): 1.59 to 1.62
+  of 255 from frame to frame from the surface, 0.33 to 0.34 in the system view, steady.
+- Looked at, not only counted: the surface at four moments, the system view, intro (two moments), launch,
+  cockpit, flight, a project display, a phone from the surface and in the system view, double density.
+- Nine outside reads (pictures only). Each ranked the newest version nearest the concept and ended "close".
+  The last, of the final picture: first overall (about 70%) and on layering (about 55%); lines fewer and
+  wider apart than the concept, bundles seldom cross, the lit edge a soft yellow, grain on it that "reads as
+  fine dots", the far view's lines heavy.
+- Frame rate at 1920x1080 with the screen's sync, other tabs idle: 60 a second from the surface, in the
+  system view and in the cockpit. **But the surface view now gives up resolution more often on this
+  machine's built-in graphics**: in 6 of 10 runs the scene stepped down to between 70% and 90% of full size,
+  where the live star held full size in 3 of 3. The runs are noisy (one at 43 a second) and were made after
+  an hour of checks; the cost is real and not removed.
+
+### Not verified this round
+
+- Not seen by the owner. The final picture's last outside read was "close", not "right".
+- The frame-rate cost above was not traced to a part of the shader, and not measured on another machine.
+- A phone's system view shows the star as a plain ball (about 90 px across); not compared with the live site.
+- The 2D star's picture was not changed: it still has dotted lines.
+
+## Owner feedback round 10, their second answer (2026-12-12, captures `r11_*` and `round10`)
+
+The star again (`src/world/StarBody.tsx`): denser lines and plainer layers from the surface, and one star at
+every distance. What the owner said and what was built is in section 21 of `tasks/todo.md`.
+
+The full battery (29 suites, below) ran on the version before the last pass; the last pass changed only
+tones, the ribbons' strength and where the sheet underneath shows, and the checks a shader change puts in
+doubt were run again on it (marked "final").
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| System view as a visitor has it: default, wheeled in twice, wheeled out (final) | the same bundles and sheets as the near view at all four; lines continuous; no console errors |
+| The near star's picture resized to the far star's size, against the far star: darkest tenth / median / brightest tenth of the middle of the disc (final) | near, shrunk: 66 / 89 / 130; far, wheeled in: 75 / 92 / 142 and 71 / 90 / 142; far, as the view opens: 80 / 116 / 186 (the glow lies over more of a small star). The version the owner last saw opened at 90 / 124 / 192 with no dark sheets at all |
+| Share of dark ground (under luminance 75) in the same two pictures, before and after the last pass | near 21 to 23%; far, wheeled in: 36% before, 13% after; far, as the view opens: 15% before, 2% after. Darkest tenth to brightest, wheeled in: near 1.97, far 2.38 before and 1.87 after |
+| Near view against the concept (`tools/qa/tones.mjs`, the middle of the disc; final) | darkest tenth 66, median 83, brightest tenth 144, top hundredth 190; concept 65, 83, 126, 174 |
+| Lines crossed on a diameter, over most of the visible disc, at two clock times (final) | 21 and 26 (the version the owner last saw: 17 and 21) |
+| How much of the near star thins its lines (flat-colour render of `crowd`) | every second line starts to go on 28% and 39% of the disc at the two times; the fine lines are gone on 7% |
+| Stills of every view the star is in: intro at 0.9 s and 3.4 s, home, launch at 4.2 s and 5.5 s, system, cockpit, a project, flight (final) | no console errors in any; looked at on one sheet |
+| Phone (390x844 at 3x) and a dense desktop (1440x810 at 2x), home and system (final) | no errors; the phone's system view has the pattern (it was a plain ball); on the dense screen the lines are finer than on an ordinary one |
+| Motion, 8 s at 10 frames a second (final) | home 1.47 to 1.51 of 255 a frame, system 0.30 to 0.32; steady, no errors |
+| `firefox.mjs` (home, cockpit, system, a project), before the last pass and on the final | no errors both times; the star is the same star in both views |
+| The full battery, on the version before the last pass: `tsc`, build, `qa:schema`; `simple.mjs` and `no3d.mjs` in Chrome and Firefox; `phone.mjs` at eight sizes; `journey.mjs` laptop, reduced motion, phone, Firefox; `planets.mjs` three ways; `reading.mjs` Chrome and Firefox; `menu.mjs`; `secrets.mjs`; `badpixel.mjs`; `firefox.mjs`; `qa:admin` | 29 of 29 passed: clean, built, 0 errors; 448/448 twice; 36/36 twice; 63/63 six times and 64/64 twice; 39/39, 38/38, 39/39, 39/39; planets ok; 28/28 twice; 121/121; 22/22; 19/19; no errors; 15/15 |
+| On the final, again: `tsc`; `badpixel.mjs`; `journey.mjs` laptop, phone, Firefox; `secrets.mjs` | clean; 19/19; 39/39 three times; 22/22 |
+| `perf.mjs --vsync`, 1920x1080, three runs, before the last pass | system and cockpit 60 frames a second at full size; home 60 (59.0 to 60) with the buffer at 75 to 90% |
+| `perf.mjs --vsync`, 1920x1080, on the final, some hours later: three runs, then the live star and the final turn about, twice | every view, the ones with no star in sight too, ran at 17.8 ms a frame (56 a second) with the buffer at 75 to 85%, and the live star did the same: home 53.8 and 54.6 live (9 and 7 frames over 34 ms), 55.7 and 56.1 final (1 and 0); system 56.3 and 56.2 live, 56.5 and 56.9 final; cockpit 56.0 and 55.5 live, 55.8 and 55.8 final |
+| Home under vsync, the three versions in the same hour, three runs each | live star: 60 at 85%, 60 at 75%, 43 at full size; the version before: 60 at 90%, 85%, 90%; this one: 60 at 80%, 80%, 75% |
+| Outside reads, pictures only | three scored: near 5/10 before and 7/10 now (all three), "the same star, seen from far" 4, 3.5 and 4 before, 7, 7.5 and 6 now. A fourth, blind between the versions before and after the last pass: the one after for the far view, no real difference near |
+
+Not verified this time:
+
+- The home view's render size steps down on this laptop for every version measured today, the live one
+  included, so the machine was slower than on 2026-12-11 (when the live star held full size three times of
+  three). Later in the day the timing tool's own pace had fallen to 56 frames a second in every view, for
+  the live star as for the new one (the screen is at 59 Hz, on mains, the processor idle); why was not
+  traced. Turn about, the new star was not slower than the live one. The unsynced timings could not tell
+  the versions apart (1.5 to 1.7 ms a frame for all, the star hidden included).
+- The last pass has had one outside read (the blind one); the three scored reads were of versions before it.
+- The lit limb, the film grain on it and the closed ovals in the lines are as they were.
+- The 2D star's picture was not changed: it still has dotted lines.
+- No real phone and no other machine.
+
+## Owner feedback round 10, their third answer (2026-12-12, captures `r12_*` and `round10/v4_*`)
+
+The star once more (`src/world/StarBody.tsx`, `src/world/starNoise.ts`): the concept's folds, and layers as
+depth seen through. What the owner said and what was built is in section 22 of `tasks/todo.md`.
+
+Two versions are named below. "Before the tune" is the one the outside reader saw and the long checks ran
+on; "final" is that one with a deeper ground, sparser and dimmer lower sheets and the far star's dark
+islands measured against the star. The tune changed constants and one measure, not the shader's structure;
+the checks a shader change puts in doubt were run again on the final.
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` (final) | clean |
+| Near view against the concept (`tools/qa/tones.mjs`, the middle of the disc; final) | darkest tenth 64, median 83, brightest tenth 143, top hundredth 188; concept 65, 83, 126, 174; the version the owner last saw 66, 83, 144, 190 |
+| Lines crossed on a diameter, over most of the visible disc, at two clock times (final) | 23 and 21 (the version the owner last saw: 21 and 26) |
+| How much of the near star thins its lines (flat-colour render of `crowd`; final's lines and folds) | thinning has begun on 34% of the disc; every second line is half gone on 23% |
+| Depth is real: the near view drawn with both depths at nothing, against the same view as it is (before the tune) | the pictures differ by 3.0 to 5.1 of 255 on average in each of four rings of the disc, along the lower sheets' lines and nowhere else |
+| System view as a visitor has it: default, wheeled in twice, wheeled out (final) | the near view's wide folds at all four; lines continuous; the lower sheets visible as dim lines; no console errors |
+| System view wheeled in ten notches, then turned by a drag in four steps, ordinary window (final) | smooth folds at every step; the lower sheets are there as dim lines; no console errors. Before the finer folds were eased out sooner, this state showed zigzags |
+| The same view turned by one slow drag in 21 small steps, the clock frozen (final; the clip `v4_star_system_turning.webp`) | no console errors; folds smooth at every step. That the lower lines slide against the upper ones was not judged by eye: at that size it is a few pixels over a long drag. The depth row above is the evidence that they are placed by the view |
+| The same on a dense screen (1440x810 at ratio 2, buffer 2304x1296), wheeled to the stop (final) | no console errors; the star is at a size where the finer folds are four fifths on: the pattern is the near star's, some bends are angular |
+| Share of dark ground (under luminance 75), the near picture shrunk to the far star's size against the far star (final) | near 24 to 28%; far, wheeled in: 15% and 19% (12% and 16% before wide open ground was measured against the star); far, as the view opens and wheeled out: 6% and 5%. Darkest tenth to brightest, wheeled in: near 1.97 and 2.02, far 1.96 and 2.01 |
+| The launch at six clock times (before the tune) and three (final) | the star comes into the frame already small; no console errors |
+| Stills of every view the star is in: intro at 0.9 s and 3.4 s, home, launch at 4.2 s and 5.5 s, system, cockpit, a project, flight (final) | no console errors in any; looked at on one sheet |
+| Phone (390x844 at 3x) and a dense desktop (1440x810 at 2x), home and system (final) | no errors; the pattern and the lower lines are there on both |
+| Motion, 8 s at 10 frames a second (final) | home 1.30 to 1.34 of 255 a frame (the version the owner last saw: 1.47 to 1.51), system 0.31 to 0.32; steady, no errors |
+| `badpixel.mjs` (before the tune, and final) | 19/19 both times |
+| `firefox.mjs` (home, cockpit, system, a project; before the tune, and final) | no errors both times |
+| `journey.mjs` laptop, phone, Firefox; `secrets.mjs`; build (before the tune) | 39/39 three times; 22/22; built |
+| `journey.mjs` laptop, `secrets.mjs`, build (final) | 39/39; 22/22; built |
+| `perf.mjs --vsync`, 1920x1080: this star, the live star, this star again, in the same quarter of an hour, on mains, the Browser pane parked on a still picture (before the tune) | home: 60 a second at 85% render size, live 60 at 80%, again 59.2 at 85%. System, cockpit, project, flight, twelve projects: 60 at full size for the live star and on the second pass; on the first pass of the session the system and project views had stepped to 90% and the project view read 56.4 |
+| One-off cost of the flow texture (node, the routine at eight steps; six are used) | 71 to 92 ms |
+| Outside read, pictures only, blind between the version the owner last saw and this one before the tune | this one on every count: pattern "nearer the concept", layering "somewhat" against "barely to somewhat... layered paper", the far star "the same object", "I would show A". It asked for a deeper ground and dimmer, sparser lower lines; the tune is the answer |
+
+Not verified this time:
+
+- The tune has not been read from outside. The one read was of the version before it.
+- Frame rate, and the phone and Firefox journeys, were measured before the tune (constants changed after,
+  not structure); the laptop journey was run again on the final.
+- Whether the layering is what the owner means by "a clear layer" is theirs to say; the one reader called
+  it "somewhat".
+- The lit limb, the film grain on it and the closed ovals in the lines are as they were.
+- The 2D star's picture was not changed: it still has dotted lines.
+- No real phone and no other machine.
+
+## Owner feedback round 10, their fourth answer (2026-12-12, captures `r13_*` and `round10/v5_*`)
+
+The star redrawn as topography (section 23 of `tasks/todo.md`). Everything below was run on the final
+shader; the file in the tree was compared with the tested copy after the run.
+
+| Check | Result |
+| --- | --- |
+| No line crosses or runs under another | By construction: every line is a contour of one height field. Looked for in the near picture and its three-times detail by me and by an outside reader: none found |
+| No stripes round the ball | Rings and islands. The outside reader: "mostly gone", with six to eight contours side by side in the lower left called "a mild stripe" |
+| Reads as topography | Outside reader: "the strongest" of the three versions shown |
+| Layered | Gold index lines over dimmer, softer contours between them, dark hollows. Outside reader: visible in the detail, flattening together in the whole picture; ahead of the fourth version and of panes by height |
+| Plainer in the system view | A dozen or so bold gold contours at each of four zooms; turned in four steps and on a dense screen: no dashes at the usual size, lines whole. The last change (sparser, bolder) was made after the outside read and not read again |
+| The band across the far star | Gone: the blue channel down a column of the star is level (it jumped from 7 to 22 at the orbital plane) |
+| Tones, middle of the near star | 57 / 82 / 146 / 184 (concept 65 / 83 / 126 / 174; fourth version 64 / 83 / 143 / 188) |
+| Movement, mean change a frame of 255 | Surface 1.08 to 1.11 (was 1.30 to 1.34); system view 0.29 to 0.31 (was 0.31 to 0.32) |
+| Console | No error: surface, system view at four zooms, turned, dense screen (2304x1296 buffer), nine views, phone (624x1350 buffer), launch at 4.2, 4.8, 5.5 s |
+| Frame rate, mains, two passes | 60 a second in all six views on the second pass at 1920x1080; first pass 59.8 to 60, the surface at 1344x756 |
+| `tools/qa/badpixel.mjs` | 19 of 19 |
+| `tools/qa/firefox.mjs` | Four views ready, no errors |
+| `tools/qa/journey.mjs` | 39 of 39 on a laptop, on a phone, in Firefox |
+| `tools/qa/secrets.mjs` | 22 of 22 |
+| `npm run build`, `npx tsc --noEmit` | Built; 0 |
+
+Short: a faint dash inside one hollow and two ring stubs in the enlarged detail; the lit limb grainy as
+before; more gold than the concept in the brightest tenth; the panes do not slide when the view turns; the
+2D drawing of the star unchanged, so the two views no longer share a pattern.
+
+## The audit, a subtler star, then a plain far star, the layers and a smooth launch (2026-12-12, captures `r15_*` and `round12`)
+
+Everything below was run on the final tree, one check after another with no edit in between (the star, the
+launch and the site's pictures were all in place first). Every step ended with exit 0 and no failing line.
+
+Launch, measured (`tools/qa/launch-trace.mjs`, the timeline stepped 1/60 s at a time):
+
+| | before | after |
+|---|---|---|
+| abrupt changes of speed | 14 | 0 |
+| fastest swing of the view | 2,300 degrees a second (one frame, at 3.77 s) | 51 (a bell from 3.6 to 4.6 s) |
+| camera travel, in view distances a second | 13.3 | 2.2 |
+| lens | 0 to -71 degrees a second in one frame | at most 17, in the first second's settle |
+| lander | stood still at 2.55 s and 3.25 s | only gathers speed |
+
+- Same length (6.85 s), same first and last picture. PASS at 1366x768, 1920x1080 and 390x844; the secret
+  launch PASS at laptop and phone size (8.40 s; it had three jolts in its first second before).
+- Frame strips (24 frames) looked at for the launch on a laptop and a phone, the secret launch, and the way
+  back home: the star stays in the picture, its lines fade out between about 4 and 5.5 s as the system
+  comes up and are back before the surface on the way home.
+- Played in real time: 30 frames each half second for five seconds, no frame over 60 ms, no shader linked
+  during the move, in Chrome and in Firefox.
+- `secrets.mjs` 22/22 (the tied astronaut still works).
+
+Star:
+- System view: plain at four zooms, turned four ways, on a dense screen and a phone. No lines, no band.
+- Surface: tones of the middle box p10/p50/p90/p99 = 61/81/135/173 (concept 65/83/126/174; the subtle
+  version read 56/78/126/166, the loud one before it 146 at p90).
+- Blind reads (a local reader, unlabelled pictures of the loud, the subtle and the new star): both times the
+  new star was picked as the one that best joins subtle lines with a layered look. The second read ranked it
+  second of three on layers and second on loudness, called the depth "modest rather than striking", said it
+  comes mostly from brightness at the size of the whole star and from sharpness close up, and found the
+  deepest lines running together into a haze in the densest patch and slight stippling along soft lines
+  when enlarged three times. Not changed after that read.
+- Motion: the surface star changes 0.97 to 1.0 of 255 a frame, as before. The far star's lines are gone, so
+  it no longer flows there; its corona still shimmers.
+
+Everything else:
+- `tsc` clean (twice). `npm run build` clean: main 101 kB, react 226, gsap 70, three 720, r3f 383, World 73.
+- Frame rate at 1920x1080 with the 60 cap, three passes: cockpit 60/60/60, system view 60/60/60, flight
+  60/59.2/59.8, twelve planets 60/59.6/60, a project 59/53.2/59.8 (the 53 while other work ran on the
+  machine), and the surface 53.2/60/52.4. The surface dips while the renderer steps its buffer down (1440,
+  1344 and 1728 px wide in the three passes); the same dip was seen in earlier rounds and is still not
+  traced. It is not the new star: with the cap off, the surface read 61 to 68 with this star and 61 to 65
+  with last round's.
+- `keyboard.mjs` 9/9, `loading.mjs` pass on desktop and phone, `reading.mjs` 28/28, `phone.mjs` 63/63,
+  `menu.mjs` 121/121, `simple.mjs` 448/448, `scrollcost.mjs` PASS, `no3d.mjs` 36/36, schema 7 projects and
+  0 errors, `planets.mjs --lazy` 0 maps fetched in the simple view, `panels.mjs` all seven displays at every
+  size, `badpixel.mjs` 19/19, Firefox four views with no errors, `journey.mjs` 39/39 on a laptop, a phone and
+  in Firefox, `simpleload.mjs` 4/4 on the build.
+- Touch hints at seven sizes, three project displays on two phones, the ground behind the display's text
+  (1 to 7 of 255 for all seven projects) and the simple view's bar from 320 to 430 px: the same readings as
+  before the star and the launch changed.
+- The site's own pictures were retaken (`tools/art/sitepictures.mjs`): the AstroPortfolio project's system
+  picture now shows the plain star.
+
+Short of the ask, or not checked:
+- The layered look is back but modest. If the owner wants it stronger, the next step is more difference in
+  width between the panes, not more brightness.
+- On a phone the star leaves the picture's top corner for about half a second in the middle of the pull-out
+  and comes back; the move is smooth but the framing there is the weakest of the launch.
+- The launch was judged from stepped frames, speeds and real-time pacing on this laptop, not by a person
+  watching it on another machine.
+- The PDF resume still prints MyKitchen's old address. MyKitchen still has no product screenshots.
+
 ## Not verified / not done
 - No real device was used: phone and tablet results are emulation in desktop Chrome (six sizes, real touch
   events through the DevTools protocol).
@@ -901,7 +1123,7 @@ every view above, and not put to a reader again.
   scripted scrolling, not by a hand on a wheel or a trackpad, and never on a phone (which gets the plain
   page). The changes made after the outside read were not put to a reader again. The home view's dip to 53
   to 56 frames a second in two of six runs was not traced.
-- Rounds 1 to 5 are deployed (round 5 on 2026-11-29); rounds 6, 7, 8 and 9 are in the working tree only. On the
+- Rounds 1 to 9 are deployed (rounds 6 to 9 on 2026-12-11, AbdulrahmanB27/AstroPortfolio#11, merge 6db6073); round 10 (the star, five versions, the fifth a contour map) is in the working tree only. On the
   live site only the home screen, the simple view and the airlock were looked at, in the desktop app's own
   browser.
 - Round 7 was not seen by the owner before these notes were written. Not done in round 7: the astronaut in

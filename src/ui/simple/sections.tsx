@@ -15,7 +15,9 @@ const span = (start: string, end: string) => [start, end].filter(Boolean).join('
 export function Section({ id, title, children }: { id: string; title: string; children: ReactNode | ((head: ReactNode) => ReactNode) }) {
   const head = (
     <div className="sect__head" data-fx>
-      <h2 id={`simple-${id}-h`}>{title}</h2>
+      <h2 id={`simple-${id}-h`} tabIndex={-1}>
+        {title}
+      </h2>
       <i aria-hidden="true" />
     </div>
   )

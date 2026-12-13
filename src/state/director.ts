@@ -188,35 +188,6 @@ function flyCurve(tl: gsap.core.Timeline, pts: Vector3[], targets: Vector3[], fo
   )
 }
 
-/** Like flyCurve, but the first control point is wherever the camera is when the segment starts. */
-function flyFromHere(tl: gsap.core.Timeline, midOffset: Vector3, midTarget: Vector3, to: Pose, duration: number, ease: string, at?: gsap.Position) {
-  const p = { t: 0 }
-  let pc: CatmullRomCurve3 | null = null
-  let tc: CatmullRomCurve3 | null = null
-  let fov0 = 0
-  tl.to(
-    p,
-    {
-      t: 1,
-      duration,
-      ease,
-      onStart: () => {
-        const from = rig.pos.clone()
-        pc = new CatmullRomCurve3([from, from.clone().add(midOffset), to.pos], false, 'centripetal')
-        tc = new CatmullRomCurve3([rig.target.clone(), midTarget, to.target], false, 'centripetal')
-        fov0 = rig.fov
-      },
-      onUpdate: () => {
-        if (!pc || !tc) return
-        pc.getPoint(p.t, rig.pos)
-        tc.getPoint(p.t, rig.target)
-        rig.fov = fov0 + (to.fov - fov0) * p.t
-      },
-    },
-    at,
-  )
-}
-
 /** Reduced-motion transition: dip to black, switch state, come back. */
 function cut(apply: () => void) {
   const tl = begin(false)
@@ -273,6 +244,15 @@ function buildIntro(short: boolean) {
   return tl
 }
 
+/** The height at which the lander's path turns over towards the star. */
+const TURN_HEIGHT = 1500
+/** The launch camera's speed is a share of how far it has come, counted from this far out. */
+const LAUNCH_PACE = 30
+const smooth = (v: number) => {
+  const c = Math.min(1, Math.max(0, v))
+  return c * c * (3 - 2 * c)
+}
+
 function buildLaunch(alt: boolean) {
   const a = aspect()
   const tl = begin(true)
@@ -281,71 +261,79 @@ function buildLaunch(alt: boolean) {
   rig.orbitAz = ORBIT_AZ
   rig.orbitEl = 0
   rig.orbitZoom = 1
-  rig.orbitEl = 0
-  rig.orbitZoom = 1
   app().set({ mode: 'launch', projectId: null })
-  const follow = { h: 4.5 }
   // 1. settle on the rocket, engines catch
-  const watch: Pose = { pos: home.pos.clone().add(V(0.9, 0.05, 2.4)), target: rocketPoint(4.5), fov: Math.min(home.fov + 6, 56), sway: 0 }
+  let watch: Pose = { pos: home.pos.clone().add(V(0.9, 0.05, 2.4)), target: rocketPoint(4.5), fov: Math.min(home.fov + 6, 56), sway: 0 }
+  // the secret: the astronaut's leg is tied to the ship. Stand further back and frame both of them for the moment the line goes taut.
+  if (alt) watch = { pos: home.pos.clone().add(V(-1.6, 0.9, 9.5)), target: rocketPoint(4.5).lerp(ASTRO_POS, 0.42), fov: Math.min(home.fov + 12, 62), sway: 0 }
   poseTo(tl, watch, 1.0, 'power2.inOut', 0)
   tl.to(fx, { engine: 0.42, duration: 0.7, ease: 'power2.in' }, 0.25)
   tl.to(fx, { dust: 1, duration: 2.6, ease: 'power1.out' }, 0.5)
-  let t = 1.0
+  const liftOff = 1.0
+  // 2. From lift-off on, one clock moves the lander, the camera, where it looks and its lens. Each is worked out from
+  // the time alone, so no stage hands over to a next one: nothing pauses, jumps or is written twice.
+  /** How far the lander has flown, by the seconds since lift-off: it only ever gathers speed. */
+  let flown = (s: number) => 14.25 * s ** 3 + 0.56 * s ** 5
+  /** How long the camera stays on the ground after lift-off. */
+  let wait = 0
+  let climb = 5.85
   if (alt) {
-    // the secret: the astronaut's leg is tied to the ship. Frame both of them for the moment the line goes taut.
     tl.add(() => {
       fx.gag = 0
     }, 0.05)
     tl.to(fx, { gag: 1, duration: 4.1, ease: 'none' }, 0.9)
-    const wide = { x: home.pos.x - 1.6, y: home.pos.y + 0.9, z: home.pos.z + 9.5 }
-    tl.to(rig.pos, { ...wide, duration: 1.4, ease: 'power2.inOut' }, 0.2)
-    tl.to(rig, { fov: Math.min(home.fov + 12, 62), duration: 1.4, ease: 'power2.inOut' }, 0.2)
-    tl.to(fx, { engine: 1, duration: 0.5, ease: 'power2.in' }, t)
-    tl.to(fx, { lift: 24, duration: 3.1, ease: 'power2.in' }, t)
-    const both = () => void rig.target.copy(rocketPoint(follow.h)).lerp(ASTRO_POS, 0.42)
-    tl.to(follow, { h: 15, duration: 3.1, ease: 'power2.in', onUpdate: both }, t)
-    t += 3.1
-    tl.to(fx, { lift: 520, duration: 1.3, ease: 'power2.in' }, t)
-  } else {
-    tl.to(fx, { engine: 1, duration: 0.45, ease: 'power2.in' }, t)
-    tl.to(fx, { lift: 70, duration: 1.7, ease: 'power2.in' }, t)
-    // keep the climbing lander in frame: the look-at point rides just under it
-    tl.to(follow, { h: 66, duration: 1.7, ease: 'power2.in', onUpdate: () => void rig.target.copy(rocketPoint(follow.h)) }, t)
-    tl.to(rig.pos, { y: home.pos.y + 1.6, duration: 1.7, ease: 'power1.in' }, t)
-    t += 1.55
-    tl.to(fx, { lift: 620, duration: 1.2, ease: 'power1.in' }, t)
+    // the ship strains against the line, then goes, at the speed it had
+    const strain = 3.1
+    flown = (s) => {
+      const u = s - strain
+      return u < 0 ? 24 * (s / strain) ** 3 : 24 + (72 / strain) * u + 40 * u ** 3 + 2.2 * u ** 5
+    }
+    wait = strain
+    climb = 4.3
   }
-  // gravity turn: the lander pitches over and heads for the system, staying in shot as a bright spark
-  tl.to(fx, { pitch: 1.12, duration: 1.6, ease: 'power2.inOut' }, t + 0.5)
-  tl.to(fx, { downrange: 5200, lift: 1500, duration: 3.6, ease: 'power2.in' }, t + 0.7)
-  // 2. the camera leaves the ground: the planet falls away, the star beyond
-  const apex = launchApexShot(a)
-  flyFromHere(tl, V(-40, 120, 160), V(4, 40, -40), apex, 1.5, 'power2.in', t)
-  // while the camera climbs it keeps watching the lander, and only lets go as the wide view takes over
-  const track = { k: 1 }
+  tl.to(fx, { engine: 1, duration: alt ? 0.5 : 0.45, ease: 'power2.in' }, liftOff)
+  // the camera's one path from the pad to the overview: up beside the lander, back over the planet, out to the system
+  const apex = launchApexShot(a).pos
+  const path = new CatmullRomCurve3([watch.pos, watch.pos.clone().add(V(-40, 120, 160)), apex, apex.clone().lerp(end.pos, 0.42).add(V(0, 2400, 0)), end.pos], false, 'centripetal')
+  path.arcLengthDivisions = 1200
+  const rate = Math.log(1 + path.getLength() / LAUNCH_PACE)
+  const clock = { s: 0 }
   tl.to(
-    track,
+    clock,
     {
-      k: 0,
-      duration: 1.5,
-      ease: 'power2.in',
+      s: wait + climb,
+      duration: wait + climb,
+      ease: 'none',
       onUpdate: () => {
-        launchTmp.copy(ROCKET_POS).addScaledVector(ROCKET_UP, fx.lift + 4.5)
+        // the lander goes straight up, then over towards the star, its nose along its path
+        const way = flown(clock.s)
+        const up = TURN_HEIGHT * Math.tanh(way / TURN_HEIGHT)
+        const upright = 1 - (up / TURN_HEIGHT) ** 2
+        fx.lift = up
+        fx.downrange = way - up
+        fx.pitch = Math.atan2(1 - upright, upright)
+        // the camera sets off slowly, goes faster the further out it is, and comes to rest gently
+        const x = Math.min(1, Math.max(0, (clock.s - wait) / climb))
+        const along = 1 - (1 - x * x) ** 3
+        if (x > 0) {
+          path.getPointAt(Math.expm1(rate * along) / Math.expm1(rate), rig.pos)
+          rig.fov = watch.fov + (end.fov - watch.fov) * along
+        }
+        // it watches the lander (in the secret launch, the lander and the astronaut it drags), then lets go for the overview
+        const free = alt ? smooth(x / 0.3) : 1
+        launchTmp.copy(ROCKET_POS).addScaledVector(ROCKET_UP, up * (0.4375 + 0.5625 * free) + 4.5)
         launchTmp.z -= fx.downrange
-        rig.target.lerp(launchTmp, track.k)
-        // long lens on the climbing lander, opening up again as the wide view takes over
-        const ramp = Math.min(1, tl.time() > t ? (tl.time() - t) / 0.35 : 0)
-        rig.fov += (20 - rig.fov) * track.k * ramp
+        launchTmp.lerp(ASTRO_POS, 0.42 * (1 - free))
+        rig.target.copy(launchTmp).lerp(end.target, smooth((x - 0.45) / 0.55))
       },
     },
-    t,
+    liftOff,
   )
   tl.add(() => {
     fx.gag = -1
-  }, t + 1.35)
-  // 3. pull out to the system overview
-  tl.to(fx, { system: 1, duration: 2.0, ease: 'power2.inOut' }, t + 1.2)
-  flyCurve(tl, [apex.pos, apex.pos.clone().lerp(end.pos, 0.42).add(V(0, 2400, 0)), end.pos], [apex.target, apex.target.clone().lerp(end.target, 0.6), end.target], end.fov, 2.3, 'power2.out', t + 1.5)
+  }, liftOff + wait + 1.35)
+  // 3. the system comes up while the camera is on its way out
+  tl.to(fx, { system: 1, duration: 2.0, ease: 'power2.inOut' }, liftOff + wait + climb * 0.5)
   tl.add(() => setOrbit())
   return tl
 }

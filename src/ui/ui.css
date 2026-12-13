@@ -235,7 +235,8 @@
   line-height: 1;
 }
 /* where a button leads is said only while it is pointed at or focused. The line sits in the gap under its
-   label, out of the layout, so nothing moves when it appears. */
+   label, out of the layout, so nothing moves when it appears. A touchscreen cannot point, so there both
+   lines are up from the start (see the end of this block). */
 .menu__hint {
   position: absolute;
   left: calc(var(--tick) + var(--tick-gap));
@@ -287,6 +288,13 @@
   width: 14px;
   background: currentColor;
   opacity: 0.55;
+}
+/* nothing can be pointed at on a touchscreen: a visitor there is told where each button leads before the tap */
+@media (hover: none) {
+  .menu__hint {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ───────────────────────────────────────────── small controls ── */
@@ -516,6 +524,34 @@
   background: var(--amber);
   transform-origin: 0 50%;
   transition: transform 0.4s ease;
+}
+/* a visitor who will not wait for the scene has the whole portfolio one press away */
+.loader__plain {
+  margin-top: 14px;
+  padding: 12px 10px;
+  /* the interface lets presses through to the scene; whatever can be pressed takes them back */
+  pointer-events: auto;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(236, 231, 220, 0.3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.55em;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+.loader__plain:hover,
+.loader__plain:focus-visible {
+  color: var(--ink);
+  text-decoration-color: var(--amber);
+}
+.loader.is-done .loader__plain {
+  visibility: hidden;
 }
 
 /* ─────────────────────────────────────── in-world screens (DOM) ── */
@@ -884,15 +920,23 @@
   margin: 0;
   position: relative;
 }
+/* the frame keeps one shape, so stepping through the pictures moves nothing; the picture is shown whole
+   inside it (filling the frame cut the foot off a CAD view and the ends off a wordmark) */
 .project__media img {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top;
+  object-fit: contain;
   border-radius: 5px;
   border: 1px solid var(--line-strong);
   background: var(--panel-2);
+}
+/* dark artwork on a see-through ground (a wordmark, an icon) gets a light ground and room round it, as on
+   the plain page: on the display's own dark ground it could not be seen */
+.project__media img[data-ground='light'] {
+  box-sizing: border-box;
+  padding: 7% 8%;
+  background: #d9d3c6;
 }
 .project__media figcaption {
   margin-top: 0.6em;
@@ -915,7 +959,9 @@
   padding: 0;
   border-radius: 50%;
   border: 1px solid var(--ink);
-  background: transparent;
+  /* a dark ring and a dark middle, so the dots read over a pale picture as well as a dark one */
+  background: rgba(3, 4, 7, 0.45);
+  box-shadow: 0 0 0 1.5px rgba(3, 4, 7, 0.55);
   cursor: pointer;
 }
 .project__dots button.is-active {
@@ -1126,13 +1172,35 @@
     bottom: max(26px, calc(env(safe-area-inset-bottom) + 18px));
     transform: none;
   }
+  /* the shade behind the menu runs the whole width of the window: on a tablet held upright a shade the
+     menu's own width ended in a hard edge halfway across the ground */
   .menu::before {
-    inset: -40px -200px -60px -60px;
+    inset: -40px auto -60px calc(-1 * var(--pad));
+    width: 100vw;
     background: linear-gradient(180deg, rgba(3, 4, 7, 0), rgba(3, 4, 7, 0.84) 34%);
   }
-  /* no pointer on a phone, so no hint to make room for */
+  /* a narrow window with a pointer: the hint comes and goes over the paddings, the labels stay close */
   .menu ul {
     gap: 2px;
+  }
+  /* a phone: both hints are always up, so each label has a line's room under it */
+  @media (hover: none) {
+    .menu {
+      bottom: max(44px, calc(env(safe-area-inset-bottom) + 36px));
+    }
+    .menu ul {
+      gap: 26px;
+    }
+    .menu__hint {
+      font-size: 13px;
+      letter-spacing: 0.03em;
+    }
+    .menu__item--primary .menu__hint {
+      top: calc(100% - 3px);
+    }
+    .menu__item:not(.menu__item--primary) .menu__hint {
+      top: calc(100% - 9px);
+    }
   }
   .menu__item {
     --tick: 24px;
@@ -1803,6 +1871,13 @@ body:has(.screen.is-reading) .backbtn {
 .screen:not(.is-reading) .scrollcue[data-more='down'] {
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 3.4em), transparent 100%);
   mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 3.4em), transparent 100%);
+}
+/* A project with nothing to link to has its cue floating over the corner, where that fade left half-faded
+   words showing through it. There the text is gone before it reaches the cue, so the cue stands on a line
+   of its own. */
+.screen.project.no-links:not(.is-reading) .scrollcue[data-more='down'] {
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 6em), transparent calc(100% - 2.9em));
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 6em), transparent calc(100% - 2.9em));
 }
 
 /* the display's single column may never grow past the display (a long footer used to widen it and push

@@ -85,8 +85,9 @@ void main(){
   float edge = 1.0 - smoothstep(0.82, 1.0, r);
   gl_FragColor = vec4(vec3(1.0, 0.6, 0.28) * glow * lanes * edge * uGain, 1.0);
 }`,
-        // Not flagged transparent, so with its render order it is drawn before every planet and they cover it.
-        // Drawn after them, the half of the plane in front of a body tinted its lower half up to a hard line.
+        // Not flagged transparent, so with its render order it is drawn before the star and every planet and
+        // they cover it. Drawn after one of them, the half of the plane in front of that body tints its lower
+        // half up to a hard line.
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
@@ -101,7 +102,7 @@ void main(){
     if (mesh.current) mesh.current.visible = gain > 0.0005 && !qa.debug.has('nodisc')
   })
   return (
-    <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} material={mat} renderOrder={-3} visible={false}>
+    <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} material={mat} renderOrder={-6} visible={false}>
       <ringGeometry args={[STAR_R * STAR_SYSTEM_SCALE * 0.9, outer * 1.2, 96, 1]} />
     </mesh>
   )

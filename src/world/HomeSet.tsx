@@ -331,6 +331,10 @@ void main(){
       spark.visible = fx.rocketVisible > 0.5 && fx.engine > 0.5 && fx.lift > 300
       // exhaust trail behind the departing lander, long enough to read from far away
       streak.visible = spark.visible
+      // both come up as the lander shrinks to a point and go out as it nears the star: neither pops
+      const far = Math.min(1, Math.max(0, (fx.lift - 300) / 220)) * Math.min(1, Math.max(0, (4800 - fx.downrange) / 1600))
+      ;(spark.material as THREE.PointsMaterial).opacity = far
+      ;(streak.material as THREE.LineBasicMaterial).opacity = far
       if (streak.visible) {
         const pos = streak.geometry.getAttribute('position') as THREE.BufferAttribute
         gagTmp.copy(ROCKET_UP).multiplyScalar(Math.cos(fx.pitch)).addScaledVector(DOWNRANGE, Math.sin(fx.pitch)).normalize()

@@ -6,7 +6,7 @@ import { registerLabel, remeasureLabels, unregisterLabel } from './labels'
 import type { Project } from '../content/schema'
 import { PLANET_LOOKS } from '../world/planetMaterial'
 
-function Label({ id, title, sub, featured, badge, onPick }: { id: string; title: string; sub?: string; featured: boolean; badge: string; onPick: () => void }) {
+function Label({ id, title, sub, featured, badge, active, onPick }: { id: string; title: string; sub?: string; featured: boolean; badge: string; active: boolean; onPick: () => void }) {
   const el = useRef<HTMLButtonElement>(null)
   const line = useRef<HTMLSpanElement>(null)
   useEffect(() => {
@@ -17,7 +17,7 @@ function Label({ id, title, sub, featured, badge, onPick }: { id: string; title:
   return (
     <>
       <span ref={line} className="plabel__line" aria-hidden="true" />
-      <button ref={el} type="button" className="plabel" data-id={id} aria-label={title} onClick={onPick} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={hover(true)} onBlur={hover(false)}>
+      <button ref={el} type="button" className="plabel" data-id={id} aria-label={title} tabIndex={active ? 0 : -1} onClick={onPick} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={hover(true)} onBlur={hover(false)}>
         <span className="plabel__num" aria-hidden="true">
           {badge}
         </span>
@@ -59,9 +59,9 @@ export function OrbitHud() {
     <>
       <div className={`labels${orbit || flight ? ' is-on' : ''}`} aria-hidden={!orbit}>
         {projects.map((p, i) => (
-          <Label key={p.id} id={p.id} title={p.title} sub={subline(p)} featured={p.featured} badge={String(i + 1)} onPick={() => director.focusProject(p.id)} />
+          <Label key={p.id} id={p.id} title={p.title} sub={subline(p)} featured={p.featured} badge={String(i + 1)} active={orbit} onPick={() => director.focusProject(p.id)} />
         ))}
-        <Label id="__home" title="Home" sub="Return to the surface" featured={false} badge="Home" onPick={() => director.returnHome()} />
+        <Label id="__home" title="Home" sub="Return to the surface" featured={false} badge="Home" active={orbit} onPick={() => director.returnHome()} />
       </div>
       <p className={`hint${orbit ? ' is-on' : ''}`}>
         Select a planet to view its project <i aria-hidden="true">·</i> Select the home planet to land
