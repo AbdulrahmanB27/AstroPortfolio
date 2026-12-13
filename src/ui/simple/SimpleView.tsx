@@ -113,6 +113,8 @@ export function SimpleView() {
     const bar = page.querySelector<HTMLElement>('.simple__bar')?.offsetHeight ?? 0
     const top = target.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - bar - 14
     page.scrollTo({ top, behavior: useApp.getState().reducedMotion ? 'auto' : 'smooth' })
+    // the keyboard goes with the reader: the next Tab is the first link of that section, not the bar's next one
+    document.getElementById(`simple-${id}-h`)?.focus({ preventScroll: true })
   }
   // with no 3D scene to go back to there is no way out to offer
   const leave = no3d ? null : () => director.setSimple(false)

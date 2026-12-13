@@ -21,8 +21,9 @@ export function ProbeSet() {
     tuneProp(gltf.scene, { shadows: false, env: 0.9 })
     const screen = gltf.scene.getObjectByName('Screen') as THREE.Mesh | undefined
     if (screen) {
-      const m = new THREE.MeshStandardMaterial({ color: '#07090c', roughness: 0.32, metalness: 0.1, emissive: '#0c0f14', emissiveIntensity: 0.6 })
-      screen.material = m
+      // the ground the project is read on: dark and even from every side. (As a glossy surface it caught the
+      // star: beside a planet at the wrong angle the whole screen went pale under the white text.)
+      screen.material = new THREE.MeshBasicMaterial({ color: '#0a0c10' })
     }
     return {
       screen,

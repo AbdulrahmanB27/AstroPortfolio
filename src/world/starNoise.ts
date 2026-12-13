@@ -4,9 +4,10 @@ import * as THREE from 'three'
  * Two small tiling textures that the star reads instead of evaluating noise per pixel (texture lookups compile
  * instantly and cost a fraction of analytic noise over a disc that fills the sky).
  *   starNoise  soft cloudy noise, for the corona's streamers
- *   starFlow   what bends the lines drawn on the star's surface: a stream function with its slope, and one
- *              more smooth field. The lines are contours of a field that these push around, so they need
- *              more steps than eight bits give: with 256 levels a contour wobbles from texel to texel.
+ *   starFlow   what bends the lines drawn on the star's surface: a stream function, where its flow carries
+ *              each point, and one more smooth field. The lines are contours of a field that these push
+ *              around, so they need more steps than eight bits give: with 256 levels a contour wobbles from
+ *              texel to texel.
  */
 const SIZE = 512
 const FLOW_SIZE = 512
@@ -140,11 +141,69 @@ function streamFunction(seed: number, out: Float32Array) {
   }
 }
 
+/** How long the stream function's flow carries a point: the cells it would cross on a slope of one. */
+const CARRY = 0.32
+const CARRY_STEPS = 6
+
+/**
+ * Where the flow along the stream function's contours carries each point, followed here, once, in small
+ * steps. The shader then moves the surface in one lookup, and the folds stay round however strong the swirl
+ * is. (Stepping along the slope in the shader, in one or two long steps, folds the surface over on itself
+ * where the swirl is strong, and the lines that cross such a fold come out as a flight of stairs.) The
+ * result is written the way the shader reads a slope: it turns (across, down) into the movement
+ * (down, -across), so 'across' holds minus the movement down and 'down' the movement across, in cells.
+ */
+function carried(stream: Float32Array, across: Float32Array, down: Float32Array) {
+  const perCell = FLOW_SIZE / FLOW_CELLS / 2
+  const texelsPerCell = FLOW_SIZE / FLOW_CELLS
+  const mask = FLOW_SIZE - 1
+  const slopeX = new Float32Array(FLOW_SIZE * FLOW_SIZE)
+  const slopeY = new Float32Array(FLOW_SIZE * FLOW_SIZE)
+  for (let y = 0; y < FLOW_SIZE; y++) {
+    for (let x = 0; x < FLOW_SIZE; x++) {
+      const i = y * FLOW_SIZE + x
+      slopeX[i] = (stream[y * FLOW_SIZE + ((x + 1) & mask)] - stream[y * FLOW_SIZE + ((x - 1) & mask)]) * perCell
+      slopeY[i] = (stream[((y + 1) & mask) * FLOW_SIZE + x] - stream[((y - 1) & mask) * FLOW_SIZE + x]) * perCell
+    }
+  }
+  // the value of a field between texels
+  const read = (field: Float32Array, x: number, y: number) => {
+    const x0 = Math.floor(x)
+    const y0 = Math.floor(y)
+    const fx = x - x0
+    const fy = y - y0
+    const r0 = (y0 & mask) * FLOW_SIZE
+    const r1 = ((y0 + 1) & mask) * FLOW_SIZE
+    const c0 = x0 & mask
+    const c1 = (x0 + 1) & mask
+    const top = field[r0 + c0] + (field[r0 + c1] - field[r0 + c0]) * fx
+    const bottom = field[r1 + c0] + (field[r1 + c1] - field[r1 + c0]) * fx
+    return top + (bottom - top) * fy
+  }
+  const step = (CARRY / CARRY_STEPS) * texelsPerCell
+  for (let y0 = 0; y0 < FLOW_SIZE; y0++) {
+    for (let x0 = 0; x0 < FLOW_SIZE; x0++) {
+      let x = x0
+      let y = y0
+      for (let k = 0; k < CARRY_STEPS; k++) {
+        // each step goes by the flow half a step on, so the path follows the contour round
+        const mx = x + 0.5 * step * read(slopeY, x, y)
+        const my = y - 0.5 * step * read(slopeX, x, y)
+        x += step * read(slopeY, mx, my)
+        y -= step * read(slopeX, mx, my)
+      }
+      const i = y0 * FLOW_SIZE + x0
+      across[i] = -(y - y0) / texelsPerCell
+      down[i] = (x - x0) / texelsPerCell
+    }
+  }
+}
+
 let cachedFlow: THREE.DataTexture | null = null
 
 /**
- * Red: the stream function. Green and blue: its slope across and down, for each noise cell (taken between
- * neighbouring texels, so it is the slope of the very values the shader reads). Alpha: a smooth field.
+ * Red: the stream function. Green and blue: where its flow carries a point (see 'carried'). Alpha: a smooth
+ * field.
  */
 export function starFlow(): THREE.DataTexture {
   if (cachedFlow) return cachedFlow
@@ -152,18 +211,16 @@ export function starFlow(): THREE.DataTexture {
   const field = new Float32Array(FLOW_SIZE * FLOW_SIZE)
   streamFunction(211, stream)
   smoothField(405, field)
+  const across = new Float32Array(FLOW_SIZE * FLOW_SIZE)
+  const down = new Float32Array(FLOW_SIZE * FLOW_SIZE)
+  carried(stream, across, down)
   const data = new Uint16Array(FLOW_SIZE * FLOW_SIZE * 4)
   const half = THREE.DataUtils.toHalfFloat
-  const perCell = FLOW_SIZE / FLOW_CELLS / 2
-  const wrap = (i: number) => (i + FLOW_SIZE) % FLOW_SIZE
-  for (let y = 0; y < FLOW_SIZE; y++) {
-    for (let x = 0; x < FLOW_SIZE; x++) {
-      const i = y * FLOW_SIZE + x
-      data[i * 4] = half(stream[i])
-      data[i * 4 + 1] = half((stream[y * FLOW_SIZE + wrap(x + 1)] - stream[y * FLOW_SIZE + wrap(x - 1)]) * perCell)
-      data[i * 4 + 2] = half((stream[wrap(y + 1) * FLOW_SIZE + x] - stream[wrap(y - 1) * FLOW_SIZE + x]) * perCell)
-      data[i * 4 + 3] = half(field[i])
-    }
+  for (let i = 0; i < FLOW_SIZE * FLOW_SIZE; i++) {
+    data[i * 4] = half(stream[i])
+    data[i * 4 + 1] = half(across[i])
+    data[i * 4 + 2] = half(down[i])
+    data[i * 4 + 3] = half(field[i])
   }
   // half floats, read between texels: every WebGL 2 device can do that. No smaller copies: the fields have
   // nothing in them that a distant star could alias.

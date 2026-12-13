@@ -391,6 +391,8 @@
 .sect h2 {
   flex: none;
   margin: 0;
+  /* a section link moves the keyboard here; the heading is not a control, so it is not ringed */
+  outline: none;
   font-family: var(--font-display);
   font-weight: 400;
   /* on the narrowest phone the longest heading still fits its column */
@@ -660,8 +662,7 @@
     scrollbar-width: none;
     gap: 0;
     margin-left: -8px;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent);
+    /* (no fade at its end: the five links fit from 320 px up, and a fade there dimmed the end of the last one) */
   }
   .simple__bar nav::-webkit-scrollbar {
     display: none;
@@ -733,6 +734,20 @@
   .simple__bar nav button::after {
     left: 5px;
     right: 5px;
+  }
+}
+/* at 320 px they did not: the last link ran under the way back. Closer links and a narrower way back, and
+   all five are whole */
+@media (max-width: 350px) {
+  .simple__bar nav button {
+    padding: 12px 3px;
+  }
+  .simple__bar nav button::after {
+    left: 3px;
+    right: 3px;
+  }
+  .simple__close {
+    padding: 10px 8px;
   }
 }
 

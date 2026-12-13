@@ -5,6 +5,7 @@ import { bindScreen } from './screenAnchor'
 import { useScrollCue } from './useScrollCue'
 import { useReading } from './useReading'
 import { ScreenCue } from './ScreenCue'
+import { wantsLightGround } from './pictureGround'
 import { assetUrl } from '../content/load'
 import { isSafeAsset, isSafeLink } from '../content/schema'
 
@@ -26,6 +27,8 @@ export function ProjectPanel() {
     return () => bindScreen('probe', null)
   }, [])
   useEffect(() => setShot(0), [id])
+  // the picture (by its address) that is dark artwork on a see-through ground, and so is shown on a light one
+  const [darkArt, setDarkArt] = useState('')
   useScrollCue(inner, [id, on])
   // a click on empty space steps back to the system view; the planet being looked at is not empty space
   useReading(ref, inner, on, [id], { go: () => director.closeProject(), keep: id })
@@ -48,12 +51,18 @@ export function ProjectPanel() {
       <button type="button" className={`backbtn${on ? ' is-on' : ''}`} onClick={() => director.closeProject()} tabIndex={on ? 0 : -1} aria-hidden={!on}>
         <span aria-hidden="true">←</span> Back to orbit
       </button>
-      <div ref={ref} className={`screen project${on ? ' is-on' : ''}${media.length ? ' has-media' : ' no-media'}${reading ? ' is-reading' : ''}`} aria-hidden={!on}>
+      <div ref={ref} className={`screen project${on ? ' is-on' : ''}${media.length ? ' has-media' : ' no-media'}${links.length ? '' : ' no-links'}${reading ? ' is-reading' : ''}`} aria-hidden={!on}>
         {project && (
           <article ref={inner} className="project__inner scrollcue" aria-label={project.title} tabIndex={on ? 0 : -1}>
             {current && (
               <figure className="project__media">
-                <img src={assetUrl(current.src)} alt={current.alt} loading="lazy" />
+                <img
+                  src={assetUrl(current.src)}
+                  alt={current.alt}
+                  loading="lazy"
+                  data-ground={darkArt === current.src ? 'light' : undefined}
+                  onLoad={(e) => wantsLightGround(e.currentTarget) && setDarkArt(current.src)}
+                />
                 {media.length > 1 && (
                   <div className="project__dots">
                     {media.map((m, i) => (

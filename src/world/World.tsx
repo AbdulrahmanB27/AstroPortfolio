@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useProgress } from '@react-three/drei'
 import { Bloom, EffectComposer, EffectGroup, FXAA, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { BlendFunction, Effect, ToneMappingMode, type BloomEffect } from 'postprocessing'
 import * as THREE from 'three'
@@ -11,7 +12,7 @@ import { HomeSet } from './HomeSet'
 import { SystemSet } from './SystemSet'
 import { CockpitSet } from './CockpitSet'
 import { ProbeSet } from './ProbeSet'
-import { FlightSet } from './FlightSet'
+import { FlightSet, flightState } from './FlightSet'
 import { app, useApp } from '../state/store'
 import { qa } from '../qa/params'
 
@@ -518,26 +519,42 @@ function AdaptiveDpr({ range, dpr, setDpr }: { range: { min: number; max: number
   return null
 }
 
+// the test handle (see App) gets the part of it that lives with the scene
+const handle = (window as unknown as { __portfolio?: Record<string, unknown> }).__portfolio
+if (handle) handle.flight = flightState
+
+/** Tells the loading screen how much of the scene's files have arrived. */
+function LoadProgress() {
+  const { progress } = useProgress()
+  useEffect(() => {
+    app().set({ loadProgress: progress })
+  }, [progress])
+  return null
+}
+
 export function World() {
   const range = useMemo(dprRange, [])
   const [dpr, setDpr] = useState(range.max)
   // behind the plain page nothing is seen, so nothing is drawn (once the scene has finished loading)
   const covered = useApp((s) => s.simple && s.sceneReady && !s.busy)
   return (
-    <Canvas
-      className="world"
-      flat
-      frameloop={covered ? 'never' : 'always'}
-      shadows={{ type: qa.debug.has('pcf') ? THREE.PCFSoftShadowMap : THREE.VSMShadowMap }}
-      dpr={dpr}
-      gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: qa.view !== null }}
-      camera={{ fov: 40, near: 0.1, far: FAR, position: [0, 2, 10] }}
-    >
-      <color attach="background" args={['#030407']} />
-      {qa.t === null && <AdaptiveDpr range={range} dpr={dpr} setDpr={setDpr} />}
-      <Suspense fallback={null}>
-        <Scene />
-      </Suspense>
-    </Canvas>
+    <>
+      <LoadProgress />
+      <Canvas
+        className="world"
+        flat
+        frameloop={covered ? 'never' : 'always'}
+        shadows={{ type: qa.debug.has('pcf') ? THREE.PCFSoftShadowMap : THREE.VSMShadowMap }}
+        dpr={dpr}
+        gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: qa.view !== null }}
+        camera={{ fov: 40, near: 0.1, far: FAR, position: [0, 2, 10] }}
+      >
+        <color attach="background" args={['#030407']} />
+        {qa.t === null && <AdaptiveDpr range={range} dpr={dpr} setDpr={setDpr} />}
+        <Suspense fallback={null}>
+          <Scene />
+        </Suspense>
+      </Canvas>
+    </>
   )
 }

@@ -1,5 +1,4 @@
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import { World } from './world/World'
+import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Chrome } from './ui/Chrome'
 import { useApp, app } from './state/store'
 import { loadPortfolio } from './content/load'
@@ -9,16 +8,21 @@ import { qa } from './qa/params'
 import { fx, rig } from './world/rig'
 import { systemRefs } from './world/orbits'
 import { screenDiscs } from './ui/labels'
-import { flightState } from './world/FlightSet'
+
+// The 3D scene (its libraries, models and textures) is a download of its own. It starts at once for a visitor
+// who arrives on the scene, and not before 3D is asked for by one who arrives on the plain page.
+const loadWorld = () => import('./world/World')
+const World = lazy(() => loadWorld().then((m) => ({ default: m.World })))
+if (!app().simple) void loadWorld().catch(() => undefined)
 
 // Test handle for automated QA (dev server and ?view= test states only; never a privileged API).
 if (import.meta.env.DEV || import.meta.env.VITE_QA === '1' || qa.view !== null) {
-  ;(window as unknown as Record<string, unknown>).__portfolio = { app: useApp, director, fx, rig, systemRefs, screenDiscs, timeline: activeTimeline, flight: flightState }
+  ;(window as unknown as Record<string, unknown>).__portfolio = { app: useApp, director, fx, rig, systemRefs, screenDiscs, timeline: activeTimeline }
 }
 
 /**
- * If the 3D scene throws while starting (the browser offers WebGL 2 but will not give a context, a model fails
- * to load), the visitor gets the plain page instead of an empty one.
+ * If the 3D scene throws while starting (the browser offers WebGL 2 but will not give a context, a model or the
+ * scene's own code fails to load), the visitor gets the plain page instead of an empty one.
  */
 class SceneGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -82,7 +86,9 @@ export function App() {
     <>
       {content && sceneWanted && (
         <SceneGuard>
-          <World />
+          <Suspense fallback={null}>
+            <World />
+          </Suspense>
         </SceneGuard>
       )}
       <Chrome />

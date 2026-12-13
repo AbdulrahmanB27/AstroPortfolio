@@ -18,10 +18,17 @@ export default defineConfig({
         admin: resolve(__dirname, 'admin/index.html'),
       },
       output: {
-        manualChunks: {
-          three: ['three'],
-          r3f: ['@react-three/fiber', '@react-three/drei', '@react-three/postprocessing', 'postprocessing'],
-          gsap: ['gsap'],
+        // React and the store have a file of their own: the plain page needs them, and must not have to
+        // download the 3D libraries to get them. Everything else from a package belongs to the 3D scene.
+        manualChunks(id) {
+          // (the build's own loader of later files goes with React, or the first file would fetch the 3D one for it)
+          if (id.includes('vite/preload-helper')) return 'react'
+          const pkg = id.replace(/\\/g, '/').split('/node_modules/').pop()
+          if (pkg === undefined || pkg === id.replace(/\\/g, '/') || /\.css$/.test(pkg)) return undefined
+          if (/^(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(pkg)) return 'react'
+          if (/^three\//.test(pkg)) return 'three'
+          if (/^gsap\//.test(pkg)) return 'gsap'
+          return 'r3f'
         },
       },
     },

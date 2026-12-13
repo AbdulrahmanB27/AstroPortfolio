@@ -1,5 +1,4 @@
 import { useEffect, useState, type MouseEvent } from 'react'
-import { useProgress } from '@react-three/drei'
 import { useApp } from '../state/store'
 import { director } from '../state/director'
 import { Console } from './Console'
@@ -9,6 +8,9 @@ import { SimpleView } from './simple/SimpleView'
 import { ResumePreview } from './ResumePreview'
 import { qa } from '../qa/params'
 
+/** What the way to the plain page is called wherever the 3D site offers it. */
+const PLAIN_LABEL = 'One-page portfolio'
+
 /** Designed load state: never a half-built scene. */
 function Loader() {
   const ready = useApp((s) => s.sceneReady)
@@ -16,7 +18,8 @@ function Loader() {
   const error = useApp((s) => s.contentError)
   const covered = useApp((s) => s.simple)
   const initials = useApp((s) => s.content?.profile.initials) || 'AB'
-  const { progress } = useProgress()
+  const no3d = useApp((s) => s.no3d)
+  const progress = useApp((s) => s.loadProgress)
   const [gone, setGone] = useState(false)
   const done = ready && mode !== 'boot'
   useEffect(() => {
@@ -39,6 +42,11 @@ function Loader() {
           <div className="loader__bar" aria-hidden="true">
             <i style={{ transform: `scaleX(${Math.max(0.04, (ready ? 100 : progress) / 100)})` }} />
           </div>
+          {!no3d && (
+            <button type="button" className="loader__plain" onClick={() => director.setSimple(true)} tabIndex={done || covered ? -1 : 0}>
+              {PLAIN_LABEL}
+            </button>
+          )}
         </>
       )}
     </div>
@@ -59,7 +67,7 @@ function Identity() {
   )
 }
 
-/** The two places in the scene, in order of weight. What each holds is shown on hover or focus. */
+/** The two places in the scene, in order of weight. What each holds is shown on hover or focus, and always on a touchscreen. */
 const MENU: { key: 'launch' | 'cockpit'; label: string; hint: string }[] = [
   { key: 'launch', label: 'Launch', hint: 'Explore the projects' },
   { key: 'cockpit', label: 'Enter the cockpit', hint: 'About · Skills · Resume · Contact' },
@@ -91,7 +99,7 @@ function HomeMenu() {
       </nav>
       {/* the plain page is a different view of the same content, not a place in the scene: a small switch, out of the way */}
       <button type="button" className={`simplelink${show ? ' is-on' : ''}`} data-key="simple" title="The whole portfolio on one page, without the 3D scene" onClick={() => director.setSimple(true)} tabIndex={show ? 0 : -1} aria-hidden={!show}>
-        Simple view
+        {PLAIN_LABEL}
       </button>
     </>
   )

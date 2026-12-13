@@ -72,7 +72,7 @@ const cue = (sel) =>
     return { text: el ? el.innerText.trim() : '', room: sc.scrollHeight - sc.clientHeight - Math.round(sc.scrollTop) }
   }, sel)
 /** The cue never claims there is more when there is not (and the other way round). */
-const honest = (c) => (/more/i.test(c.text) ? c.room > 6 : c.room <= 6 || /zoom in/i.test(c.text))
+const honest = (c) => (/more/i.test(c.text) ? c.room > 6 : c.room <= 6 || /tap to read/i.test(c.text))
 const scrollTop = (sel) => page.evaluate((s) => document.querySelector(s).scrollTop, sel)
 const skip = async () => {
   await page.waitForTimeout(500)
@@ -169,7 +169,7 @@ const c0 = await rect('.console')
 check('the mission computer is on screen', inView(c0, 2), JSON.stringify(c0))
 check('no zoom button is left', (await page.locator('.zoombtn').count()) === 0)
 const cue0 = await cue('.console')
-check('the cue says scrolling zooms in', /zoom in/i.test(cue0.text), JSON.stringify(cue0))
+check('the cue says a tap opens the display for reading', /tap to read/i.test(cue0.text), JSON.stringify(cue0))
 await shot('cockpit_default')
 await swipe(c0.x + c0.w / 2, c0.y + c0.h * 0.65, -160)
 await page.waitForTimeout(1100)

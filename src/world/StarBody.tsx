@@ -9,197 +9,218 @@ import { qa } from '../qa/params'
 import { app } from '../state/store'
 
 /**
- * The star, drawn the way the simple view's header draws it (tools/art/hero.mjs): a burnt orange ball, lit
- * from the upper left, crossed by bundles of fine gold lines with dotted lines in the open between them, and
- * a corona that feeds the bloom. The lines are the contours of a field that swirls carry along, and the
- * swirls drift, so the lines flow like slow ink while the whole star turns.
+ * The star, after the owner's concept: a burnt orange ball, lit from the upper left, covered in fine gold
+ * lines. The lines are the contours of a land of hills and hollows, as on a map: they close in rings, one
+ * inside the next, and no line ever meets another. It is layered as depth seen through: every fourth
+ * contour, the index line of a map, is gold and sharp, as if drawn on a top pane of clear glass; the contours
+ * between lie on panes under it, finer, softer and dimmer; and the ground goes down into the dark in the
+ * hollows. A corona feeds the bloom. Swirls carry the land along and drift, so the contours flow like slow
+ * ink. The star itself does not turn. Far off it is the same land drawn with less: the top pane's lines alone.
  */
 const SURF_VERT = /* glsl */ `
-varying vec3 vDir; varying vec3 vWorld; varying vec3 vN;
+varying vec3 vDir; varying vec3 vWorld; varying vec3 vN; varying float vRadius;
 void main(){
   vDir = normalize(position);
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
+  vRadius = length(mat3(modelMatrix) * position);
   vN = normalize(mat3(modelMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`
 
 const SURF_FRAG = /* glsl */ `
-uniform sampler2D tFlow; uniform float uTime; uniform float uGain; uniform float uLine;
-varying vec3 vDir; varying vec3 vWorld; varying vec3 vN;
-const float LINES = 96.0;                    // contour levels for each unit of the field
-const float BUNDLE = 13.0;                   // levels from one bundle of lines to the next
-const float DOTS = 400.0;                    // dots round the star on a dotted line
+uniform sampler2D tFlow; uniform float uTime; uniform float uGain; uniform float uLine; uniform float uPixel; uniform float uPlain;
+varying vec3 vDir; varying vec3 vWorld; varying vec3 vN; varying float vRadius;
+const float LINES = 36.0;                   // contour lines for each unit of the land's height
+const float LAND = 2.8;                     // hills of the land to the ball's radius
+const float WIDE = 0.8;                     // how far the wide swirl carries the land, and the finer one
+const float FINE = 0.6;
 const float CELLS = ${FLOW_CELLS}.0;                    // noise cells across the flow texture (starNoise.ts)
-const float TURN = 0.016;                    // the star's turning, radians a second: once round in six and a half minutes
-const vec3 SWEEP = vec3(0.2, 0.96, 0.18);   // the slope runs along the star's axis, a little off it
-const vec3 EAST = vec3(0.979, -0.204, 0.0); // two directions across that axis: the angle round it is the place along a line
-const vec3 NORTH = vec3(0.037, 0.177, -0.984);
+const float LOW = -0.42;                    // the land's heights, the deepest hollows to the highest ground
+const float HIGH = 0.42;
 const vec2 LIGHT = vec2(-0.8, 0.6);         // on the screen: the limb is brightest towards the upper left
 const float VEIL = 0.07;
 
 float hash(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
-// steady values strung along a number line, eased from one to the next
-float wave(float x){ float i = floor(x); float f = x - i; return mix(hash(i), hash(i + 1.0), f * f * (3.0 - 2.0 * f)); }
 
-// One swirl. A stream function lies in each of the three planes and the surface is carried along its
-// contours: that bends the lines into long folds without squeezing them together or pulling them apart, like
-// marbled ink. (A field of hills alone gives rings round every hill: a contour map.) Returns how far the
-// surface is carried, and the stream function itself; the three planes are blended, so there is no seam.
-vec4 swirl(vec3 p, vec3 w, float count, float seed){
+// One swirl, 'count' of its cells to the ball's radius. A stream function lies in each of the three planes and
+// the surface is carried along its contours: that draws the land out and folds it without squeezing it, like
+// marbled ink. Where the flow carries a point is worked out once, in the texture, so one lookup takes the
+// surface the whole way round a fold. Returns how far the surface is carried, and the stream function
+// itself; the three planes are blended, so there is no seam. 'field' is the texture's smooth field, read
+// from the same three places.
+vec4 swirl(vec3 p, vec3 w, float count, float seed, out float field){
   float s = count / CELLS;
   vec4 x = texture2D(tFlow, p.yz * s + seed);
   vec4 y = texture2D(tFlow, p.zx * s + seed + 0.37);
   vec4 z = texture2D(tFlow, p.xy * s + seed + 0.71);
-  return vec4(0.0, x.b, -x.g, x.r) * w.x + vec4(-y.g, 0.0, y.b, y.r) * w.y + vec4(z.b, -z.g, 0.0, z.r) * w.z;
+  field = x.a * w.x + y.a * w.y + z.a * w.z;
+  vec4 carried = vec4(0.0, x.b, -x.g, x.r) * w.x + vec4(-y.g, 0.0, y.b, y.r) * w.y + vec4(z.b, -z.g, 0.0, z.r) * w.z;
+  return vec4(carried.xyz / count, carried.w);
 }
-// the smooth field, read the same way
-float smoothAt(vec3 p, vec3 w, float s){
-  return texture2D(tFlow, p.yz * s + 0.13).a * w.x + texture2D(tFlow, p.zx * s + 0.52).a * w.y + texture2D(tFlow, p.xy * s + 0.86).a * w.z;
-}
-// The lines come in bundles: of every 'size' levels a run is drawn (45% to 80% of them) and the rest is left
-// open. 1 on a level that is drawn.
-float bundled(float level, float size){
-  float q = (level + 0.5) / size;
-  float n = floor(q);
-  float from = 0.04 + 0.12 * hash(n + size);
-  float to = from + mix(0.45, 0.8, hash(n * 1.37 + size + 40.0));
-  return step(from, q - n) * step(q - n, to);
+// The land's height at a point: hills and hollows of one size with gentler ground under them.
+float land(vec3 p, vec3 w){
+  float s = LAND / CELLS;
+  vec4 v = texture2D(tFlow, p.yz * s + 0.13) * w.x + texture2D(tFlow, p.zx * s + 0.52) * w.y + texture2D(tFlow, p.xy * s + 0.86) * w.z;
+  return v.r + 0.7 * (v.a - 0.5);
 }
 // the nearest line of a family: every k-th contour, the first of them o levels in
 float nearest(float lt, float k, float o){ return floor((lt - o) / k + 0.5) * k + o; }
-// The ink this pixel takes from one line, and how heavy that line is. No two lines are alike: each has its
-// own weight and sits a little off its even place, as lines drawn by hand do. A line keeps both in whichever
-// family draws it; lift (0..1) brightens it once the finer family has gone, its width stays.
-vec2 stroke(float lt, float line, float steep, float shown, float lift){
-  float away = abs(lt - line - 0.3 * (hash(line * 1.9 + 4.0) - 0.5)) / steep;   // pixels from the line
+// The contours are drawn as if on three panes of clear glass, one over the other. Every fourth contour, the
+// index line of a map, is on the top pane; the one halfway between two of those is on the middle pane; the
+// two left are on the deepest. So everywhere on the star dimmer lines lie between the bright ones, and
+// none crosses another. How deep a contour lies: 0, a half or 1.
+float paneOf(float line){
+  float k = floor(mod(line - 1.5, 4.0) + 0.5);            // 0 or 4 on an index line, 2 halfway between two
+  return mod(k, 2.0) > 0.5 ? 1.0 : (abs(k - 2.0) < 0.5 ? 0.5 : 0.0);
+}
+// The ink this pixel takes from one contour, that contour's own weight, and how deep it lies. A line on the
+// top pane is heavy and sharp; a deeper one is finer and out of focus. lift (0..1) is how far the finer
+// family has gone: the line is then drawn a little finer and fainter.
+vec3 stroke(float lt, float line, float steep, float shown, float lift){
+  float deep = paneOf(line);
+  float away = abs(lt - line) / steep;                    // pixels from the line
   float weight = hash(line * 3.7 + 17.0);
-  float halfWidth = mix(0.4, 0.95, weight * weight * weight) * uLine;
-  float ink = (1.0 - smoothstep(halfWidth - 0.6, halfWidth + 0.6, away)) * mix(0.62 + 0.38 * weight, 1.0, lift) * shown;
-  return vec2(ink, weight);
+  float halfWidth = mix(0.6, 0.46, deep) * (0.85 + 0.3 * weight) * uLine * (1.0 - 0.12 * lift);
+  float core = 1.0 - smoothstep(halfWidth - 0.55 - 0.5 * deep * uLine, halfWidth + 0.55 + 3.8 * deep * uLine, away);
+  return vec3(core * mix(1.0, 0.9, lift) * shown, weight, deep);
 }
 // Burnt brown, orange, a saturated yellow, cream only at the very top. The colours keep their blue low even
 // at the hottest, so the tone curve leaves them golden rather than white.
 vec3 ramp(float t){
   t = clamp(t, 0.0, 1.0) * 5.0;
-  vec3 c = mix(vec3(0.085, 0.016, 0.002), vec3(0.3, 0.054, 0.002), clamp(t, 0.0, 1.0));
+  vec3 c = mix(vec3(0.08, 0.025, 0.005), vec3(0.29, 0.071, 0.005), clamp(t, 0.0, 1.0));
   c = mix(c, vec3(0.72, 0.135, 0.004), clamp(t - 1.0, 0.0, 1.0));
   c = mix(c, vec3(1.08, 0.25, 0.012), clamp(t - 2.0, 0.0, 1.0));
-  c = mix(c, vec3(1.3, 0.5, 0.045), clamp(t - 3.0, 0.0, 1.0));
-  return mix(c, vec3(1.5, 0.86, 0.19), clamp(t - 4.0, 0.0, 1.0));
+  c = mix(c, vec3(1.32, 0.5, 0.035), clamp(t - 3.0, 0.0, 1.0));
+  return mix(c, vec3(1.55, 0.85, 0.12), clamp(t - 4.0, 0.0, 1.0));
 }
 
 void main(){
-  float rot = uTime * TURN;
-  float cr = cos(rot), sr = sin(rot);
-  vec3 d0 = normalize(vDir);
-  vec3 d = vec3(cr * d0.x + sr * d0.z, d0.y, -sr * d0.x + cr * d0.z);
-  vec3 w = pow(abs(d), vec3(4.0));
-  w /= (w.x + w.y + w.z);
+  vec3 d = normalize(vDir);
+  // Each of the three planes has its say by how squarely it faces the point. (A sharper change from plane to
+  // plane bends the surface once more where they change over, and the lines crossing there come out as a
+  // flight of stairs.)
+  vec3 w = d * d;
 
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 N = normalize(vN);
   float mu = clamp(dot(N, V), 0.0, 1.0);
   float out2 = 1.0 - mu * mu;                // 0 at the middle of the disc .. 1 at its limb
 
-  // A slope from pole to pole, carried along by three swirls, each finer than the last: the recipe of the
-  // header's drawing. The contours of a slope run on round the whole ball; the swirls fold them into long
-  // bundles with an eddy here and there. Each swirl drifts its own way, so the folds form and pass.
   float t = uTime;
-  float grain = length(fwidth(d));           // of the ball's radius, to a pixel
-  vec4 wide = swirl(d + t * vec3(0.0036, -0.0013, 0.0025), w, 1.5, 0.0);
-  vec3 at = d + wide.xyz * 0.19;
-  // A fold has to be some tens of pixels across to hold a few lines. A swirl whose folds would be smaller
-  // than that on the screen is eased out, so a far-off star has only the wide folds, drawn clean.
-  vec4 mid = swirl(at + t * vec3(-0.0031, 0.0018, 0.0035), w, 3.6, 0.31);
-  at += mid.xyz * 0.048 * (1.0 - smoothstep(0.0056, 0.0125, grain));
-  vec4 fine = swirl(at + t * vec3(0.0024, 0.0042, -0.0036), w, 8.5, 0.67);
-  at += fine.xyz * 0.007 * (1.0 - smoothstep(0.0026, 0.0059, grain));
-  float f = dot(at, SWEEP) + 0.2 * (smoothAt(at + t * vec3(0.0014, 0.0, -0.0014), w, 0.65) - 0.5);
+  // How much of the ball's radius a pixel covers here, worked out from the camera. (Read from the pixels
+  // around, it steps at every facet of the ball, and whatever tone leans on it shows the facets.)
+  float grain = length(cameraPosition - vWorld) * uPixel / vRadius * sqrt(1.0 + 1.0 / max(mu * mu, 0.01));
+  // The surface is carried along by two swirls, a wide one and a finer one. The star does not turn: each
+  // swirl drifts its own way, so the land they carry is drawn out, folded and let go, and its lines flow.
+  // The finer swirl's folds would be too small on a far-off star to hold a line, so there it is eased out.
+  // (By the pixels the star's radius covers: a larger or denser screen keeps it on a smaller star.)
+  float unused;
+  float broad;
+  vec4 wide = swirl(d + t * vec3(0.0025, -0.0009, 0.0018), w, 1.8, 0.0, broad);
+  vec3 base = d + wide.xyz * WIDE;
+  float close = 1.0 - smoothstep(0.0056, 0.0105, grain);
+  vec4 mid = swirl(base + t * vec3(-0.0017, 0.001, 0.0019), w, 3.4, 0.31, unused);
+  vec3 at = base + mid.xyz * (FINE * close);
+  // The land, read where the surface has been carried to, on wide rises and basins that stay where they are.
+  // The star's lines are its contours: rings round every hill and hollow, one inside the next, and no line
+  // ever meets another.
+  vec3 creep = t * vec3(0.0009, 0.0006, -0.0011);
+  float rise = 0.6 * (broad - 0.5);
+  float f = land(at + creep, w) + rise;
 
   // Where the folds are tighter than the screen can hold (a far-off star, the grazing view at the limb) the
   // field cannot be read from pixel to pixel: no line is drawn there, only the lines' average light.
-  float held = 1.0 - smoothstep(0.032, 0.07, length(fwidth(at)));
+  float held = 1.0 - smoothstep(0.07, 0.16, length(fwidth(at)));
 
-  // Lines of constant field, a steady width on the screen whatever the slope and however far the star is.
-  // Every fourth line and every sixteenth are families of their own: as the star shrinks and the lines would
-  // touch, the fine ones are let go and the fourth ones carry on, whole, then the sixteenth ones. Their
-  // bundles widen with them, so a far-off star is still a star of bundles.
+  // Contours, a steady width on the screen whatever the slope and however far the star is. Where they would
+  // touch (a steep slope) every second one is let go, then every second of those, down to every second index
+  // line. A far-off star is drawn with less: there the contours are let go by the star's size on the screen,
+  // sooner than they would touch, and evenly, so a line is whole or not there.
   float lt = f * LINES;
-  vec2 slope = vec2(dFdx(lt), dFdy(lt));
-  float steep = max(length(slope), 1e-5);    // contour levels crossed per pixel
-  float crowd = steep * uLine;
+  float steep = max(length(vec2(dFdx(lt), dFdy(lt))), 1e-5);    // contours crossed per pixel
+  // the contours to a pixel on a middling slope (measured), and that for a far-off star as if they ran three and a half times as close
+  float reach = 1.07 * LINES * grain * uLine;
+  float crowd = max(steep * uLine, reach * (3.6 - 2.6 * close));
   float gone1 = smoothstep(0.29, 0.43, crowd);
+  float gone2 = smoothstep(0.29, 0.43, crowd / 2.0);
   float gone4 = smoothstep(0.29, 0.43, crowd / 4.0);
-  float gone16 = smoothstep(0.29, 0.43, crowd / 16.0);
+  // the last lines stay until they would touch: the smallest star still has a few
+  float gone8 = smoothstep(0.3, 0.7, max(steep * uLine, reach) / 8.0);
   float n1 = nearest(lt, 1.0, 0.5);
-  float n4 = nearest(lt, 4.0, 1.5);
-  float n16 = nearest(lt, 16.0, 5.5);
-  float in1 = bundled(n1 - 0.5, BUNDLE);
-  float stray = (1.0 - in1) * step(0.9, hash(n1 * 5.3));                 // a line alone in the open
-  float in4 = mix(bundled(n4 - 0.5, BUNDLE), bundled(n4 - 0.5, BUNDLE * 4.0), gone1);
-  float in16 = mix(mix(bundled(n16 - 0.5, BUNDLE), bundled(n16 - 0.5, BUNDLE * 4.0), gone1), bundled(n16 - 0.5, BUNDLE * 16.0), gone4);
-  // a line across a flat patch would be a blot
-  float drawn = held * smoothstep(0.0015, 0.006, steep);
-  vec2 l1 = stroke(lt, n1, steep, max(in1, stray * 0.7) * (1.0 - gone1), 0.0);
-  vec2 l4 = stroke(lt, n4, steep, in4 * (1.0 - gone4), gone1);
-  vec2 l16 = stroke(lt, n16, steep, in16 * (1.0 - gone16), gone4);
-  vec2 line = l1.x > l4.x ? l1 : l4;
-  line = line.x > l16.x ? line : l16;
-  float ink = line.x * drawn;
+  // A line across a flat top would be a blot (flat for the star's size: a far-off star's slopes are all steep
+  // to the pixel). A far-off star lets its lines fade sooner: a ring a few pixels across is a stray mark there.
+  float drawn = held * smoothstep(mix(0.1, 0.03, close), mix(0.3, 0.18, close), steep * uLine / reach);
+  vec3 line = stroke(lt, n1, steep, 1.0 - gone1, 0.0);
+  // The thinned families are worked out only where the finer one is going: elsewhere they would draw the
+  // lines already drawn, at the same cost again.
+  if (gone1 > 0.0) {
+    vec3 l2 = stroke(lt, nearest(lt, 2.0, 1.5), steep, 1.0 - gone2, gone1);
+    if (l2.x >= line.x) line = l2;
+    if (gone2 > 0.0) {
+      vec3 l4 = stroke(lt, nearest(lt, 4.0, 1.5), steep, 1.0 - gone4, gone2);
+      if (l4.x >= line.x) line = l4;
+      if (gone4 > 0.0) {
+        vec3 l8 = stroke(lt, nearest(lt, 8.0, 1.5), steep, 1.0 - gone8, gone4);
+        if (l8.x >= line.x) line = l8;
+      }
+    }
+  }
+  // In the system view the star is plain, by the owner's word: its lines fade out as the system fades in,
+  // and the ground's light and dark even out with them.
+  float lined = 1.0 - uPlain;
+  float ink = line.x * drawn * lined;
 
-  // In the open most levels are dotted: dots of uneven size, a little off their places, some missing. A dot's
-  // place along its line is the angle round the star's axis, read at the nearest point of the line, so the
-  // dot stays round.
-  vec2 e = vec2(dot(at, EAST), dot(at, NORTH));
-  vec2 round = (e.x * vec2(dFdx(e.y), dFdy(e.y)) - e.y * vec2(dFdx(e.x), dFdy(e.x))) / max(dot(e, e), 1e-5) * (DOTS / 6.2831853);
-  float off = (lt - n1) / steep;             // pixels off the line
-  float place = atan(e.y, e.x) * (DOTS / 6.2831853) - off * dot(round, slope) / steep + hash(n1 * 2.9);
-  float gap = steep / max(abs(round.x * slope.y - round.y * slope.x), 1e-7);   // pixels from one dot to the next
-  float which = floor(place);
-  float id = mod(which, DOTS) + n1 * 31.0;
-  float along = abs(place - which - 0.5 - 0.3 * (hash(id + 0.21) - 0.5)) * gap;
-  float size = (0.42 + 0.7 * hash(id + 0.22)) * uLine;
-  // they thin out in clouds
-  float dotted = (1.0 - in1) * (1.0 - step(0.9, hash(n1 * 5.3))) * step(hash(id + 0.23), 0.3 + 0.62 * smoothstep(-0.22, 0.12, fine.w + 0.5 * mid.w));
-  float dotInk = (1.0 - smoothstep(size - 0.6, size + 0.6, length(vec2(off + (hash(id + 0.24) - 0.5) * 1.3 * uLine, along)))) * dotted
-               * smoothstep(2.4, 3.6, gap / uLine) * (1.0 - gone1) * drawn;
+  // where the folds are too tight to draw, what their lines would add
+  float veil = (1.0 - held) * VEIL;
 
-  // what the lines that were let go would add, seen from too far to tell them apart
-  float veil = max(gone1 * clamp(steep * 0.7, 0.0, VEIL), (1.0 - held) * VEIL);
-
-  // The body: burnt orange, mottled, darker away from the light and yellow towards the lit limb. Its tones
-  // step at the lines, as in marbling.
+  // The ground is the deep of the ball, seen through every pane: a burnt orange, hot towards the light. It
+  // is lightest under the high ground and goes down into the dark in the hollows, with no step anywhere,
+  // and the top pane's lines light it a little way to either side.
   vec3 nv = mat3(viewMatrix) * N;
   float facing = dot(nv.xy / max(length(nv.xy), 1e-4), LIGHT);
-  float lit = smoothstep(-0.55, 0.95, facing);            // 1 on the bright limb .. 0 opposite it
-  float toLight = smoothstep(0.55, 0.97, facing);
+  float towards = smoothstep(-0.55, 0.95, facing);        // 1 on the bright limb .. 0 opposite it
   float side = 0.5 + 0.5 * dot(nv.xy, LIGHT);
   float rim = sqrt(out2);
-  float mottle = wide.w * 0.9 + mid.w * 0.6;
-  float fineLines = 1.0 - gone1;
-  float tier = (wave(floor(lt + 0.5) * 0.23) - 0.5) * fineLines * held;
-  float shine = wave(n1 / BUNDLE / 2.2 + 7.0);            // some bundles are brighter than others
-  float tone = 0.26 + 0.2 * smoothstep(0.55, 1.0, side) - 0.12 * (1.0 - smoothstep(0.2, 0.6, side)) + (0.32 - 0.16 * side) * mottle;
-  tone += 0.2 * pow(rim, 6.0) * (0.3 + 0.7 * lit);
-  tone += 0.015 * tier;
-  tone += (0.1 * smoothstep(0.8, 0.95, rim) + 0.1 * pow(smoothstep(0.7, 1.0, rim), 2.0)) * toLight;
-  tone = min(tone, 0.8);                                   // the body stops at yellow
-  tone += 0.03 * in1 * fineLines * drawn;                  // a bundle lightens the ground it crosses
-  vec3 col = ramp(tone);
+  float height = smoothstep(LOW - 0.12, HIGH + 0.12, f);  // 0 in the deepest hollow .. 1 on the highest ground
+  float ground = 0.106 + 0.215 * pow(smoothstep(0.5, 0.95, side), 1.4);
+  float tone = ground * mix(0.62, 1.3, mix(0.5, height, held * lined));
+  // the lines' own light on the ground beside them, and what the lines let go would have added
+  float halo = (1.0 - smoothstep(0.0, 4.5 * uLine, abs(lt - nearest(lt, 4.0, 1.5)) / steep)) * (1.0 - gone4) * drawn * lined;
+  // (what the lines let go would have added is added evenly)
+  tone += ground * (0.15 * halo + 0.1 * max(gone1, uPlain) * held);
+  tone += 0.1 * pow(rim, 6.0) * (0.3 + 0.7 * towards);
+  // The lit limb. The light comes over the upper left edge: a crescent of white heat, widest towards the
+  // light and gone a sixth of the way round on either side, yellow inside it, fading a long way into the
+  // orange. (How far a point lies outside a circle the size of the disc, set a little away from the light.)
+  // The lines run on through it.
+  vec2 onDisc = nv.xy / max(length(nv.xy), 1e-4) * rim;
+  float nearLight = length(onDisc + LIGHT * 0.2);
+  float hot = smoothstep(1.11, 1.19, nearLight);
+  tone += 0.36 * pow(smoothstep(0.78, 1.12, nearLight), 1.3) + 0.4 * hot;
+  tone = clamp(tone, 0.05, 0.64 + 0.36 * smoothstep(1.02, 1.12, nearLight));   // the body stops at a hot orange, all but the lit limb
+
+  vec3 col = ramp(tone) * (1.0 + 0.35 * hot);            // the crescent is hotter than the colours go
   col = mix(col, ramp(0.72 + 0.1 * rim), veil);
-  // The lines are gold, always lighter than the ground they cross, and uneven: a line swells and fades along
-  // its length, and some bundles are brighter than others.
-  float run = 0.7 + 0.3 * smoothstep(-0.2, 0.2, mid.w - 0.6 * wide.w);
-  float mark = max(ink * mix(run, 1.0, gone1), dotInk);
-  col = mix(col, ramp(max(0.68 + 0.08 * line.y + 0.16 * shine, tone + 0.2)), mark);
-  // the lit limb: a crescent of light that grows to the edge, the lines brightening into it
-  float crescent = pow(smoothstep(0.88, 0.985, rim), 2.0) * smoothstep(0.3, 0.9, facing);
-  col = mix(col, ramp(1.0) * 1.12, crescent);
-  // the limb itself, all the way round: a band of light with a thin hot edge
-  float band = smoothstep(0.81, 1.0, out2);
-  col = mix(col, ramp(0.86), band * band * (0.25 + 0.4 * lit) * (1.0 - crescent));
-  col = mix(col, ramp(1.0), smoothstep(0.962, 0.99, out2) * (0.7 + 0.3 * lit));
+  // edge-on at the limb the lines would run together, so most of their ink goes there; not on the lit side,
+  // where they run on into the light
+  float edgeOn = 1.0 - 0.6 * smoothstep(0.95, 0.995, rim) * (1.0 - smoothstep(1.02, 1.1, nearLight));
+  // The top pane's lines are gold; the middle pane's a hot orange; the deepest pane's a dim one, half lost
+  // in the ground. Every line is lighter than the ground it crosses, and all of them are dimmer down in the
+  // hollows. A line swells and fades a little along its length.
+  float swell = 0.75 + 0.25 * smoothstep(-0.2, 0.2, mid.w - 0.6 * wide.w);
+  float lower = min(2.0 * line.z, 1.0);                   // 0 on the top pane, 1 on the two under it
+  float lowest = max(2.0 * line.z - 1.0, 0.0);
+  float mark = 0.9 * ink * mix(swell, 1.0, gone1) * edgeOn * mix(mix(1.0, 0.7, lower), 0.46, lowest) * (0.72 + 0.28 * height);
+  float lineTone = mix(mix(max(0.68 + 0.08 * line.y, tone + 0.27), max(0.41, tone + 0.1), lower), max(0.3, tone + 0.05), lowest);
+  // on the hot limb the ground is as light as the colours go: there the lines burn brighter than that
+  vec3 gold = ramp(lineTone) * (1.0 + 1.2 * max(lineTone - 1.0, 0.0));
+  col = mix(col, gold, mark);
+  // the limb itself, all the way round: a narrow glow with a thin hot edge
+  float band = smoothstep(0.9, 1.0, out2);
+  col = mix(col, ramp(0.62), band * band * (0.08 + 0.22 * towards));
+  col = mix(col, ramp(0.82 + 0.18 * towards), smoothstep(0.962, 0.99, out2) * (0.7 + 0.3 * towards));
 
   col *= uGain;
   // the very edge melts into the corona
@@ -261,7 +282,7 @@ export function StarBody() {
     const surfMat = new THREE.ShaderMaterial({
       vertexShader: SURF_VERT,
       fragmentShader: SURF_FRAG,
-      uniforms: { tFlow: { value: starFlow() }, uTime: { value: 0 }, uGain: { value: 1.0 }, uLine: { value: 1.0 } },
+      uniforms: { tFlow: { value: starFlow() }, uTime: { value: 0 }, uGain: { value: 1.0 }, uLine: { value: 1.0 }, uPixel: { value: 0.001 }, uPlain: { value: 0 } },
     })
     const coronaMat = new THREE.ShaderMaterial({
       vertexShader: BILL_VERT,
@@ -274,10 +295,14 @@ export function StarBody() {
     return { surfMat, coronaMat }
   }, [])
 
-  useFrame(({ camera, gl }) => {
+  useFrame(({ camera, gl, size }) => {
     surfMat.uniforms.uTime.value = fx.time
-    // a line is about a point and a half wide: more pixels on a dense screen
-    surfMat.uniforms.uLine.value = Math.min(2, Math.max(1, gl.getPixelRatio()))
+    surfMat.uniforms.uPlain.value = fx.system
+    // a line is about a pixel wide, and on a dense screen a little more: finer there than a point
+    surfMat.uniforms.uLine.value = Math.min(2, Math.max(1, 0.8 * gl.getPixelRatio()))
+    // the angle one pixel of the picture covers
+    const fov = (camera as THREE.PerspectiveCamera).fov ?? 50
+    surfMat.uniforms.uPixel.value = (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2)) / (size.height * gl.getPixelRatio())
     coronaMat.uniforms.uTime.value = fx.time
     // inside the cockpit the window only shows the zone right at the limb: keep space dark there
     coronaMat.uniforms.uGain.value = app().mode === 'cockpit' ? 0.16 : 1

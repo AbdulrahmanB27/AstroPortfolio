@@ -58,13 +58,14 @@ Schema, defaults and validation: [`src/content/schema.ts`](src/content/schema.ts
 ## How to experience it
 
 - **First minute:** a short approach to the home planet (any key or *Skip* ends it), then a menu of two
-  places, the larger one first. Pointing at a button says what it holds.
+  places, the larger one first. Pointing at a button says what it holds (a touchscreen always shows it).
 - **Launch:** the projects. Drag to turn the system, wheel or pinch to zoom, pick a planet or its
   label (phones also get a project index). A survey probe brings up the project display. `Esc`, the *Back*
   pill or a click on empty space steps back.
 - **Enter the cockpit:** walk up to the lander, the hatch opens, the mission computer wakes with About,
   Skills, Resume and Contact. *Exit cockpit* or `Esc` returns to the surface.
-- **Simple view** (the small text in the corner): the whole portfolio on one page with no 3D, drawn bold
+- **Simple view** (the small text in the corner, *One-page portfolio*, also offered while the scene
+  loads): the whole portfolio on one page with no 3D, drawn bold
   after the owner's concept. The header is about half the window: the name, its last word largest with an
   orbit drawn across it, beside a drawing of the star rising behind a ridge where the astronaut sits; the
   projects begin in the first screen. On a wide window (1280 px by 620 px and up) the scroll carries the
@@ -113,6 +114,7 @@ tools/art/hero.mjs               the simple view's drawn star, and the ridge and
 tools/art/drawn/                 the two drawings it lays together: the ridge, and the astronaut cut out
 tools/art/planets.mjs            the planets' surface maps: seven grey cube maps, made once
 tools/art/resume.mjs             the resume's pages as pictures, made from the PDF (run by the build)
+tools/art/sitepictures.mjs       pictures of the site taken from the site: the link preview, the AstroPortfolio project's two
 tools/art/planeticons.mjs        the projects' planets as pictures for the simple view, drawn by the 3D
                                  scene's own material (planeticons.html is the page it opens)
 tools/qa/                        screenshot harness and automated tests
@@ -166,6 +168,12 @@ node tools/art/planets.mjs                  # redraw the planets' surface maps (
 node tools/art/planeticons.mjs              # redraw the simple view's planet pictures (dev server running);
                                             # run it after a planet's type, seed or colours change
 node tools/art/resume.mjs                   # the resume's pages as pictures (the build runs this first)
+node tools/art/sitepictures.mjs             # retake the link preview and the AstroPortfolio project's two
+                                            # pictures from the site itself (dev server running; --out <dir> to look first)
+node tools/qa/simpleload.mjs                # the built simple view fetches nothing of the 3D scene (run after a build)
+node tools/qa/keyboard.mjs                  # Tab only reaches what can be seen; cockpit tabs; section links
+node tools/qa/loading.mjs                   # the loading screen offers the one-page portfolio, and it works
+node tools/qa/launch-trace.mjs              # the launch a frame at a time: fails if a speed changes abruptly (--alt, --size 390x844, --table)
 node tools/art/hero.mjs                     # redraw the simple view's star, and lay the drawn ridge and
                                             # astronaut (tools/art/drawn/) together; --only sun or ground;
                                             # --drawn <dir> and --out <dir> try other drawings without replacing any
