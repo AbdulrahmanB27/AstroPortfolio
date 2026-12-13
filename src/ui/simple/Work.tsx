@@ -4,6 +4,7 @@ import { assetUrl } from '../../content/load'
 import { isSafeAsset, isSafeLink, type Project } from '../../content/schema'
 import { CHART, DOCKED_GROWS, chartSystem, labelType, turningAt, turningSystem, type Side } from '../systemChart'
 import { Planet } from './Planet'
+import { wantsLightGround } from '../pictureGround'
 import { addRail } from './useScrollFx'
 
 /** Type, year and role. Each is its own piece, so a narrow line breaks between them and never inside one. */
@@ -105,33 +106,6 @@ function ChartFoot({ hint, at, count, onStep }: { hint: string; at: number; coun
       )}
     </div>
   )
-}
-
-/**
- * Dark artwork on a see-through ground (a wordmark, an icon) cannot be seen on a dark page. Read once, from a
- * few of the picture's pixels when it has loaded: is a good part of it see-through, and is what is drawn dark?
- */
-function wantsLightGround(img: HTMLImageElement): boolean {
-  try {
-    const n = 12
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = n
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return false
-    ctx.drawImage(img, 0, 0, n, n)
-    const px = ctx.getImageData(0, 0, n, n).data
-    let drawn = 0
-    let light = 0
-    for (let i = 0; i < px.length; i += 4) {
-      const a = px[i + 3] / 255
-      drawn += a
-      light += (a * (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2])) / 255
-    }
-    return drawn > 0 && drawn < n * n * 0.85 && light / drawn < 0.5
-  } catch {
-    // a picture from another site may not be read: it keeps the frame's own ground
-    return false
-  }
 }
 
 function Picture({ src, alt }: { src: string; alt: string }) {

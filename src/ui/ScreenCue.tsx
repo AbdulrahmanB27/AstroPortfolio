@@ -6,7 +6,10 @@
 export function ScreenCue() {
   return (
     <>
-      <span className="cue cue--zoom">Scroll to zoom in ↓</span>
+      <span className="cue cue--zoom">
+        <i>Scroll to zoom in ↓</i>
+        <b>Tap to read</b>
+      </span>
       <span className="cue cue--more">Scroll for more ↓</span>
       <span className="cue cue--out">
         <i>Esc or scroll up to zoom out</i>

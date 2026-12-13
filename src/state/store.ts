@@ -26,6 +26,8 @@ interface AppState {
   contentError: string | null
   draftPreview: boolean
   sceneReady: boolean
+  /** How much of the 3D scene's files have arrived, 0 to 100. */
+  loadProgress: number
   gridOn: boolean
   reducedMotion: boolean
   flightUnlocked: boolean
@@ -71,6 +73,7 @@ export const useApp = create<AppState>((set) => ({
   contentError: null,
   draftPreview: false,
   sceneReady: false,
+  loadProgress: 0,
   gridOn: false,
   reducedMotion: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   flightUnlocked: false,

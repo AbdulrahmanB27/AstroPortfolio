@@ -233,10 +233,13 @@ export function Console() {
   useReading(ref, body, on, [content])
 
   if (!content) return null
+  // the arrow keys move along the tabs, and the keyboard's place moves with the tab that is chosen
   const onKey = (e: React.KeyboardEvent) => {
-    const i = TABS.indexOf(tab)
-    if (e.key === 'ArrowRight') useApp.getState().set({ tab: TABS[(i + 1) % TABS.length] })
-    if (e.key === 'ArrowLeft') useApp.getState().set({ tab: TABS[(i + TABS.length - 1) % TABS.length] })
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]
+    useApp.getState().set({ tab: next })
+    document.getElementById(`tab-${next}`)?.focus()
   }
   return (
     <>
