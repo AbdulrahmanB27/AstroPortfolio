@@ -1369,6 +1369,9 @@ just a little bit of texture, then commit, merge, and release".
       The ground follows the land the near star's lines trace, so the two views are one star, and it moves
       the same slow way. No lines, no step of tone. The near star is unchanged (the term is zero there).
 - [x] `CLAUDE.md` brought in step. Checks in `tasks/verification.md`.
-- [x] The owner asked for commit, merge and release with this change: it goes out with the two star rounds
+- [x] Shown the released texture and asked whether it was the right amount, the owner answered "A bit
+      more": `MARBLE` is now 0.3. Asked whether to release it, they answered "Release it": it goes out in the
+      commit that carries this line.
+- [x] The owner asked for commit, merge and release with this change (the texture at 0.2): it goes out with the two star rounds
       before it (sections 26 and 27), which were never committed. The pull request that carries this commit
       records the result.
