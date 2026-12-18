@@ -1521,3 +1521,197 @@ of the climb and back to 0 as the lander nears the star.
 
 Rule:
 A thing that appears during a move fades in over part of the move; a bare switch is for things too small to see.
+
+## Lesson: Depth bought with brightness is loudness
+
+Problem:
+The star's layers were brought back by making the top pane's lines gold and heavy. The owner's answer:
+"not layered enough, nor subtle enough". One change had missed both things they wanted.
+
+Root Cause:
+Everything on the star followed the same land: the lines were its contours and the ground's light and dark
+was its height. Nothing lay behind the lines and went its own way, so the only thing that could say "in
+front" was a brighter line, and a brighter line is a louder star.
+
+Correct Pattern:
+Put something under the lines that does not follow them (a soft glow in patches of its own, drifting its own
+way), light the deep lines by it, and draw each pane as a sheet of its own with its own focus. Keep the
+bright lines few and thin.
+
+Rule:
+When a thing must be both deeper and quieter, the depth has to come from what lies behind, not from contrast in front.
+
+## Lesson: A layer too faint to see is no layer, and a patch too strong is a stain
+
+Problem:
+The first quiet versions had deep lines so faint that an outside reader scored them the least layered of
+all ("the deep pane is almost missing"), and their strong dark patches read "as stains or dirt".
+
+Root Cause:
+I judged them enlarged, where the faint lines can be seen. At the page's size they are gone, and what is
+left is bright lines on a blotched ground.
+
+Correct Pattern:
+Every pane stays plainly visible at the page's size. Quiet comes from fewer bright lines and from open
+ground between bundles of lines, and the patches under the panes stay mild.
+
+Rule:
+Judge a layered thing at the size it is seen: each layer must be findable there, or it does not count.
+
+## Lesson: Lines spread evenly are busy; gathered lines with open ground are calm
+
+Problem:
+Four panes of evenly spread contours were quieter than before but no more layered to outside readers, and
+one called them a map with line weights.
+
+Root Cause:
+Evenly spread, the dim lines fill every gap between the bright ones, so the eye finds no rest and no
+"behind". The concept, and the earlier star the owner called "pretty close", have lines gathered in bundles
+with open dark ground between.
+
+Correct Pattern:
+Terrace the land: gather most of the contours beside each top-pane line and leave the ground between two
+bundles nearly level. They are still contours of one land, so they still close in rings and never cross.
+Two readers then scored it the most layered and the quietest of the set.
+
+Rule:
+Before changing tones again, look at where the lines are: spacing carries as much of the look as brightness.
+
+## Lesson: A slope read from the pixels around cannot follow a change within a few pixels
+
+Problem:
+With the contours gathered into bundles, the soft deep lines came out stippled, like dots.
+
+Root Cause:
+A line's width on the screen was worked out from how fast the contour number changes between neighbouring
+pixels (`dFdx`, `dFdy`). In a bundle that rate changes within three or four pixels, and the reading is taken
+over blocks of two.
+
+Correct Pattern:
+Read the slope from the smooth land, and multiply by how much the terracing gathers the contours at that
+point, which is known exactly (`closer` in `StarBody.tsx`).
+
+Rule:
+Take screen derivatives of the smoothest thing available and apply sharp remapping to the result by formula.
+
+## Lesson: Two variants that should differ and do not: the knob is capped somewhere
+
+Problem:
+Several variants meant to test the blur of the deep lines measured the same to the last digit.
+
+Root Cause:
+The blur was capped at a share of the gap to the next contour of any pane, and the cap was already the
+smaller number, so the knob did nothing.
+
+Correct Pattern:
+Each pane is drawn as a sheet of its own and its blur is capped by the gap to the next line of the same
+pane, which is two to eight times wider.
+
+Rule:
+Before reading a set of variants, check by measure that they differ; if two are identical, find the cap before tuning further.
+
+## Lesson: A blind reader's score is only good inside its own read
+
+Problem:
+The same picture of the live star was scored 8, 7.5, 4, 8, 4 and 6 for "layered" by six readers.
+
+Root Cause:
+Each reader sets a scale from the pictures in front of them. A score says where a picture stands in that
+set, not how good it is.
+
+Correct Pattern:
+Put the version to beat in every read, compare ranks within a read, ask for direct pairwise comparisons, and
+run more than one read before believing a result. Report the spread, not the best number.
+
+Rule:
+Never compare scores across reads; compare places within a read, and repeat the read.
+
+## Lesson: Turning everything down together drops the faintest layer first
+
+Problem:
+The owner called the star's layering good and asked for its lines to be "almost like undertones". Scaling
+every pane's lines down together gave an undertone, and two readers scored its layering 4 and 5 against 8
+for the star before: the deep panes had gone under what the eye can see, and one kind of line was left.
+
+Root Cause:
+The layering rests on telling two kinds of line apart, a crisp one in front and a soft one behind. The
+soft kind was already the faintest, so it was the first to vanish. Making the soft kind relatively stronger
+instead read as ribbing, which is more visible, not less.
+
+Correct Pattern:
+Give each pane's lines a fixed step above the ground under them (so they are equally faint on the dark and
+the light side), turn the top pane down the most, and stop at the strength where two kinds of line can
+still be told apart. Show the owner the next strength on either side.
+
+Rule:
+When one quality is praised and another is to be turned down, find by measure where the first starts to go, stop there, and say so.
+
+## Lesson: A tone that follows faint lines reads as shading
+
+Problem:
+With the lines turned down, dark lobes appeared along some of them, like dents lit from one side.
+
+Root Cause:
+The land's deepest hollows were darkened, with an edge that followed a contour. Strong lines had hidden
+that edge. The owner has turned relief and shading down before.
+
+Correct Pattern:
+The hollows are now a shade darker over a wide, soft range. The ground's light and dark comes almost wholly
+from the glow that does not follow the lines.
+
+Rule:
+When a loud thing is turned down, look again at everything it was hiding.
+
+## Lesson: Sliding is ink; changing shape where it stands is plasma
+
+Problem:
+The owner asked for the star to move like plasma, "like that of lava lamps or plasma tubes or plasma
+globes". It moved like ink.
+
+Root Cause:
+Every moving part was one fixed pattern read at a place that drifted, so shapes kept their form and slid.
+
+Correct Pattern:
+Lay two patterns together, one rising and one sinking, and draw the contours of their sum. Where two hills
+pass the ground swells; where a hill passes a hollow it sinks away. Rings are born, join and part where they
+stand, and nothing travels across the ball. The glow under the lines is built the same way.
+
+Rule:
+For a body of fluid, make shapes change in place by adding patterns that move against each other; a single pattern moved along is a flow.
+
+## Lesson: Try a new measure on two cases known to differ
+
+Problem:
+I wrote a measure to split the star's motion into sliding and change of shape. It gave 88% to 96% "shape"
+for the old motion and the new alike.
+
+Root Cause:
+Thin lines that move by more than their own width no longer overlap at any single shift, so nearly all
+change counted as change of shape.
+
+Correct Pattern:
+I dropped the number and judged the motion from frames taken a few seconds apart, where rings can be seen
+to appear, join and close, and gave the owner the motion as a clip.
+
+Rule:
+Before quoting a new measure, check that it separates two cases you already know to be different.
+
+## Lesson: Judge a small thing's texture at the size it is seen
+
+Problem:
+The owner asked for "just a little bit of texture" on the star in the system view. My first two textures
+(soft patches of glow, a fine grain) looked like something in an enlarged cut-out and were invisible on the
+star as a visitor sees it, some 125 pixels across.
+
+Root Cause:
+Both were tuned for the near star, which fills the window. On a small ball a faint, broad patch is a
+smudge and a fine grain is below what the eye separates. The first sheet I looked at was scaled down as
+well, which hid the difference between the candidates altogether.
+
+Correct Pattern:
+Cut the object out at one screen pixel to one picture pixel, at every size it takes (here three zooms),
+and choose there. Enlarge only to check for flaws. What showed at that size was the land's own height as
+tone: features a quarter of the ball across, folded by the swirls.
+
+Rule:
+Choose a texture at the object's real size on the screen; a sheet scaled up or down is for finding flaws, not for choosing.
