@@ -1106,7 +1106,177 @@ Short of the ask, or not checked:
   watching it on another machine.
 - The PDF resume still prints MyKitchen's old address. MyKitchen still has no product screenshots.
 
+## The star, more layered and more subtle (2026-12-17, scratch `r16`, pictures `round13`)
+
+Asked: "no, its not layered enough, nor subtle enough". Only `src/world/StarBody.tsx` changed.
+
+Measured on the same patch of the surface star (300 by 200 pixels at 1672 by 941, `r16/colours.mjs`).
+Busy is the mean contrast between neighbouring pixels: lower is quieter.
+
+| | dark | middle | light | brightest 1% | lines to ground | busy |
+|---|---|---|---|---|---|---|
+| the concept | 63 | 84 | 142 | 196 | 2.27 | 16.6 |
+| bold (first contour star) | 56 | 79 | 130 | 183 | 2.26 | 25.5 |
+| subtle (layers missed) | 56 | 75 | 112 | 152 | 1.99 | 17.7 |
+| live (released 2026-12-12) | 60 | 78 | 114 | 169 | 2.14 | 17.0 |
+| four panes, evenly spread | 57 | 83 | 117 | 169 | 1.96 | 15.1 |
+| **new: four panes in bundles** | 56 | 80 | 116 | 170 | 2.05 | **13.5** |
+
+So the new star is a fifth less busy than the live one, with the gold lines as bright as before.
+
+Blind reads. Each reader was a fresh agent given unlabelled pictures (whole star and one patch enlarged), the
+concept's star and the owner's own words, and scored layered and loud from 1 to 10. Scores only compare
+inside one read: the live star alone was scored 8, 7.5, 4, 8, 4 and 6 for layers.
+
+| read | live star | best of the new at the time | what it taught |
+|---|---|---|---|
+| 1 | 7 layered, 8 loud | 5 layered, 3 loud | deep lines too faint read as flat; strong patches as stains |
+| 2 | 7.5, 7 | 6.5, 4 | quieter, not more layered; widen the gap in focus |
+| 3 | 4, 7 | 6, 4 | first read to put a new one above the live star |
+| 4 | 8, 8 | 7, 3.5 | "really reads as layered, but only moderately" |
+| 5, bundles | 4, 8 | 7, 4 | bundled version first on both counts |
+| 6, final | 6, 6 | **8, 3** (and 9 for topography) | "clearly more layered and clearly more subtle" than the live star |
+
+In no read did a reader find a line crossing another or a stripe round the ball in the new star. The last
+reader's weakest point for it: at the page's size the deepest lines are faint, so part of the layering only
+shows enlarged.
+
+Checks, all on the final tree, one after another with no edit in between (41 steps, every one exit 0):
+type check; frame rate twice (home 59 and 57.6 with one long frame in the second pass, cockpit 60 and 60,
+system 60 and 60, project 60 and 60, flight 60 and 59.8, system with 12 projects 60 and 60); the surface star at
+two times, the system view near and far, turned, on the dense screen and at a phone's size; the launch at six
+moments (the lines thin out pane by pane and are gone before the system view settles); motion (the surface
+star changes by 0.93 to 0.96 of 255 a frame, the system view by 0.24 to 0.25, no jump); touch hints, project
+displays, glare, the bar, keyboard, loading, reading, phone, menu, simple view, scroll cost, no 3D, schema,
+planets, panels, bad pixels; Firefox; three journeys (laptop, phone, Firefox); secrets; the launch trace three
+ways (PASS: no speed changes abruptly); pacing in Chrome and Firefox; build; the simple view's downloads.
+The two "Launch x Explore the projects" notes at 844 by 390 and 1024 by 768 were there before this round.
+
+After the checks the shader was swapped for a copy with knobs to take the three pictures in
+`star_directions.jpg`, then put back; `cmp` says the file is the checked one byte for byte, and it type checks.
+
+Not verified:
+- The owner has not seen it. Outside readers rank it first, but they were not the owner three times before.
+- Enlarged ten times, the flat middle of a closed ring still shows a few faint level streaks. They cannot be
+  seen at the page's size and no reader named them in the final version.
+- No real phone, no Safari (as before).
+
+## The star: lines as undertones, movement like plasma (2026-12-18, scratch `r17`, pictures `round14`)
+
+Owner, on the star of 2026-12-17: "the layering is good, but make them still more subtle and less visible.
+They should be almost like undertones (thats not the right word to describe it). Plus the movement should
+feel like plasma. Kind of like that of lava lamps or plasma tubes or plasma globes. But obviously still
+being slow".
+
+What changed (`src/world/StarBody.tsx` only): a line is the ground under it made a step lighter (top pane
+0.44, then 0.18, 0.11, 0.07) laid on thinly, not a colour of its own; the top pane's lines are 15% thinner
+and the deep panes' a fifth softer; the hollows are 7.5% darker over a wide range (they were 30% with a firm
+edge); the glow's patches are larger, softer and milder. The land is the sum of two lands, one rising and
+one sinking, and so is the glow; the swirls drift at under half their speed and their pull swells and eases
+by a fifth.
+
+Measured on one 300 by 200 patch of the surface view (luminance median / 90th / 99th percentile, lines to
+ground, mean local contrast):
+
+| star | p50 / p90 / p99 | lines / ground | local contrast |
+|---|---|---|---|
+| 2026-12-17 (owner: layering good, lines too visible) | 80 / 116 / 170 | 2.05 | 13.5 |
+| new | 70 / 94 / 132 | 1.86 | 5.8 |
+| one step fainter (A in `star_directions.jpg`) | 69 / 91 / 130 | 1.84 | 4.4 |
+| one step stronger (C) | 71 / 97 / 138 | 1.90 | 7.5 |
+
+On the phone (390 by 844 at 3x) local contrast fell from 15.3 to 5.7, on the dense desktop (2x) from 12.0
+to 4.0.
+
+Five blind reads (a reader who had not seen the code, unlabelled pictures, whole and enlarged; scores only
+compare within one read). Visible / layered, out of 10:
+
+| read | star of 12-17 | candidates |
+|---|---|---|
+| A | 7.5 / 8.5 | lines scaled down together, three strengths: 4.5 / 6.5, 3 / 4, 2 / 2.5 |
+| B | 8 / 8 | the same three: 5 / 6, 3.5 / 5, 3 / 4 |
+| C | 8 / 9 | 4.5 / 6, and three in the new manner: 4 / 5, 3 / 4, 3 / 3 |
+| D | 8 / 8 | 5 / 6, 5 / 6, 4 / 5, 3 / 4 |
+| E (final) | 8 / 9 | stronger C 5 / 7, **new 3.5 / 6**, fainter A 2.5 / 3.5 |
+
+Read E on the new star: an undertone at the page's size ("yes"), "partly" in the enlargement; layering
+"clearly less, though not lost"; "the best compromise", "I would not go fainter"; its weakest point, "the
+back tier barely registers" at page size. No reader found stains, hard edges, ribbing, stippling or lines
+that cross in the new star; E saw "a trace" of shading beside a few lines.
+
+So the lines are an undertone and the layering is less than the owner praised: 6 against 9 in the last
+read. Every read put the two on one line of trade. This is said to the owner, with A and C to choose from.
+
+Motion. Frames of the surface view 4 s apart changed by 5.5 of 255 on average (4.3 with the old motion and
+the same lines); 0.5 s apart by 0.85 to 0.87. In frames 4 to 6 s apart rings can be seen to appear, join
+and close where they stand; the whole pattern is new after about a minute. Nothing creased, popped or
+crossed in 300 frames of real time or in 300 frames at four times the speed (`star_motion_real_time.mp4`,
+`star_motion_4x_speed.mp4`). A measure meant to split sliding from change of shape did not tell the old
+motion from the new and was dropped.
+
+All 41 steps of the check run passed on the final file (compared byte for byte with the copy that was
+checked): tsc; perf (first pass taken while other work ran: home 60, orbit 53; second pass 60, 60, 60, 57,
+60, 60; a third pass alone: home 58.2, cockpit 60, orbit 60, project 60, flight 60, orbit n=12 60);
+captures near, far, turned, dense, phone; launch frames (the lines thin out and are gone by the system
+view, which is plain); motion home 0.85 to 0.87, orbit 0.23 to 0.25; touch, proj, glare, bar, keyboard,
+loading, reading, phone, menu, simple, scrollcost, no3d, schema, planets --lazy, panels, badpixel, firefox
+(the shader compiles, no errors), three journeys, secrets, launch-trace three times (no speed changes
+abruptly), pace twice, build, simpleload.
+
+### The owner's choice of strength (2026-12-18, scratch `r18`)
+
+Shown A, B and C with the scores above, the owner answered "Fainter, like A". The four calls of `laid` now
+lay the lines on at 0.3, 0.35, 0.29 and 0.2 (they were 0.43, 0.5, 0.41, 0.29); nothing else changed.
+
+The capture of the shader measures as the picture they chose: median / 90th / 99th 69 / 91 / 131, lines to
+ground 1.83, local contrast 4.4 (A as shown: 69 / 91 / 130, 1.84, 4.4). On the phone local contrast is 4.3
+(B 5.7, the star of 12-17 15.3), on the dense desktop 3.0 (B 4.0, the star of 12-17 12.0).
+
+Only the checks a change to the star's lines can affect were run again, 16 steps, all passed on the final
+file (byte for byte the copy that was checked): tsc; captures near, far, turned, turned on the dense screen,
+dense, phone; launch frames (the lines thin out and are gone by the system view); motion home 0.82 to 0.84,
+orbit 0.24 to 0.25; badpixel; firefox (no errors); the phone journey; launch-trace (no speed changes
+abruptly); build; simpleload. The other 25 steps of the full run were last run on B, which differs from this
+star by those four numbers; frame rate was not measured again (the shader's work is the same).
+
+No blind read was made of this strength as built: read E scored the same picture 2.5 for visible, 3.5 for
+layers, and the owner chose it knowing that.
+
+Asked whether the movement feels like plasma, the owner answered "Yes, it's right".
+
+## A little texture on the star in the system view (2026-12-18, scratch `r19`, picture `round15`)
+
+Owner: "now the star when launched feels a bit plain, just a little bit of texture, then commit, merge, and
+release".
+
+What changed (`src/world/StarBody.tsx` only): in the system view the ground's tone follows the land's
+height by `MARBLE` = 0.2 (a fifth lighter on the highest ground, a fifth darker in the deepest hollow; most
+of the ball is within 12%). The term is multiplied by `uPlain`, so the near star is unchanged and the
+marbling comes in as the lines go out during the launch.
+
+Chosen at the star's real sizes at 1672 by 941 (radius 62 px as the view opens, 122 px at the wheel's stop,
+46 px wheeled right out), each cut out one pixel to one pixel: the glow's patches (at half and at full
+strength) and a finer grain (9 and 14 cells to the radius) did not show; marbling at 0.12 and 0.15 barely
+showed, at 0.2 it reads as a soft marbling, at 0.25 and 0.3 as a pattern. No outside reader was asked: the
+choice is mine, against "just a little bit".
+
+Looked at on the final file: the view as it opens, wheeled in to the stop and right out; the dense desktop
+(star radius 106 px); the phone (54 device px); turned on the dense screen (214 px); the six launch frames
+(the lines thin out, the marbling is there by the fifth frame, no lines in the system view). No lines, no
+step of tone, no shimmer in frames half a second apart (motion in the system view 0.23 to 0.25 of 255, as
+before the change).
+
+All 41 steps of the check run passed on the final file (byte for byte the copy that was checked): the same
+list as on 2026-12-18 above. Frame rate: the first pass read 40.6 on the surface while notes were being
+written on the same machine; the second pass and a third taken alone read 60 in all six views.
+
 ## Not verified / not done
+- The star of 2026-12-18 (undertone lines, plasma motion) is not committed. The owner chose its line
+  strength (A, the faintest of three); asked whether its movement feels like plasma they answered "Yes, it's right". Before that it
+  was judged by me alone, from frames and clips: no outside reader watched it move. Its layering reads lower
+  than the star the owner called good (3.5 against 9 in the last blind read, by their choice). The star of
+  2026-12-17 was never committed either. (Both went out with the far star's texture, at the owner's word.)
+- The far star's texture (2026-12-18) was chosen by me alone and has not been seen by the owner.
 - No real device was used: phone and tablet results are emulation in desktop Chrome (six sizes, real touch
   events through the DevTools protocol).
 - Chrome (system install, headless, ANGLE D3D11) and the installed Firefox (headless, and visible at the
@@ -1143,4 +1313,3 @@ Short of the ask, or not checked:
 - Blender work was headless scripts only; the live Blender MCP session was not used.
 - Critique passes per environment: Home had four recorded passes plus five judge rounds; Cockpit, Orbit and
   Project relied on the judge rounds and my own capture reviews rather than five written passes each.
-

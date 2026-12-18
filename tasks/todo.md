@@ -1285,3 +1285,90 @@ Launch:
 
 Release: asked for by the owner in the same message (commit, push, merge to `main`). What was checked before it is in
 `tasks/verification.md`.
+
+## 26. The star again: more layered and more subtle (2026-12-17)
+
+Owner, on the star released on 2026-12-12: "no, its not layered enough, nor subtle enough".
+Both at once, so not a turn of one knob: the three stars so far were bold (lines "too noticeable"), subtle
+(layers "missing") and the live one (neither enough).
+
+- [x] Measured the concept's star and the three stars so far, and looked at what each pane does.
+- [x] Four panes instead of three: every eighth contour gold, thin and sharp; one orange line halfway; two
+      dimmer; every other contour dim and soft. Fewer bright lines is where the quiet comes from.
+- [x] Each pane drawn as a sheet of its own, deepest first (`laid`), so a deep line can be wide and soft
+      without being cut off by the lines beside it.
+- [x] A glow under all the panes that does not follow the land and drifts its own way (`glowUnder`); deep
+      lines are lit by it. The ground no longer goes dark with the land's height; only the deepest hollows do.
+- [x] Contours gathered into bundles round each gold line, with open ground between (`GATHER`, `BUNDLE`), as
+      in the concept and in the earlier star the owner called "pretty close". Still contours of one land:
+      rings, no crossing, no stripe round the ball.
+- [x] Tried and dropped on the way: deep lines almost too faint to see (read as flat), strong dark patches
+      (read as stains), bundles at two depths (read as ribbons), seven-line ribbons (read as wood grain).
+- [x] Six blind reads by readers who saw only unlabelled pictures; the last two, with the bundles, put the
+      new star first for layers and for quiet. Numbers in `tasks/verification.md`.
+- [x] Every check run on the final tree; the star is still plain in the system view and thins out cleanly
+      during the launch.
+- [x] `CLAUDE.md` brought in step. Pictures for the owner in `tasks/captures/round13`.
+- [ ] Not judged by the owner yet. Nothing committed: no commit, push or release was asked for.
+- [ ] Open, from the last reader: at the page's size the deepest lines are faint, so part of the layering
+      only shows enlarged or on a dense screen. `star_directions.jpg` shows a fuller version (C) beside it.
+
+## 27. The star: lines as undertones, movement like plasma (2026-12-18)
+
+Owner, on the star of section 26: "the layering is good, but make them still more subtle and less visible.
+They should be almost like undertones (thats not the right word to describe it). Plus the movement should
+feel like plasma. Kind of like that of lava lamps or plasma tubes or plasma globes. But obviously still
+being slow".
+
+Lines:
+- [x] Every pane's line is now the ground under it made a step lighter, laid on thinly, instead of a gold
+      or orange of its own. The top pane's lines are thinner as well.
+- [x] Found where the layering starts to go. Scaled down together, the lines read as an undertone and the
+      layering fell from 8 to 4 or 5 in two reads. The strength chosen is the faintest at which readers
+      still told a crisp kind of line from a soft kind.
+- [x] The hollows of the land no longer go visibly dark: with faint lines that read as shading.
+- [x] Tried and dropped: soft deep lines stronger than the top ones (ribbing).
+
+Movement:
+- [x] The land is two lands laid together, one rising and one sinking, so rings are born, join and part
+      where they stand. The glow under the lines moves the same way in its own time, in larger, softer
+      patches. The swirls drift less and carry the land a little further and less far in turn.
+- [x] Still slow: a patch of glow takes about 45 seconds to move its own width.
+- [x] Two clips for the owner (real time, and four times as fast) in `tasks/captures/round14`.
+
+- [x] `CLAUDE.md` brought in step. Checks and reads in `tasks/verification.md`.
+- [ ] Not judged by the owner yet. Nothing committed: no commit, push or release was asked for. The star of
+      section 26 was never committed either: the working tree holds both rounds.
+- [ ] Open: the owner may want the lines fainter still, at the cost of the layering (picture A in
+      `star_directions.jpg`), and only they can say whether the movement feels like plasma.
+
+### 27a. The owner's choice of strength (2026-12-18)
+
+Shown A (fainter), B (the star as built above) and C (stronger) with the readers' scores, the owner answered
+"Fainter, like A".
+
+- [x] The four calls of `laid` now lay the lines on at 0.3, 0.35, 0.29 and 0.2 (top pane to deepest; they
+      were 0.43, 0.5, 0.41, 0.29). The steps of tone, the widths and the motion are as in B.
+- [x] The capture of the shader measures as the picture they chose (median / 90th / 99th 69 / 91 / 131,
+      local contrast 4.4).
+- [x] The star's checks run again on it; results in `tasks/verification.md`.
+- [x] `CLAUDE.md` now says the faintness is the owner's choice and is not to be traded back for layers.
+- [ ] Not committed: no commit, push or release was asked for.
+- [x] The owner on the movement, asked "Does the star's movement feel like plasma to you?" (2026-12-18):
+      "Yes, it's right". So this star is judged: lines at A by their choice, movement approved.
+
+## 28. A little texture on the star in the system view, then release (2026-12-18)
+
+Owner, having approved the near star's lines and movement: "now the star when launched feels a bit plain,
+just a little bit of texture, then commit, merge, and release".
+
+- [x] Tried on the far star at its real sizes (radius 46, 62 and 122 px at 1672 by 941): the glow's soft
+      patches, a finer grain, the land's height as tone (marbling), marbling with the swirls' own pattern.
+      Patches and grain did not show at that size. Marbling did.
+- [x] Chosen: marbling at 0.2 (`MARBLE` in `src/world/StarBody.tsx`), from 0.12, 0.15, 0.2, 0.25 and 0.3.
+      The ground follows the land the near star's lines trace, so the two views are one star, and it moves
+      the same slow way. No lines, no step of tone. The near star is unchanged (the term is zero there).
+- [x] `CLAUDE.md` brought in step. Checks in `tasks/verification.md`.
+- [x] The owner asked for commit, merge and release with this change: it goes out with the two star rounds
+      before it (sections 26 and 27), which were never committed. The pull request that carries this commit
+      records the result.
