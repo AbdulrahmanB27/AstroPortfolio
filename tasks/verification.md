@@ -1270,6 +1270,23 @@ All 41 steps of the check run passed on the final file (byte for byte the copy t
 list as on 2026-12-18 above. Frame rate: the first pass read 40.6 on the surface while notes were being
 written on the same machine; the second pass and a third taken alone read 60 in all six views.
 
+Released at the owner's word as AbdulrahmanB27/AstroPortfolio#13 (commit 732559e, merge cc5be4c); the deploy
+succeeded and the live site was opened in a fresh browser: the new star's code is served, the surface and
+the system view draw, no console errors.
+
+### "A bit more" (2026-12-18, scratch `r20`)
+
+Asked whether the texture was the right amount, the owner answered "A bit more". `MARBLE` is 0.3 (was 0.2);
+nothing else changed. Cut out at the star's real size beside the plain star and the released one, at three
+zooms: the marbling is plainly there at 62 px radius and still soft; no lines, no step of tone. Looked at
+as well on the dense desktop, the phone, turned on the dense screen, wheeled right out, and in the six
+launch frames.
+
+The 16 checks a change to the star can affect passed on the final file (byte for byte the copy checked):
+tsc; captures near, far, turned, turned on the dense screen, dense, phone; launch frames; motion home 0.82
+to 0.84, orbit 0.24 to 0.25; badpixel; firefox; the phone journey; launch-trace; build; simpleload. The
+other 25 steps were last run at 0.2. Released when the owner, asked, answered "Release it".
+
 ## Not verified / not done
 - The star of 2026-12-18 (undertone lines, plasma motion) is not committed. The owner chose its line
   strength (A, the faintest of three); asked whether its movement feels like plasma they answered "Yes, it's right". Before that it
