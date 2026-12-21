@@ -1731,3 +1731,45 @@ own files; an empty slot is better than an invented one.
 
 Rule:
 Before rendering a resume, read every short field (tools, titles, dates) against the owner's own words, not only the bullets.
+
+## Lesson: A path that points at the star ends in the star
+
+Problem:
+After the launch, in the zoomed-out view, the lander was seen flying into the star.
+
+Root Cause:
+Downrange ran straight along the line to the star, and its length was about the star's distance. Nothing checked where the path ended once the camera pulled back.
+
+Correct Pattern:
+Bend the path away from what it must not reach (`landerPath.ts`), and let the lander fade out as the system view comes in, so it is gone into the distance before the view is wide.
+
+Rule:
+Check a moving thing's whole path in the widest view that shows it, not only in the frames where the camera follows it.
+
+## Lesson: One object, one source
+
+Problem:
+The simple view's star was a separate ink drawing. When the 3D star changed, the drawing stayed behind, and the owner disliked it.
+
+Root Cause:
+Two hand-made versions of the same object drift apart.
+
+Correct Pattern:
+Draw the picture from the 3D object itself, with its own materials, bloom and tone curve (`tools/art/herostar.mjs`), and run the tool again after each change.
+
+Rule:
+When an object appears in two views, make one view's picture from the other's source.
+
+## Lesson: More content can break a layout that was tuned for less
+
+Problem:
+The simple view's turning chart had overlapping planets and missing labels once the projects went from seven to ten. The release that added them did not run qa/simple, so nobody saw it.
+
+Root Cause:
+The lanes are spaced to fit the chart, so more lanes meant tighter spacing. Planet sizes and the narrow search for lane speeds were still tuned for seven planets.
+
+Correct Pattern:
+Size planets to the lane spacing, and search lane speeds widely from several starts (`turningSystem`). Simulate every rest outside the browser to find the cause fast, then confirm with qa/simple.
+
+Rule:
+After any content change that adds, removes or moves projects, run qa/simple as well as journey and phone.

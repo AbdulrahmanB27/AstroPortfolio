@@ -1,6 +1,7 @@
 // The simple view's header art, made once and shipped as small pictures (nothing is drawn at run time).
 //   node tools/art/hero.mjs [--out public/media/site] [--only sun|ground] [--drawn tools/art/drawn]
-// Writes hero-sun*.webp: the star as an ink drawing (deep orange, bundles of fine flowing lines with dotted
+// With --only sun, writes hero-sun*.webp as the earlier ink drawing (the site's star is now made by
+// tools/art/herostar.mjs): the star as an ink drawing (deep orange, bundles of fine flowing lines with dotted
 // ground between them, a limb blown out to cream towards the light, and a half-tone glow round it; the limb
 // is whole all the way round). And hero-ground*.webp: the ridge with the astronaut seated on it. Both are
 // drawings (tools/art/drawn/, drawn once to the owner's concept) laid together in the frame the header is
@@ -644,7 +645,9 @@ async function drawnGround(ridgeFile, figureFile) {
   console.log(`drawn ridge ${whole.width}x${whole.height}, drawn astronaut ${fitted.info.width}x${fitted.info.height} at ${left},${box.top}`)
   await saveGround(px, W, H)
 }
-if (only !== 'ground') await makeSun()
+// The star the header shows is now drawn by the 3D scene's own star (tools/art/herostar.mjs). The ink drawing
+// below is kept, and made only when asked for by name.
+if (only === 'sun') await makeSun()
 if (only !== 'sun') {
   const drawn = ['ridge.png', 'astronaut.png'].map((name) => join(drawnFrom, name))
   if (drawn.every((file) => existsSync(file))) await drawnGround(...drawn)

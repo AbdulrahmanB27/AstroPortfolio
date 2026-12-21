@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
+import { landerHeading, landerOffset } from './landerPath'
 import { ASTRO_POS, ASTRO_UP, HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, ROCKET_POS, ROCKET_UP, STAR_POS, SYS_Y } from './constants'
 import { fx } from './rig'
 import { findMaterial, makeRegolith, tuneProp } from './materials'
@@ -23,8 +24,10 @@ const AIRLOCK_GAIN = 1.0
 const Y = new THREE.Vector3(0, 1, 0)
 const TETHER_POINTS = 28
 /** Horizontal direction towards the star, and the axis the lander pitches round on its way there. */
-const DOWNRANGE = new THREE.Vector3(0, 0, -1)
+const WORLD_UP = new THREE.Vector3(0, 1, 0)
 const PITCH_AXIS = new THREE.Vector3(1, 0, 0)
+const HEADING = new THREE.Vector3(0, 0, -1)
+const groundTrack = new THREE.Vector3()
 /** Rope length: the distance from pad to astronaut plus a little slack. */
 const GAG_ROPE = Math.hypot(ASTRO_POS.x - ROCKET_POS.x, ASTRO_POS.z - ROCKET_POS.z) + 1.5
 const gagToAstro = new THREE.Vector3()
@@ -313,13 +316,19 @@ void main(){
       globeRef.current.scale.setScalar(s)
       GLOBE_NIGHT.value = fx.system
     }
+    // once the lander is high and the system has come in, it has gone into the distance: it never reaches the star
+    const departed = fx.lift > 300 ? Math.min(1, Math.max(0, (fx.system - 0.2) / 0.45)) : 0
     const r = rocketRef.current
     if (r) {
       homeRefs.rocket = r
-      r.position.copy(ROCKET_POS).addScaledVector(ROCKET_UP, fx.lift).addScaledVector(DOWNRANGE, fx.downrange)
+      const turned = landerHeading(fx.downrange)
+      HEADING.set(Math.sin(turned), 0, -Math.cos(turned))
+      PITCH_AXIS.set(Math.cos(turned), 0, Math.sin(turned))
+      r.position.copy(ROCKET_POS).addScaledVector(ROCKET_UP, fx.lift).add(landerOffset(fx.downrange, groundTrack))
       r.quaternion.copy(rocketQuat)
+      if (turned) r.rotateOnWorldAxis(WORLD_UP, -turned)
       if (fx.pitch) r.rotateOnWorldAxis(PITCH_AXIS, -fx.pitch)
-      r.visible = fx.rocketVisible > 0.5
+      r.visible = fx.rocketVisible > 0.5 && departed < 1
       const lamp = engineLight.current
       if (lamp) {
         lamp.position.copy(r.position).addScaledVector(ROCKET_UP, 0.3)
@@ -328,16 +337,16 @@ void main(){
     }
     if (r) {
       spark.position.copy(r.position)
-      spark.visible = fx.rocketVisible > 0.5 && fx.engine > 0.5 && fx.lift > 300
+      spark.visible = fx.rocketVisible > 0.5 && fx.engine > 0.5 && fx.lift > 300 && departed < 1
       // exhaust trail behind the departing lander, long enough to read from far away
       streak.visible = spark.visible
-      // both come up as the lander shrinks to a point and go out as it nears the star: neither pops
-      const far = Math.min(1, Math.max(0, (fx.lift - 300) / 220)) * Math.min(1, Math.max(0, (4800 - fx.downrange) / 1600))
+      // both come up as the lander shrinks to a point and go out as the system comes in: neither pops
+      const far = Math.min(1, Math.max(0, (fx.lift - 300) / 220)) * (1 - departed * departed * (3 - 2 * departed))
       ;(spark.material as THREE.PointsMaterial).opacity = far
       ;(streak.material as THREE.LineBasicMaterial).opacity = far
       if (streak.visible) {
         const pos = streak.geometry.getAttribute('position') as THREE.BufferAttribute
-        gagTmp.copy(ROCKET_UP).multiplyScalar(Math.cos(fx.pitch)).addScaledVector(DOWNRANGE, Math.sin(fx.pitch)).normalize()
+        gagTmp.copy(ROCKET_UP).multiplyScalar(Math.cos(fx.pitch)).addScaledVector(HEADING, Math.sin(fx.pitch)).normalize()
         const len = 120 + fx.lift * 0.35 + fx.downrange * 0.2
         pos.setXYZ(0, r.position.x, r.position.y, r.position.z)
         pos.setXYZ(1, r.position.x - gagTmp.x * len, r.position.y - gagTmp.y * len, r.position.z - gagTmp.z * len)

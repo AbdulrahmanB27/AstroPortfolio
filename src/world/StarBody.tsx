@@ -317,26 +317,29 @@ void main(){
   gl_FragColor = vec4(col * edge * uGain, 1.0);
 }`
 
+/** The star's surface and corona. Also used by tools/art/herostar.html, so the simple view's star is this one. */
+export function makeStarMaterials() {
+  const tNoise = { value: starNoise() }
+  const surfMat = new THREE.ShaderMaterial({
+    vertexShader: SURF_VERT,
+    fragmentShader: SURF_FRAG,
+    uniforms: { tFlow: { value: starFlow() }, uTime: { value: 0 }, uGain: { value: 1.0 }, uLine: { value: 1.0 }, uPixel: { value: 0.001 }, uPlain: { value: 0 } },
+  })
+  const coronaMat = new THREE.ShaderMaterial({
+    vertexShader: BILL_VERT,
+    fragmentShader: CORONA_FRAG,
+    uniforms: { tNoise, uTime: { value: 0 }, uExtent: { value: 5.2 }, uGain: { value: 1.0 } },
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+  })
+  return { surfMat, coronaMat }
+}
+
 export function StarBody() {
   const corona = useRef<THREE.Mesh>(null)
   const root = useRef<THREE.Group>(null)
-  const { surfMat, coronaMat } = useMemo(() => {
-    const tNoise = { value: starNoise() }
-    const surfMat = new THREE.ShaderMaterial({
-      vertexShader: SURF_VERT,
-      fragmentShader: SURF_FRAG,
-      uniforms: { tFlow: { value: starFlow() }, uTime: { value: 0 }, uGain: { value: 1.0 }, uLine: { value: 1.0 }, uPixel: { value: 0.001 }, uPlain: { value: 0 } },
-    })
-    const coronaMat = new THREE.ShaderMaterial({
-      vertexShader: BILL_VERT,
-      fragmentShader: CORONA_FRAG,
-      uniforms: { tNoise, uTime: { value: 0 }, uExtent: { value: 5.2 }, uGain: { value: 1.0 } },
-      blending: THREE.AdditiveBlending,
-      transparent: true,
-      depthWrite: false,
-    })
-    return { surfMat, coronaMat }
-  }, [])
+  const { surfMat, coronaMat } = useMemo(makeStarMaterials, [])
 
   useFrame(({ camera, gl, size }) => {
     surfMat.uniforms.uTime.value = fx.time
