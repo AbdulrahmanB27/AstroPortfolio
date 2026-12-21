@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "site": {
     "title": "Abdulrahman Bahjat — Portfolio",
-    "description": "Interactive space portfolio of Abdulrahman Bahjat, mechanical engineering student at Penn State: robotics, CAD, 3D printing, and full-stack web and mobile apps.",
+    "description": "Interactive space portfolio of Abdulrahman Bahjat, Penn State mechanical engineering student who ships software: an Android app on Google Play, web and desktop apps and a Roblox game, plus CAD and robotics.",
     "settings": {
       "grid": {
         "enabled": false,
@@ -16,25 +16,26 @@
     "name": "Abdulrahman Bahjat",
     "initials": "AB",
     "role": "Mechanical Engineering Student · Penn State",
-    "tagline": "Physical prototypes on one side, shipped software on the other.",
+    "tagline": "Shipped software on one side, physical prototypes on the other.",
     "location": "Pennsylvania, USA",
     "coordinates": "40.7934° N · 77.8600° W",
     "about": [
-      "I'm a mechanical engineering student at Penn State who likes finishing what I start: prototypes and robots on one side, and on the other, apps people actually use, which I build by directing AI coding agents. This portfolio is a small star system, and each planet is a project.",
-      "In engineering, I design things that have to hold up in real life. My folding cardboard chair held the weight of four people and was the best-performing design in my engineering design class, and in high school I designed and built my robotics team's VEX robot.",
-      "In software, my strongest tool is AI. I write the requirements, direct AI coding agents, test what they produce and drive every bug to a fix until the thing works. That is how I built an online store for a local chocolatier, MyRoom, MyKitchen, PrayerLock (now on Google Play) and this site."
+      "I'm a mechanical engineering student at Penn State who likes finishing what I start: apps and games people actually use, which I build by directing AI coding agents, and prototypes and robots on the engineering side. This portfolio is a small star system, and each planet is a project.",
+      "In software, my strongest tool is AI. I write the requirements, direct AI coding agents, test what they produce and drive every bug to a fix until the thing ships. That is how I built an online store for a chocolate business, PrayerLock (on Google Play), MyRoom, MyKitchen, SHIELDS (a Roblox game with more than 5,500 visits) and this site.",
+      "In engineering, I design things that have to hold up in real life. My team's folding cardboard chair folded fastest and held the most weight in my engineering design class, and in high school I designed my robotics team's VEX robot and built it from leftover parts.",
+      "I'm fully bilingual in English and Arabic."
     ],
     "goals": [
-      "Mechanical engineering and software internships.",
+      "Software engineering internships (also open to mechanical).",
       "Long term: space systems and robotics."
     ],
     "interests": [
+      "Game development",
+      "AI tools",
       "Space systems",
       "Robotics",
       "CAD and product design",
-      "3D printing",
-      "AI tools",
-      "Game development"
+      "3D printing"
     ],
     "placeholder": false
   },
@@ -61,21 +62,31 @@
       "end": "",
       "summary": "",
       "highlights": [
-        "Designed, modeled and built a cardboard chair that folds and unfolds quickly using minimal material.",
-        "Best-performing design in the class: it held the weight of four people."
+        "With my team, designed, modeled and built a cardboard chair with a stable backrest that folds and unfolds in under a minute.",
+        "Fastest to fold and unfold of about six teams, and the most weight held while meeting every requirement: three people comfortably, giving way only at four."
       ],
       "placeholder": false
     },
     {
+      "id": "aseel-hackathon",
+      "title": "Participant",
+      "org": "Aseel Hackathon",
+      "start": "2026",
+      "end": "",
+      "summary": "",
+      "highlights": [],
+      "placeholder": false
+    },
+    {
       "id": "sweet-moment-web",
-      "title": "Web developer",
+      "title": "Freelance web developer",
       "org": "Sweet Moment Chocolates · Herndon, VA",
       "start": "2024",
       "end": "",
       "summary": "",
       "highlights": [
-        "Wrote the requirements, tested every flow and drove bugs to fixes through launch at sweetmomentchocolate.com.",
-        "Shipped a custom e-commerce store (catalog, cart, Stripe checkout and an admin CMS) by directing AI coding agents.",
+        "Shipped a custom e-commerce store for a chocolate business, live at sweetmomentchocolate.com: catalog, cart, Stripe checkout and an admin CMS.",
+        "Wrote the requirements, directed AI coding agents through the build and tested every flow through launch.",
         "Added a static export that snapshots the store into a free GitHub Pages site, for backups and the off-season."
       ],
       "placeholder": false
@@ -89,7 +100,7 @@
       "summary": "",
       "highlights": [
         "Designed three robot concepts in Tinkercad from real VEX parts and fittings (Crab Bot, Scorpion, Spin Bot).",
-        "Built the final robot: four-direction drive and an arm with 360° of motion; teammates programmed and drove it."
+        "Built the final robot from leftover scrap parts, without the full kit other classes had: four-direction drive and an arm with 360° of motion."
       ],
       "placeholder": false
     },
@@ -100,21 +111,72 @@
       "start": "2022",
       "end": "2023",
       "summary": "",
-      "highlights": [],
+      "highlights": [
+        "Enforced the park's safety rules across the jump floor and helped guests throughout their visit."
+      ],
       "placeholder": false
     },
     {
       "id": "pepco",
-      "title": "Intern",
-      "org": "Pepco",
+      "title": "Engineering intern (shadowing)",
+      "org": "Pepco Holdings",
       "start": "2022",
       "end": "",
       "summary": "",
-      "highlights": [],
+      "highlights": [
+        "Shadowed the Director of Distribution Engineering through his day-to-day work.",
+        "Saw how the utility responded to an emergency outage after a storm damaged an electrical substation."
+      ],
       "placeholder": false
     }
   ],
   "skills": [
+    {
+      "id": "ai-development",
+      "group": "AI-assisted development",
+      "items": [
+        "Directing AI coding agents (Claude Code, Codex)",
+        "Writing specs and prompts",
+        "Testing and QA",
+        "Debugging and bug finding"
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "shipped-with",
+      "group": "Shipped with (via AI agents)",
+      "items": [
+        "TypeScript",
+        "React",
+        "Kotlin",
+        "Python",
+        "Luau",
+        "Rust"
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "code",
+      "group": "Languages I write",
+      "items": [
+        "HTML",
+        "C# (basic)",
+        "Java (basic)"
+      ],
+      "placeholder": false
+    },
+    {
+      "id": "platforms",
+      "group": "Platforms",
+      "items": [
+        "Roblox Studio",
+        "Google Play",
+        "Stripe",
+        "Cloudflare",
+        "GitHub"
+      ],
+      "placeholder": false
+    },
     {
       "id": "engineering",
       "group": "Engineering",
@@ -129,38 +191,19 @@
       "placeholder": false
     },
     {
-      "id": "ai-development",
-      "group": "AI-assisted development",
+      "id": "spoken",
+      "group": "Spoken languages",
       "items": [
-        "Directing AI coding agents",
-        "Writing specs and prompts",
-        "Debugging and bug finding",
-        "Testing and QA"
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "web",
-      "group": "Web",
-      "items": [
-        "HTML"
-      ],
-      "placeholder": false
-    },
-    {
-      "id": "learning",
-      "group": "Learning",
-      "items": [
-        "MATLAB (coursework)",
-        "Blender (basic)"
+        "English (fluent)",
+        "Arabic (fluent)"
       ],
       "placeholder": false
     }
   ],
   "resume": {
     "pdf": "resume/Bahjat_Abdulrahman_Resume.pdf",
-    "updated": "2026-10",
-    "summary": "Mechanical engineering student who builds physical prototypes and ships software by directing AI coding agents."
+    "updated": "2026-12",
+    "summary": "Engineering student who ships software by directing AI coding agents: an Android app on Google Play, a live online store and a desktop planner with 600+ tests."
   },
   "contact": {
     "email": "abodybahjat@gmail.com",
@@ -184,8 +227,8 @@
       "title": "Sweet Moment Chocolates",
       "category": "E-commerce",
       "year": "2024",
-      "role": "Web developer",
-      "summary": "Custom e-commerce site for a local chocolatier.",
+      "role": "Freelance web developer",
+      "summary": "Custom e-commerce store for a chocolate business.",
       "description": [
         "A fully custom online store for Sweet Moment, a handcrafted-chocolate business, live at sweetmomentchocolate.com: product catalog, cart and Stripe checkout, plus an admin panel the owner uses to customize the whole site.",
         "My part was the product. Sweet Moment needed a storefront that looked as premium as the chocolate, so I worked out what the business needed (the catalog, cart, checkout and a CMS with full customization), wrote the requirements, tested every flow and drove each bug to a fix through launch.",
@@ -418,6 +461,129 @@
       }
     },
     {
+      "id": "autoenroller",
+      "title": "AutoEnroller",
+      "category": "Student tool",
+      "year": "2026",
+      "role": "",
+      "summary": "Watches Penn State class sections and sends an alert the moment a seat opens.",
+      "description": [
+        "Popular sections fill up and seats open at random hours. AutoEnroller watches the sections you choose and sends a push alert to your phone as soon as a seat opens. It can track public class listings with no login, or watch your LionPATH shopping cart and, if you turn it on, enroll you automatically.",
+        "Your Penn State password never touches the app: you sign in on the official page in a window it opens, and it keeps that session. It starts from a double-clicked launcher on Windows or Mac, with no Python to install, and can run around the clock on a small cloud server.",
+        "I built it for myself and a few close friends who have used it. About 3,300 lines of Python with 115 tests, built by directing AI coding agents."
+      ],
+      "tags": [
+        "Python",
+        "Playwright",
+        "Beautiful Soup",
+        "ntfy",
+        "Discord",
+        "pytest",
+        "Railway"
+      ],
+      "media": [],
+      "links": [],
+      "featured": false,
+      "placeholder": false,
+      "planet": {
+        "type": "rock",
+        "palette": [
+          "#1e407c",
+          "#96bee6",
+          "#0b1f45"
+        ],
+        "size": 0.8,
+        "orbit": 2,
+        "phase": 0.15,
+        "ring": false,
+        "moons": 0,
+        "seed": 63
+      }
+    },
+    {
+      "id": "sentinel-trader",
+      "title": "Sentinel Trader",
+      "category": "Trading system",
+      "year": "2026",
+      "role": "",
+      "summary": "An automated paper-trading system with a risk manager and an AI review loop.",
+      "description": [
+        "An automated stock-trading system, run on paper (simulated) money. Strategies only propose trades; a separate risk manager and execution engine decide whether and how each becomes an order, so no path (the desktop app, Discord commands or TradingView webhooks) can bypass the risk rules.",
+        "Every signal, risk decision, order and fill is logged to a database, and an MCP server lets an AI agent read each day's results and strategy scorecards and adjust settings in a sandbox, so the system can be reviewed and tuned after every trading day.",
+        "It is not profitable yet, and I say so: the point so far is the engineering, about 34,000 lines of Python with more than 800 tests, built by directing AI coding agents."
+      ],
+      "tags": [
+        "Python",
+        "Alpaca API",
+        "PyQt6",
+        "SQLAlchemy",
+        "MCP",
+        "Discord",
+        "pytest"
+      ],
+      "media": [],
+      "links": [],
+      "featured": false,
+      "placeholder": false,
+      "planet": {
+        "type": "gas",
+        "palette": [
+          "#3f6b4f",
+          "#a9d4b0",
+          "#1d3527"
+        ],
+        "size": 1,
+        "orbit": 8,
+        "phase": 0.55,
+        "ring": false,
+        "moons": 1,
+        "seed": 77
+      }
+    },
+    {
+      "id": "shields",
+      "title": "SHIELDS",
+      "category": "Roblox game",
+      "year": "2026",
+      "role": "Developer",
+      "summary": "A multiplayer Roblox game: ride a rocket-powered shield down a snowy mountain. 5,500+ visits.",
+      "description": [
+        "SHIELDS is a multiplayer Roblox game: your shield has rockets. Ride it down a snowy mountain, then hop off and send a friend tumbling with a well-timed bonk. Each round, players vote on three of five modes: Summit Race across six courses, Crown Chase, King of the Hill, Hill Rush and Bonk Brawl.",
+        "Riding solo works too: a round with bots, or a Time Trial against your own ghost. Snow Coins earned in play buy shields, trails and impact effects, and landing 25 bonks unlocks the Certified Menace title.",
+        "The hardest problem was keeping new players. A game with five modes and a rocket-powered shield loses people in the first minute if they do not understand it, so I added a tutorial that teaches the controls before the first round. Published in October 2026, it passed 5,500 visits in under two months."
+      ],
+      "tags": [
+        "Roblox Studio",
+        "Luau",
+        "Multiplayer",
+        "Game design"
+      ],
+      "media": [],
+      "links": [
+        {
+          "label": "Play on Roblox",
+          "url": "https://www.roblox.com/games/119690188400106/SHIELDS",
+          "kind": "live"
+        }
+      ],
+      "featured": false,
+      "placeholder": false,
+      "planet": {
+        "type": "ice",
+        "palette": [
+          "#dcecf7",
+          "#ffffff",
+          "#4f74a0"
+        ],
+        "size": 1.25,
+        "orbit": 7,
+        "phase": 0.1,
+        "ring": false,
+        "moons": 0,
+        "seed": 91
+      }
+    },
+    {
       "id": "space-portfolio",
       "title": "AstroPortfolio",
       "category": "Interactive 3D",
@@ -480,9 +646,9 @@
       "role": "Designer and builder",
       "summary": "Robot concepts in Tinkercad, and the robot we built.",
       "description": [
-        "In my high school robotics program I designed three robot concepts in Tinkercad (Crab Bot, Scorpion and Spin Bot) using real VEX parts and fittings, then built the team's final robot from the parts we had: it drives in four directions and has an arm with 360° of motion.",
+        "In my high school robotics program I designed three robot concepts in Tinkercad (Crab Bot, Scorpion and Spin Bot) using real VEX parts and fittings, then built the team's final robot: it drives in four directions and has an arm with 360° of motion.",
         "Each concept took a different approach to moving and manipulating: a wide, stable crab-style chassis, a scorpion with an articulated tail, and a compact spinning bot. Modelling them from real parts meant every fitting had to line up before anything was assembled.",
-        "I was the team's designer and builder; teammates handled programming and driving."
+        "We didn't have the full kit other classes had, so the robot was built from unused scrap parts. I was the team's designer and builder; teammates handled programming. The robot was never entered in a competition."
       ],
       "tags": [
         "VEX Robotics",
@@ -524,17 +690,21 @@
     {
       "id": "minecraft-adhan",
       "title": "Minecraft Adhan Clock",
-      "category": "Hardware concept",
+      "category": "Hardware and software",
       "year": "2025",
       "role": "",
-      "summary": "Concept: a Raspberry Pi prayer clock styled after Minecraft.",
+      "summary": "A Raspberry Pi prayer clock whose dial turns with the real sun, Minecraft style.",
       "description": [
-        "A design for a Raspberry Pi touchscreen clock that mimics Minecraft's day/night clock while showing Islamic prayer times. Planned, not built yet.",
-        "The idea is a clock you would actually want on a shelf: the familiar Minecraft clock animation driven by the real sun, with prayer times, moon phases from the Islamic calendar and adhan playback layered on top, working offline."
+        "A wall or desk clock that shows Minecraft's clock item on a round screen and works as an adhan clock. The dial turns with the real sun: noon at the top, sunset on the right, midnight at the bottom. It calculates prayer times offline, plays the adhan, rings alarms (including alarms set relative to Fajr) and drives a small OLED strip with countdowns.",
+        "The software is written and tested: about 10,000 lines of Python with 96 tests, and its prayer-time engine is checked against 130 reference cases across 23 calculation methods. It runs on a desktop today; the hardware (a Raspberry Pi Zero 2 W, a round 1080×1080 touchscreen, an OLED, an I2S amplifier and a 3D-printed case) is specified but not built yet.",
+        "Built by directing AI coding agents. The idea comes from ConceptBytes' Minecraft clock build; the prayer and alarm features and the software are this project's own."
       ],
       "tags": [
+        "Python",
         "Raspberry Pi",
-        "Touchscreen UI"
+        "Touchscreen UI",
+        "Hardware design",
+        "pytest"
       ],
       "media": [],
       "links": [],

@@ -1,0 +1,257 @@
+{
+  "format": "resumeforge-backup",
+  "version": 1,
+  "exportedAt": "2026-12-21T20:13:26.993Z",
+  "profile": {
+    "id": "main",
+    "basics": {
+      "name": "Abdulrahman Bahjat",
+      "headline": "Mechanical Engineering Student · Penn State",
+      "email": "abodybahjat@gmail.com",
+      "phone": "",
+      "location": "Harrisburg, PA",
+      "linkedin": "https://www.linkedin.com/in/abdulrahman-bahjat-51b5112b6/",
+      "github": "https://github.com/AbdulrahmanB27",
+      "portfolio": "https://abdulrahmanbahjat.com",
+      "summary": "Penn State mechanical engineering student who designs and builds working prototypes and ships software products. Seeking a mechanical engineering internship."
+    },
+    "education": [
+      {
+        "id": "id37",
+        "institution": "The Pennsylvania State University, Harrisburg",
+        "degree": "B.S.",
+        "field": "Mechanical Engineering",
+        "startDate": "",
+        "endDate": "2029-05",
+        "coursework": [
+          "Engineering Design",
+          "Statics",
+          "Dynamics",
+          "Mechanics",
+          "Matrices",
+          "Differential Equations",
+          "Programming for Engineers (MATLAB)",
+          "Electricity & Magnetism"
+        ]
+      }
+    ],
+    "experience": [
+      {
+        "id": "id5",
+        "company": "Pepco Holdings",
+        "title": "Engineering Intern (Shadowing)",
+        "location": "",
+        "startDate": "2022",
+        "current": false,
+        "bullets": [
+          {
+            "id": "id6",
+            "text": "Shadowed the Director of Distribution Engineering, including the emergency response to a storm-damaged substation."
+          }
+        ]
+      },
+      {
+        "id": "id1",
+        "company": "Sweet Moment Chocolates",
+        "title": "Freelance Web Developer",
+        "location": "Herndon, VA",
+        "startDate": "2024",
+        "current": false,
+        "bullets": [
+          {
+            "id": "id2",
+            "text": "Shipped a custom e-commerce store for a chocolate business (sweetmomentchocolate.com): catalog, Stripe checkout, CMS."
+          },
+          {
+            "id": "id3",
+            "text": "Directed AI coding agents through a React, Express and PostgreSQL build, writing the requirements and testing every flow."
+          },
+          {
+            "id": "id4",
+            "text": "Reduced off-season hosting cost to $0 with a static export that snapshots the store to GitHub Pages, also a backup."
+          }
+        ]
+      },
+      {
+        "id": "id7",
+        "company": "Launch Trampoline Park",
+        "title": "Staff",
+        "location": "",
+        "startDate": "2022",
+        "endDate": "2023",
+        "current": false,
+        "bullets": []
+      }
+    ],
+    "projects": [
+      {
+        "id": "id15",
+        "name": "Folding Cardboard Chair (Engineering Design course)",
+        "startDate": "2025",
+        "tools": [],
+        "bullets": [
+          {
+            "id": "id16",
+            "text": "Designed and built a folding cardboard chair with a team: stable backrest, folds and unfolds in under 60 seconds."
+          },
+          {
+            "id": "id17",
+            "text": "Achieved the fastest fold time of about 6 teams and the highest load: 3 people, giving way only at 4."
+          }
+        ]
+      },
+      {
+        "id": "id18",
+        "name": "VEX Robot (high school robotics)",
+        "startDate": "2023",
+        "tools": [
+          "Tinkercad",
+          "VEX"
+        ],
+        "bullets": [
+          {
+            "id": "id19",
+            "text": "Designed 3 robot concepts in Tinkercad from real VEX parts and fittings (Crab Bot, Scorpion, Spin Bot), checking every fit first."
+          },
+          {
+            "id": "id20",
+            "text": "Built the team's final robot from leftover scrap parts, without a full kit: four-direction drive and an arm with 360° of motion."
+          }
+        ]
+      },
+      {
+        "id": "id21",
+        "name": "Minecraft Adhan Clock",
+        "startDate": "2025",
+        "endDate": "",
+        "tools": [
+          "Python",
+          "Raspberry Pi"
+        ],
+        "bullets": [
+          {
+            "id": "id22",
+            "text": "Specified a Raspberry Pi clock (round touchscreen, OLED, I2S amplifier, 3D-printed case) whose dial follows the sun."
+          },
+          {
+            "id": "id23",
+            "text": "Directed AI agents to write its software: 10,000 lines of Python, 96 tests, validated against 130 reference cases."
+          }
+        ]
+      },
+      {
+        "id": "id38",
+        "name": "PrayerLock (Android app)",
+        "url": "https://play.google.com/store/apps/details?id=com.prayerlockapp",
+        "startDate": "2026",
+        "tools": [
+          "Kotlin",
+          "Jetpack Compose"
+        ],
+        "bullets": [
+          {
+            "id": "id39",
+            "text": "Published an Android app on Google Play that pauses user-restricted apps at prayer time, offering check-in, close or snooze."
+          },
+          {
+            "id": "id40",
+            "text": "Delivered the store release end to end in 2 languages (English and Arabic): listing, screenshots, privacy policy and website."
+          }
+        ]
+      },
+      {
+        "id": "id41",
+        "name": "SHIELDS (Roblox game)",
+        "url": "https://www.roblox.com/games/119690188400106/SHIELDS",
+        "startDate": "2026-10",
+        "endDate": "",
+        "tools": [
+          "Roblox Studio",
+          "Luau"
+        ],
+        "bullets": [
+          {
+            "id": "id42",
+            "text": "Launched a multiplayer Roblox game that passed 5,500 visits within two months, with five player-voted round modes."
+          },
+          {
+            "id": "id43",
+            "text": "Designed an onboarding tutorial that teaches the controls before the first round, so new players are not lost in their first minute."
+          }
+        ]
+      }
+    ],
+    "leadership": [],
+    "volunteering": [],
+    "certifications": [],
+    "awards": [],
+    "skills": [
+      {
+        "id": "id44",
+        "category": "Engineering",
+        "items": [
+          "SolidWorks",
+          "Tinkercad",
+          "VEX",
+          "FDM 3D printing",
+          "Raspberry Pi",
+          "MATLAB",
+          "prototyping"
+        ]
+      },
+      {
+        "id": "id45",
+        "category": "AI-assisted development",
+        "items": [
+          "Claude Code",
+          "Codex",
+          "writing specs",
+          "testing and QA",
+          "debugging"
+        ]
+      },
+      {
+        "id": "id46",
+        "category": "Programming",
+        "items": [
+          "HTML",
+          "C# (basic)",
+          "Java (basic)"
+        ]
+      },
+      {
+        "id": "id47",
+        "category": "Languages",
+        "items": [
+          "English and Arabic (fully bilingual)"
+        ]
+      }
+    ],
+    "interests": [],
+    "targetRole": "Mechanical Engineer",
+    "experienceLevel": "student",
+    "createdAt": "2026-12-21T20:13:26.993Z",
+    "updatedAt": "2026-12-21T20:13:26.993Z"
+  },
+  "resumeVersions": [
+    {
+      "id": "mechanical",
+      "name": "Mechanical",
+      "template": "general",
+      "sectionOrder": [
+        "education",
+        "projects",
+        "experience",
+        "skills",
+        "leadership"
+      ],
+      "hiddenSections": [],
+      "density": "compact",
+      "sortByRelevance": false,
+      "showSummary": true,
+      "groupMinorJobs": true,
+      "createdAt": "2026-12-21T20:13:26.993Z",
+      "updatedAt": "2026-12-21T20:13:26.993Z"
+    }
+  ]
+}

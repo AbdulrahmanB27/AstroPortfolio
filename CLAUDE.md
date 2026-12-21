@@ -100,7 +100,7 @@ The solar system contains:
 Interactions:
 
 - click planet (or its label) → a survey probe brings up the project display
-- click empty space, the *Back* pill or `Esc` → back to the system view
+- click empty space, the back arrow (bare, no pill) or `Esc` → back to the system view
 - click the home planet or the star → return to the surface
 - drag turns the system, wheel or pinch zooms
 

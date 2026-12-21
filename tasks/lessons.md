@@ -1715,3 +1715,19 @@ tone: features a quarter of the ball across, folded by the swirls.
 
 Rule:
 Choose a texture at the object's real size on the screen; a sheet scaled up or down is for finding flaws, not for choosing.
+
+## Lesson: A filler field is still a claim
+
+Problem:
+Writing the resume profiles, I gave the cardboard chair a "tools" value of "Team of 4" to fill the field. The owner never
+said how many were on the team.
+
+Root Cause:
+The template has a slot under every project, and I filled it rather than leave it empty.
+
+Correct Pattern:
+Caught on review before rendering and left the field empty. Every word about the person comes from their answers or their
+own files; an empty slot is better than an invented one.
+
+Rule:
+Before rendering a resume, read every short field (tools, titles, dates) against the owner's own words, not only the bullets.
