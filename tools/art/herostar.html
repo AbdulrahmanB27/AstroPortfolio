@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- The page tools/art/herostar.mjs opens on the dev server: it draws the 3D scene's star, with the scene's own
+     materials, bloom and tone curve, at each size the simple view uses, and hands the pictures back. It is not
+     part of the site. -->
+<meta charset="utf-8" />
+<base href="/" />
+<title>hero star</title>
+<body style="margin: 0; background: #000"></body>
+<script type="module">
+  import * as THREE from 'three'
+  import { BloomEffect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode } from 'postprocessing'
+  import { makeStarMaterials } from '/src/world/StarBody.tsx'
+  import { STAR_R } from '/src/world/constants.ts'
+
+  const params = new URLSearchParams(location.search)
+  const time = Number(params.get('time') ?? 40)
+  // the disc takes 0.8 of the picture's width, as the drawing before it did: the header is measured from that
+  const DISC = 0.8
+  const DISTANCE = STAR_R * 60
+  const fov = 2 * Math.atan(STAR_R / DISC / DISTANCE)
+
+  const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(1)
+  document.body.append(renderer.domElement)
+  const scene = new THREE.Scene()
+  scene.background = new THREE.Color(0x000000)
+  const camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(fov), 1, DISTANCE * 0.5, DISTANCE * 2)
+  camera.position.set(0, 0, DISTANCE)
+  camera.lookAt(0, 0, 0)
+  const { surfMat, coronaMat } = makeStarMaterials()
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(STAR_R, 192, 128), surfMat)
+  ball.renderOrder = -5
+  const extent = 5.2
+  const corona = new THREE.Mesh(new THREE.PlaneGeometry(STAR_R * 2 * extent, STAR_R * 2 * extent), coronaMat)
+  corona.renderOrder = -4
+  scene.add(ball, corona)
+  surfMat.uniforms.uTime.value = time
+  coronaMat.uniforms.uTime.value = time
+
+  // as the scene does it (World.tsx): bloom on the bright limb, then the ACES tone curve
+  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType })
+  composer.addPass(new RenderPass(scene, camera))
+  const bloom = new BloomEffect({ mipmapBlur: true, intensity: 0.5, luminanceThreshold: 1.0, luminanceSmoothing: 0.3, radius: 0.72, levels: 6 })
+  composer.addPass(new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
+
+  const pictures = []
+  // [picture width, how wide a line is drawn in its pixels]: the widest is for screens with two pixels to one
+  for (const [width, line] of [[1800, 1.6], [1200, 1], [840, 1], [560, 1]]) {
+    renderer.setSize(width, width)
+    composer.setSize(width, width)
+    surfMat.uniforms.uLine.value = line
+    surfMat.uniforms.uPixel.value = (2 * Math.tan(fov / 2)) / width
+    for (let i = 0; i < 3; i++) composer.render()
+    pictures.push({ width, png: renderer.domElement.toDataURL('image/png') })
+  }
+  window.__heroStar = pictures
+</script>

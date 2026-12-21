@@ -1389,3 +1389,9 @@ just a little bit of texture, then commit, merge, and release".
       mechanical is `docs/resume/Bahjat_Abdulrahman_Resume_Mechanical.pdf`.
 - [ ] Open with the owner: phone number on the resume; Aseel Hackathon details (date, what was built); SHIELDS
       pictures (Roblox thumbnail); whether SHIELDS was built with AI agents; open-sourcing MyRoom.
+
+## Round 3 (2026-12-22): the 2D star and the launch's end
+- [x] Lander turns off the line to the star after 1200 units and fades as the system view comes in (launch-trace passes: normal, --alt, phone)
+- [x] The simple view's star is now a picture of the 3D star (`tools/art/herostar.mjs`); the old drawing is kept behind `hero.mjs --only sun`
+- [x] Site pictures refreshed; simpleload, scrollcost and journey pass
+- [x] Project chart: with ten planets on eight lanes, neighbours overlapped at some rests and two labels went missing. Planets are now drawn smaller when lanes are crowded, the lane speeds are searched more widely (inner lanes still faster), and the last project is held 24 px past the end of its track. qa/simple passes 448/448
