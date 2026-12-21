@@ -1581,6 +1581,42 @@
   background: rgba(6, 7, 10, 0.68);
 }
 
+/* the way back from a project is a bare arrow: no pill, only a shadow to hold it over a bright planet */
+.backbtn--arrow,
+.backbtn--arrow:hover {
+  background: none;
+  border: none;
+}
+.backbtn--arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: -10px 0 0 -12px;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ink);
+  opacity: 0;
+}
+.backbtn--arrow.is-on {
+  opacity: 0.82;
+}
+.backbtn--arrow.is-on:hover {
+  opacity: 1;
+}
+.backbtn--arrow svg {
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.85));
+}
+.backbtn--arrow:focus-visible {
+  outline: 1px solid var(--ink-dim);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
 /* phone system view: map above, numbered project list below */
 .pindex {
   padding: 28px 14px max(14px, env(safe-area-inset-bottom));

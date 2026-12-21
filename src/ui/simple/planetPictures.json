@@ -1,10 +1,13 @@
 {
-  "sheet": "media/site/planets.webp?v=c41d9db0",
+  "sheet": "media/site/planets.webp?v=81fdc86d",
   "looks": [
     "gas/14/#8a5a3c,#d9b48a,#4a2c1c",
     "desert/58/",
     "ocean/5/",
     "ice/47/",
+    "rock/63/#1e407c,#96bee6,#0b1f45",
+    "gas/77/#3f6b4f,#a9d4b0,#1d3527",
+    "ice/91/#dcecf7,#ffffff,#4f74a0",
     "moon/72/",
     "rock/21/",
     "ember/33/"
