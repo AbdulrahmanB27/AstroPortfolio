@@ -16,6 +16,7 @@ import {
   projectShot,
 } from '../world/shots'
 import { ASTRO_POS, ROCKET_POS, ROCKET_UP } from '../world/constants'
+import { landerOffset } from '../world/landerPath'
 import { systemRefs } from '../world/orbits'
 import { qa } from '../qa/params'
 
@@ -203,6 +204,7 @@ function cut(apply: () => void) {
 
 const reduced = () => app().reducedMotion
 const launchTmp = new Vector3()
+const landerGround = new Vector3()
 const rocketPoint = (h: number) => ROCKET_POS.clone().addScaledVector(ROCKET_UP, h)
 
 // ─────────────────────────────────────────────────────────── transitions ──
@@ -322,7 +324,7 @@ function buildLaunch(alt: boolean) {
         // it watches the lander (in the secret launch, the lander and the astronaut it drags), then lets go for the overview
         const free = alt ? smooth(x / 0.3) : 1
         launchTmp.copy(ROCKET_POS).addScaledVector(ROCKET_UP, up * (0.4375 + 0.5625 * free) + 4.5)
-        launchTmp.z -= fx.downrange
+        launchTmp.add(landerOffset(fx.downrange, landerGround))
         launchTmp.lerp(ASTRO_POS, 0.42 * (1 - free))
         rig.target.copy(launchTmp).lerp(end.target, smooth((x - 0.45) / 0.55))
       },

@@ -234,7 +234,9 @@ for (const [width, height] of SIZES) {
         const track = document.querySelector('.orbit')
         const stage = document.querySelector('.orbit__stage')
         const steps = document.querySelectorAll('.orbit__panels .pcard').length - 1
-        r.scrollTo({ top: r.scrollTop + track.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top) + ((track.offsetHeight - stage.offsetHeight) * k) / steps })
+        // the scene is held a little past the last project (--held-past), which is not part of the clock
+        const past = parseFloat(getComputedStyle(track).getPropertyValue('--held-past')) || 0
+        r.scrollTo({ top: r.scrollTop + track.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top) + ((track.offsetHeight - stage.offsetHeight - past) * k) / steps })
       }, k)
       await page.waitForTimeout(500)
       // the panels change over in a short transition, which is let finish before anything is read

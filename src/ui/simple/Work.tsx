@@ -192,6 +192,9 @@ function Panel({ p, n, count, reading, wanted, ref }: { p: Project; n: number; c
 
 /** The system rests at a project for the first and last sixths of the way to the next, and turns between. */
 const REST = 0.17
+/** how far the scene is still held at the last project, so a scroll that stops at the end of its track rests there */
+const HELD_PAST_LAST = 24
+
 function eased(clock: number) {
   const whole = Math.floor(clock)
   const t = Math.min(1, Math.max(0, (clock - whole - REST) / (1 - REST * 2)))
@@ -233,7 +236,7 @@ function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNod
         // far the page has scrolled through it
         const outer = whole.getBoundingClientRect()
         const inner = held.getBoundingClientRect()
-        const travel = outer.height - inner.height
+        const travel = outer.height - inner.height - HELD_PAST_LAST
         clock = travel > 0 ? Math.min(1, Math.max(0, (inner.top - outer.top) / travel)) * last : 0
       },
       write() {
@@ -280,7 +283,7 @@ function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNod
   const items: ChartItem[] = system ? system.bodies.map((b, i) => ({ project: b.project, lane: b.lane, d: b.d, ...system.labels[at][i] })) : []
 
   return (
-    <div className="orbit" ref={track} style={{ '--steps': last } as CSSProperties}>
+    <div className="orbit" ref={track} style={{ '--steps': last, '--held-past': `${HELD_PAST_LAST}px` } as CSSProperties}>
       <div className="orbit__stage" ref={stage}>
         {head}
         <div className="orbit__scene">

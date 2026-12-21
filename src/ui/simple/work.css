@@ -381,7 +381,7 @@
   --chart-w: clamp(540px, calc((100vw - var(--edge) * 2) * 0.45), 780px);
   /* as tall as the heading, the chart and its foot need, and never taller than the window has room for */
   --stage-h: min(calc(100vh - var(--bar) - 30px), max(500px, calc(var(--chart-w) * 0.54 + 190px)));
-  height: calc(var(--stage-h) + var(--steps) * 78vh);
+  height: calc(var(--stage-h) + var(--steps) * 78vh + var(--held-past, 0px));
 }
 .orbit__stage {
   position: sticky;

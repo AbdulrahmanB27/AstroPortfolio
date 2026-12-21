@@ -21,6 +21,8 @@ await page.waitForTimeout(800)
 const frames = await page.evaluate(async (alt) => {
   const { director, rig, fx, timeline } = window.__portfolio
   const { ROCKET_POS, ROCKET_UP } = await import('/src/world/constants.ts')
+  const { landerOffset } = await import('/src/world/landerPath.ts')
+  const ground = { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); return this } }
   director.launch(alt)
   const tl = timeline()
   tl.pause()
@@ -31,7 +33,8 @@ const frames = await page.evaluate(async (alt) => {
     const t = i / 60
     tl.time(t, false)
     // where the lander is, as the scene places it
-    const lander = [ROCKET_POS.x + ROCKET_UP.x * fx.lift, ROCKET_POS.y + ROCKET_UP.y * fx.lift, ROCKET_POS.z + ROCKET_UP.z * fx.lift - fx.downrange]
+    landerOffset(fx.downrange, ground)
+    const lander = [ROCKET_POS.x + ROCKET_UP.x * fx.lift + ground.x, ROCKET_POS.y + ROCKET_UP.y * fx.lift, ROCKET_POS.z + ROCKET_UP.z * fx.lift + ground.z]
     out.push({ t, pos: rig.pos.toArray(), target: rig.target.toArray(), fov: rig.fov, lift: fx.lift, downrange: fx.downrange, pitch: fx.pitch, system: fx.system, engine: fx.engine, lander })
   }
   return { dur, out }

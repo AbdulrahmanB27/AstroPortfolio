@@ -250,8 +250,11 @@ const READING_LINE = 0.9
 /** turns per project for the innermost lane; each lane further out runs at LANE_SLOWS of the one inside it */
 const INNER_RATE = 0.46
 const LANE_SLOWS = 0.78
-/** the nominal rate first: it is kept unless another one clears more */
-const RATE_CHOICES = [1, 0.96, 1.04, 0.92, 1.08, 0.88, 1.12, 0.84, 1.16, 0.8, 1.2, 0.76, 1.24]
+/** the first round tries rates up to 30% either side of the nominal one in coarse steps; later rounds, fine steps either side of where it got to */
+const COARSE = [1, 0.94, 1.06, 0.88, 1.12, 0.82, 1.18, 0.76, 1.24, 0.7, 1.3]
+const FINE = [0.98, 1.02]
+/** the lane spacing, in the drawing's units, at which planets are drawn at their full size */
+const LANE_ROOM = 50
 /** the planet at the reading line is drawn this much larger */
 export const DOCKED_GROWS = 1.2
 
@@ -266,11 +269,13 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
   const scale = CHART.rx / outer
   const line = lanes[0] * scale * READING_LINE
   const byProject = [...laid].sort((a, b) => a.index - b.index)
+  // when the lanes are crowded the planets are drawn smaller, so neighbours on lanes side by side can pass
+  const crowd = Math.min(1, ((lanes[1] ?? lanes[0] * 2) - lanes[0]) * scale / LANE_ROOM)
   const bodies: Turning['bodies'] = byProject.map((b) => {
     const rx = b.orbitRadius * scale
     // at the reading line, on the far side of its lane: up and to the right of the star, level with the head
     // of the panel that tells of it
-    return { project: b.project, lane: b.lane, rx, d: discOf(b.project), dock: -Math.acos(Math.min(1, line / rx)), rate: 0 }
+    return { project: b.project, lane: b.lane, rx, d: discOf(b.project) * crowd, dock: -Math.acos(Math.min(1, line / rx)), rate: 0 }
   })
   const spotsAt = (k: number): Spot[] =>
     bodies.map((b, i) => ({ project: b.project, ...turningAt(b, i, k), d: b.d, grown: i === k ? DOCKED_GROWS : 1, lane: b.lane, side: 'e' as Side, shown: true }))
@@ -294,25 +299,52 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
     }
     return sum
   }
-  // Each lane's rate is chosen from a few near its nominal one. The lanes are tried one after another, inner
-  // first, three times round.
-  const rates = lanes.map((_, lane) => INNER_RATE * LANE_SLOWS ** lane)
+  // Each lane's rate is chosen from those near its nominal one, the lanes tried one after another, inner first,
+  // until a round changes nothing. A search like that can settle where no single lane can do better, so it is
+  // begun again from a few other starts, each the same on every visit, and the best of them is kept.
+  const nominal = lanes.map((_, lane) => INNER_RATE * LANE_SLOWS ** lane)
+  const rates = [...nominal]
   const apply = () => bodies.forEach((b) => (b.rate = rates[b.lane]))
-  apply()
-  for (let pass = 0; pass < 3; pass++) {
-    for (let lane = 0; lane < lanes.length; lane++) {
-      const nominal = INNER_RATE * LANE_SLOWS ** lane
-      let best = { rate: rates[lane], trouble: Infinity }
-      for (const choice of [rates[lane] / nominal, ...RATE_CHOICES]) {
-        rates[lane] = nominal * choice
+  const settle = () => {
+    for (let pass = 0; pass < 4; pass++) {
+      let changed = false
+      for (let lane = 0; lane < lanes.length; lane++) {
+        let best = { rate: rates[lane], trouble: Infinity }
+        const tried = pass === 0 ? COARSE.map((c) => nominal[lane] * c) : FINE.map((c) => rates[lane] * c)
+        for (const rate of [rates[lane], ...tried]) {
+          // inner lanes always run faster than the lanes outside them
+          if ((lane > 0 && rate > rates[lane - 1] * 0.95) || (lane < lanes.length - 1 && rate < rates[lane + 1] / 0.95)) continue
+          rates[lane] = rate
+          apply()
+          const found = trouble()
+          if (found < best.trouble - 0.5) best = { rate, trouble: found }
+        }
+        changed ||= best.rate !== rates[lane]
+        rates[lane] = best.rate
         apply()
-        const found = trouble()
-        if (found < best.trouble - 0.5) best = { rate: rates[lane], trouble: found }
       }
-      rates[lane] = best.rate
-      apply()
+      if (!changed && pass > 0) break
     }
+    return trouble()
   }
+  // The starts are tried until one leaves no more than one label at each rest for pointing at, and of them the
+  // one kept is the one that leaves the fewest.
+  const unnamed = () => {
+    let sum = 0
+    for (let k = 0; k < bodies.length; k++) sum += Math.max(0, rest(k).spots.filter((s) => !s.shown).length - 1)
+    return sum
+  }
+  const UNNAMED = 1e6
+  const score = () => settle() + UNNAMED * unnamed()
+  const first = score()
+  let kept = { rates: [...rates], trouble: first }
+  for (let start = 1; start < 8 && kept.trouble >= UNNAMED; start++) {
+    nominal.forEach((r, lane) => (rates[lane] = r * (1 + 0.24 * (((Math.sin((start * 7 + lane) * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5))))
+    const found = score()
+    if (found < kept.trouble) kept = { rates: [...rates], trouble: found }
+  }
+  kept.rates.forEach((r, lane) => (rates[lane] = r))
+  apply()
   const labels = bodies.map((_, k) => rest(k).spots.map((s) => ({ side: s.side, shown: s.shown, short: !!s.short })))
   return { rings: lanes.map((r) => ({ rx: r * scale, ry: r * scale * CHART.tilt })), bodies, labels }
 }
