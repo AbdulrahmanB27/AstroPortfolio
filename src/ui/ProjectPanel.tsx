@@ -48,8 +48,10 @@ export function ProjectPanel() {
 
   return (
     <>
-      <button type="button" className={`backbtn${on ? ' is-on' : ''}`} onClick={() => director.closeProject()} tabIndex={on ? 0 : -1} aria-hidden={!on}>
-        <span aria-hidden="true">←</span> Back to orbit
+      <button type="button" className={`backbtn backbtn--arrow${on ? ' is-on' : ''}`} onClick={() => director.closeProject()} tabIndex={on ? 0 : -1} aria-hidden={!on} aria-label="Back to orbit" title="Back to orbit">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
       </button>
       <div ref={ref} className={`screen project${on ? ' is-on' : ''}${media.length ? ' has-media' : ' no-media'}${links.length ? '' : ' no-links'}${reading ? ' is-reading' : ''}`} aria-hidden={!on}>
         {project && (

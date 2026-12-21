@@ -1375,3 +1375,17 @@ just a little bit of texture, then commit, merge, and release".
 - [x] The owner asked for commit, merge and release with this change (the texture at 0.2): it goes out with the two star rounds
       before it (sections 26 and 27), which were never committed. The pull request that carries this commit
       records the result.
+
+## Content hardening and two resumes (2026-12-21)
+
+- [x] Owner's answers applied to `public/data/portfolio.json`: SHIELDS (Roblox, 5,500+ visits, tutorial for retention),
+      AutoEnroller, Sentinel Trader (paper trading, stated as not profitable), Adhan Clock software upgrade, corrected
+      chair facts (3 people comfortably, gave way at 4, ~6 teams, fastest fold), VEX from scrap parts and never competed,
+      Pepco shadowing, Launch duties, Sweet Moment as freelance (no mention of family, owner's wish), skills framed as "via AI agents", bilingual.
+- [x] Kept off on purpose: one private hardware idea (see memory), 99 (not published), Virtual Presence Engine, GPA,
+      PrayerLock stats.
+- [x] Two resumes built as ResumeForge profiles (`docs/resume/resumeforge-*.json`, importable as backups), scored with
+      its analyzer (85/100 each, was not scored before) and printed by its own template: software is the site's PDF,
+      mechanical is `docs/resume/Bahjat_Abdulrahman_Resume_Mechanical.pdf`.
+- [ ] Open with the owner: phone number on the resume; Aseel Hackathon details (date, what was built); SHIELDS
+      pictures (Roblox thumbnail); whether SHIELDS was built with AI agents; open-sourcing MyRoom.

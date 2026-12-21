@@ -1,0 +1,284 @@
+{
+  "format": "resumeforge-backup",
+  "version": 1,
+  "exportedAt": "2026-12-21T20:13:26.993Z",
+  "profile": {
+    "id": "main",
+    "basics": {
+      "name": "Abdulrahman Bahjat",
+      "headline": "Mechanical Engineering Student · Software Developer",
+      "email": "abodybahjat@gmail.com",
+      "phone": "",
+      "location": "Harrisburg, PA",
+      "linkedin": "https://www.linkedin.com/in/abdulrahman-bahjat-51b5112b6/",
+      "github": "https://github.com/AbdulrahmanB27",
+      "portfolio": "https://abdulrahmanbahjat.com",
+      "summary": "Engineering student who ships software by directing AI coding agents: an Android app on Google Play, a live online store and a desktop planner with 600+ tests."
+    },
+    "education": [
+      {
+        "id": "id24",
+        "institution": "The Pennsylvania State University, Harrisburg",
+        "degree": "B.S.",
+        "field": "Mechanical Engineering",
+        "startDate": "",
+        "endDate": "2029-05",
+        "coursework": [
+          "Programming for Engineers (MATLAB)",
+          "Matrices",
+          "Differential Equations",
+          "Engineering Design"
+        ]
+      }
+    ],
+    "experience": [
+      {
+        "id": "id1",
+        "company": "Sweet Moment Chocolates",
+        "title": "Freelance Web Developer",
+        "location": "Herndon, VA",
+        "startDate": "2024",
+        "current": false,
+        "bullets": [
+          {
+            "id": "id2",
+            "text": "Shipped a custom e-commerce store for a chocolate business (sweetmomentchocolate.com): catalog, Stripe checkout, CMS."
+          },
+          {
+            "id": "id3",
+            "text": "Directed AI coding agents through a React, Express and PostgreSQL build, writing the requirements and testing every flow."
+          },
+          {
+            "id": "id4",
+            "text": "Reduced off-season hosting cost to $0 with a static export that snapshots the store to GitHub Pages, also a backup."
+          }
+        ]
+      },
+      {
+        "id": "id5",
+        "company": "Pepco Holdings",
+        "title": "Engineering Intern (Shadowing)",
+        "location": "",
+        "startDate": "2022",
+        "current": false,
+        "bullets": [
+          {
+            "id": "id6",
+            "text": "Shadowed the Director of Distribution Engineering, including the emergency response to a storm-damaged substation."
+          }
+        ]
+      },
+      {
+        "id": "id7",
+        "company": "Launch Trampoline Park",
+        "title": "Staff",
+        "location": "",
+        "startDate": "2022",
+        "endDate": "2023",
+        "current": false,
+        "bullets": []
+      }
+    ],
+    "projects": [
+      {
+        "id": "id25",
+        "name": "PrayerLock (Android app)",
+        "url": "https://play.google.com/store/apps/details?id=com.prayerlockapp",
+        "startDate": "2026",
+        "tools": [
+          "Kotlin",
+          "Jetpack Compose"
+        ],
+        "bullets": [
+          {
+            "id": "id26",
+            "text": "Published an Android app on Google Play that pauses user-restricted apps at prayer time, offering check-in, close or snooze."
+          },
+          {
+            "id": "id27",
+            "text": "Built prayer times, Adhan audio, widgets, a Qibla compass and a Quran reader around it; released in 2 languages."
+          }
+        ]
+      },
+      {
+        "id": "id8",
+        "name": "MyRoom (desktop planner)",
+        "startDate": "2026-07",
+        "endDate": "",
+        "tools": [
+          "TypeScript",
+          "React",
+          "Tauri",
+          "Rust",
+          "Three.js"
+        ],
+        "bullets": [
+          {
+            "id": "id9",
+            "text": "Directed AI agents to build a local-first planner: 62,000 lines of TypeScript and Rust, 600+ tests, 21 releases."
+          },
+          {
+            "id": "id10",
+            "text": "Shipped it as a Windows live-wallpaper app and a browser new-tab extension, synced across devices on the local network."
+          }
+        ]
+      },
+      {
+        "id": "id11",
+        "name": "AutoEnroller",
+        "startDate": "2026",
+        "tools": [
+          "Python",
+          "Playwright",
+          "pytest"
+        ],
+        "bullets": [
+          {
+            "id": "id12",
+            "text": "Built a Penn State class-seat watcher, used by a group of students, that alerts them the moment a seat opens; 115 tests."
+          }
+        ]
+      },
+      {
+        "id": "id28",
+        "name": "SHIELDS (Roblox game)",
+        "url": "https://www.roblox.com/games/119690188400106/SHIELDS",
+        "startDate": "2026-10",
+        "endDate": "",
+        "tools": [
+          "Roblox Studio",
+          "Luau"
+        ],
+        "bullets": [
+          {
+            "id": "id29",
+            "text": "Launched a multiplayer Roblox game that passed 5,500 visits within two months, with five player-voted round modes."
+          },
+          {
+            "id": "id30",
+            "text": "Designed an onboarding tutorial that teaches the controls before the first round, so new players are not lost in their first minute."
+          }
+        ]
+      },
+      {
+        "id": "id13",
+        "name": "MyKitchen",
+        "url": "https://mykitchen.abodybahjat.workers.dev",
+        "startDate": "2025",
+        "tools": [
+          "React",
+          "TypeScript",
+          "Cloudflare D1",
+          "Capacitor"
+        ],
+        "bullets": [
+          {
+            "id": "id14",
+            "text": "Built a recipe manager for 3 platforms (web, Android, iOS) from one codebase, with meal planning and family voting on dinner."
+          }
+        ]
+      }
+    ],
+    "leadership": [],
+    "volunteering": [],
+    "certifications": [],
+    "awards": [],
+    "skills": [
+      {
+        "id": "id31",
+        "category": "AI-assisted development",
+        "items": [
+          "Claude Code",
+          "Codex",
+          "writing specs",
+          "testing and QA",
+          "debugging"
+        ]
+      },
+      {
+        "id": "id32",
+        "category": "Shipped with (via AI agents)",
+        "items": [
+          "TypeScript",
+          "React",
+          "Kotlin",
+          "Jetpack Compose",
+          "Python",
+          "Playwright",
+          "Luau",
+          "Rust",
+          "Tauri",
+          "Three.js"
+        ]
+      },
+      {
+        "id": "id33",
+        "category": "Programming",
+        "items": [
+          "HTML",
+          "C# (basic)",
+          "Java (basic)"
+        ]
+      },
+      {
+        "id": "id34",
+        "category": "Platforms and tools",
+        "items": [
+          "Roblox Studio",
+          "Google Play",
+          "Stripe",
+          "Cloudflare D1",
+          "Capacitor",
+          "pytest",
+          "Git and GitHub"
+        ]
+      },
+      {
+        "id": "id35",
+        "category": "Engineering",
+        "items": [
+          "SolidWorks",
+          "Tinkercad",
+          "VEX",
+          "FDM 3D printing",
+          "Raspberry Pi",
+          "MATLAB",
+          "prototyping"
+        ]
+      },
+      {
+        "id": "id36",
+        "category": "Languages",
+        "items": [
+          "English and Arabic (fully bilingual)"
+        ]
+      }
+    ],
+    "interests": [],
+    "targetRole": "Software Engineer",
+    "experienceLevel": "student",
+    "createdAt": "2026-12-21T20:13:26.993Z",
+    "updatedAt": "2026-12-21T20:13:26.993Z"
+  },
+  "resumeVersions": [
+    {
+      "id": "software",
+      "name": "Software",
+      "template": "technical",
+      "sectionOrder": [
+        "education",
+        "experience",
+        "projects",
+        "skills",
+        "leadership"
+      ],
+      "hiddenSections": [],
+      "density": "compact",
+      "sortByRelevance": false,
+      "showSummary": true,
+      "groupMinorJobs": true,
+      "createdAt": "2026-12-21T20:13:26.993Z",
+      "updatedAt": "2026-12-21T20:13:26.993Z"
+    }
+  ]
+}
