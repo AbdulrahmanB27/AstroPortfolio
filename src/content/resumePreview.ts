@@ -34,10 +34,11 @@ function resumePages(pdf: string): Promise<ResumePage[] | null> {
 }
 
 export function useResumePages(pdf: string | undefined) {
-  const [pages, setPages] = useState<ResumePage[] | null>(null)
+  // undefined while checking the manifest, null once we know the PDF has no preview.
+  const [pages, setPages] = useState<ResumePage[] | null>()
   useEffect(() => {
     let current = true
-    setPages(null)
+    setPages(undefined)
     if (pdf) void resumePages(pdf).then((found) => current && setPages(found))
     return () => {
       current = false

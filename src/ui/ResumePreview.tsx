@@ -12,7 +12,7 @@ import { useResumePages } from '../content/resumePreview'
  */
 export function useResumeLink(c: Portfolio) {
   const pdf = isSafeAsset(c.resume.pdf) ? assetUrl(c.resume.pdf) : null
-  const previews = !!useResumePages(pdf ? c.resume.pdf : undefined)
+  const previews = useResumePages(pdf ? c.resume.pdf : undefined) !== null
   if (!pdf) return null
   const open = (e: MouseEvent) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -41,7 +41,7 @@ export function ResumePreview() {
     } else if (!open && el.open) el.close()
   }, [open, pages])
 
-  if (!c || !pages) return null
+  if (!c || !isSafeAsset(c.resume.pdf)) return null
   const close = () => director.setResume(false)
   return (
     <dialog
@@ -64,8 +64,9 @@ export function ResumePreview() {
         </button>
       </div>
       <div className="resumeview__pages" onClick={(e) => e.target === e.currentTarget && close()}>
+        {!pages && <p role="status">{pages === undefined ? 'Loading preview…' : 'Preview unavailable. You can download the PDF above.'}</p>}
         {wanted &&
-          pages.map((page, i) => (
+          pages?.map((page, i) => (
             <img
               key={page.src}
               src={assetUrl(page.src)}

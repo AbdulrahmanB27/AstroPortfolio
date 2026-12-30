@@ -73,7 +73,24 @@ try {
   await phone.close()
 
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  // A visitor can click Resume before the list of preview pages makes it over the network.
+  const pending = Promise.withResolvers()
+  await page.route('**/*.preview.json', async (route) => {
+    await pending.promise
+    await route.continue()
+  })
   await page.goto(base + '#simple')
+  const resume = page.locator('.simple__resume')
+  await resume.waitFor()
+  assert.equal(await resume.getAttribute('download'), null, 'A pending preview must not auto-download')
+  await resume.click()
+  const dialog = page.locator('.resumeview[open]')
+  await dialog.locator('a[download]').waitFor()
+  pending.resolve()
+  await page.waitForFunction(() => document.querySelector('.resumeview[open] img')?.naturalWidth > 0)
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  console.log('PASS  Early Resume click opens a preview with an immediate download option')
   await page.getByRole('button', { name: 'Explore projects' }).click()
   await page.waitForTimeout(1200)
   await page.locator('.chart__planet', { hasText: project.title }).click()
