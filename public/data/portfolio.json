@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "site": {
     "title": "Abdulrahman Bahjat — Portfolio",
-    "description": "Interactive space portfolio of Abdulrahman Bahjat, Penn State mechanical engineering student who ships software: an Android app on Google Play, web and desktop apps and a Roblox game, plus CAD and robotics.",
+    "description": "Abdulrahman Bahjat, software developer and mechanical engineering student at Penn State. Explore my Android app, web and desktop projects, games and robotics.",
     "settings": {
       "grid": {
         "enabled": false,
@@ -15,15 +15,15 @@
   "profile": {
     "name": "Abdulrahman Bahjat",
     "initials": "AB",
-    "role": "Mechanical Engineering Student · Penn State",
-    "tagline": "Shipped software on one side, physical prototypes on the other.",
+    "role": "Software Developer · Mechanical Engineering at Penn State",
+    "tagline": "I build apps and games. I’m looking for a software engineering internship.",
     "location": "Pennsylvania, USA",
     "coordinates": "40.7934° N · 77.8600° W",
     "about": [
-      "I'm a mechanical engineering student at Penn State who likes finishing what I start: apps and games people actually use, which I build by directing AI coding agents, and prototypes and robots on the engineering side. This portfolio is a small star system, and each planet is a project.",
-      "In software, my strongest tool is AI. I write the requirements, direct AI coding agents, test what they produce and drive every bug to a fix until the thing ships. That is how I built an online store for a chocolate business, PrayerLock (on Google Play), MyRoom, MyKitchen, SHIELDS (a Roblox game with more than 5,500 visits) and this site.",
-      "In engineering, I design things that have to hold up in real life. My team's folding cardboard chair folded fastest and held the most weight in my engineering design class, and in high school I designed my robotics team's VEX robot and built it from leftover parts.",
-      "I'm fully bilingual in English and Arabic."
+      "I study mechanical engineering at Penn State. I built PrayerLock to help me put my phone down at prayer time and MyKitchen to help my family decide what to cook. I also make games, including SHIELDS, a downhill race on rocket-powered shields.",
+      "I write product requirements, direct AI coding agents, test the results and follow bugs through to a fix. For Sweet Moment, that included working out how a chocolate shop could keep its storefront online for free between seasons.",
+      "I like building things I can hold, too. My team’s cardboard chair folded fastest and held the most weight in our engineering design class. In high school, I designed and built our VEX robot from leftover parts.",
+      "I’m fluent in English and Arabic."
     ],
     "goals": [
       "Software engineering internships (also open to mechanical).",
@@ -55,6 +55,16 @@
   ],
   "experience": [
     {
+      "id": "aseel-hackathon",
+      "title": "Participant",
+      "org": "Aseel Hackathon",
+      "start": "2026",
+      "end": "",
+      "summary": "",
+      "highlights": [],
+      "placeholder": false
+    },
+    {
       "id": "cardboard-chair",
       "title": "Folding cardboard chair",
       "org": "Engineering design course, Penn State",
@@ -65,16 +75,6 @@
         "With my team, designed, modeled and built a cardboard chair with a stable backrest that folds and unfolds in under a minute.",
         "Fastest to fold and unfold of about six teams, and the most weight held while meeting every requirement: three people comfortably, giving way only at four."
       ],
-      "placeholder": false
-    },
-    {
-      "id": "aseel-hackathon",
-      "title": "Participant",
-      "org": "Aseel Hackathon",
-      "start": "2026",
-      "end": "",
-      "summary": "",
-      "highlights": [],
       "placeholder": false
     },
     {
@@ -223,17 +223,76 @@
   },
   "projects": [
     {
+      "id": "prayerlock",
+      "title": "PrayerLock",
+      "category": "Android app",
+      "year": "2026",
+      "role": "",
+      "summary": "I released an Android app that pauses distracting apps at prayer time.",
+      "description": [
+        "When a restricted app opens, PrayerLock offers a choice. You can close the app, take a little more time or check in after praying.",
+        "I specified the behavior, directed AI coding agents through development and debugging, and prepared the English and Arabic listings for Google Play.",
+        "The app also includes prayer times, home screen widgets, a Qibla compass and a Quran reader with recitation."
+      ],
+      "tags": [
+        "Kotlin",
+        "Jetpack Compose",
+        "Material 3",
+        "Android",
+        "Google Play"
+      ],
+      "media": [
+        {
+          "src": "media/projects/prayerlock-screens.webp",
+          "alt": "Three PrayerLock screens: the prayer lock, the day's prayer times with a countdown to Asr, and the Qibla compass",
+          "caption": "Prayer reminder, daily schedule and Qibla compass"
+        },
+        {
+          "src": "media/projects/prayerlock-feature.webp",
+          "alt": "PrayerLock: \"Make room for prayer\", beside its lock screen for Fajr with the buttons \"I've prayed\", \"Close app\" and \"Let me finish\"",
+          "caption": "Fajr reminder"
+        }
+      ],
+      "links": [
+        {
+          "label": "Get it on Google Play",
+          "url": "https://play.google.com/store/apps/details?id=com.prayerlockapp",
+          "kind": "live"
+        },
+        {
+          "label": "Visit the site",
+          "url": "https://abdulrahmanb27.github.io/PrayerLock/",
+          "kind": "live"
+        }
+      ],
+      "featured": true,
+      "placeholder": false,
+      "planet": {
+        "type": "ice",
+        "palette": [
+          "#57529b",
+          "#dbd4ff",
+          "#131941"
+        ],
+        "size": 1.05,
+        "orbit": 5,
+        "phase": 0.2,
+        "ring": false,
+        "moons": 2,
+        "seed": 47
+      }
+    },
+    {
       "id": "sweet-moment-chocolate",
       "title": "Sweet Moment Chocolates",
       "category": "E-commerce",
       "year": "2024",
       "role": "Freelance web developer",
-      "summary": "Custom e-commerce store for a chocolate business.",
+      "summary": "I added a static export so a chocolate shop could keep its site online for free off-season.",
       "description": [
-        "A fully custom online store for Sweet Moment, a handcrafted-chocolate business, live at sweetmomentchocolate.com: product catalog, cart and Stripe checkout, plus an admin panel the owner uses to customize the whole site.",
-        "My part was the product. Sweet Moment needed a storefront that looked as premium as the chocolate, so I worked out what the business needed (the catalog, cart, checkout and a CMS with full customization), wrote the requirements, tested every flow and drove each bug to a fix through launch.",
-        "A server running all year cost money the business didn't need to spend, so I added a static export to the admin: it captures the current state of the store and generates a static copy that runs free on GitHub Pages, as a backup and as an off-season version of the site.",
-        "How it was built: AI coding agents wrote the implementation under my direction, with a React front end, an Express API, PostgreSQL through Drizzle ORM and Stripe checkout."
+        "The owner needed a catalog, a cart and Stripe checkout during the season. Paying for a server year-round made less sense.",
+        "I designed an export that saves a copy of the storefront to host on GitHub Pages. The owner can also use it as a backup.",
+        "I wrote the requirements, directed AI coding agents and tested the storefront and admin flows through launch."
       ],
       "tags": [
         "React",
@@ -249,12 +308,12 @@
         {
           "src": "media/sweet-moment-chocolate.webp",
           "alt": "Sweet Moment Chocolates home page with hero, featured products, and navigation",
-          "caption": ""
+          "caption": "Online storefront"
         },
         {
           "src": "media/projects/sweet-moment-brand.webp",
           "alt": "Sweet Moment brand artwork",
-          "caption": ""
+          "caption": "Sweet Moment branding"
         }
       ],
       "links": [
@@ -274,9 +333,9 @@
       "planet": {
         "type": "gas",
         "palette": [
-          "#8a5a3c",
-          "#d9b48a",
-          "#4a2c1c"
+          "#b56337",
+          "#ffe2aa",
+          "#442030"
         ],
         "size": 1.35,
         "orbit": 3,
@@ -292,14 +351,11 @@
       "category": "Desktop app",
       "year": "2026",
       "role": "",
-      "summary": "A daily planner that lives on your desktop: on glass over your wallpaper, or as a room you can walk up to.",
+      "summary": "A desktop planner you can walk into. Open the calendar on the wall or your tasks on the desk.",
       "description": [
-        "MyRoom is a daily planner that lives on your desktop. It can sit on glass over your own wallpaper, or it can be the wallpaper: a room whose objects show your day. The calendar hangs on the wall, your tasks are on the pad, the dashboard is on the monitor, and clicking one takes you up to it. There are three rooms with real depth (a study loft, a pine cabin and a seaside studio), each at day, dusk and night, and you can bring a room of your own as a 3D model.",
-        "Seven modules (Ideas, Habits, Tasks, Goals, Quotes, Schedule and Calendar) each work on their own and better together. Each one can also be installed as an app of its own, and a simple mode opens on a dashboard of the day.",
-        "It is local-first: no account and no cloud. It ships as a Windows app that runs as a live wallpaper with a tray icon, and as a new-tab extension for Chrome, Edge and Firefox that shares the same data. One PC can share its room with another PC or a phone on the same network, syncing change by change and catching up after being offline, and it can remind you of what is due with Windows notifications.",
-        "Built by directing AI coding agents: about 62,000 lines of TypeScript and Rust, more than 600 automated tests, and 21 versions since July 2026.",
-        "Modular by rule: every read and write goes view → hook → service → repository → storage, and modules never import each other.",
-        "Accessible: AA-contrast text, a shared focus ring and full keyboard shortcuts (press ? to list them)."
+        "I wanted the planner to work without an account. Each device stores its own data and can sync changes with others on the same network after time offline.",
+        "The rooms run as Windows live wallpapers. A browser extension shares the same data. The seven tools can also run independently.",
+        "I directed AI coding agents through 21 versions of MyRoom. The TypeScript and Rust code has over 600 automated tests."
       ],
       "tags": [
         "React 19",
@@ -335,7 +391,11 @@
       "placeholder": false,
       "planet": {
         "type": "desert",
-        "palette": [],
+        "palette": [
+          "#c26739",
+          "#ffc681",
+          "#562638"
+        ],
         "size": 1.15,
         "orbit": 6,
         "phase": 0.36,
@@ -345,17 +405,165 @@
       }
     },
     {
+      "id": "shields",
+      "title": "SHIELDS",
+      "category": "Roblox game",
+      "year": "2026",
+      "role": "Developer",
+      "summary": "A multiplayer Roblox game where you race downhill on rocket-powered shields. Over 5,500 visits.",
+      "description": [
+        "Five modes and a rocket-powered shield are a lot to learn in the first minute. I added a tutorial so players can practice the controls before their first round.",
+        "Players vote on a mode each round. They can also race bots or try to beat their own ghost in a time trial.",
+        "I published SHIELDS in October 2026. It passed 5,500 visits in under two months."
+      ],
+      "tags": [
+        "Roblox Studio",
+        "Luau",
+        "Multiplayer",
+        "Game design"
+      ],
+      "media": [
+        {
+          "src": "media/projects/shields-ride.webp",
+          "alt": "A rider speeds downhill on a blue rocket-powered shield.",
+          "caption": "Rocket shield · Roblox cover art"
+        },
+        {
+          "src": "media/projects/shields-summit.webp",
+          "alt": "A crowned player holds a blue shield at the snowy summit.",
+          "caption": "King of the Hill · Roblox cover art"
+        }
+      ],
+      "links": [
+        {
+          "label": "Play on Roblox",
+          "url": "https://www.roblox.com/games/119690188400106/SHIELDS",
+          "kind": "live"
+        }
+      ],
+      "featured": true,
+      "placeholder": false,
+      "planet": {
+        "type": "ice",
+        "palette": [
+          "#3599bb",
+          "#ecffff",
+          "#062953"
+        ],
+        "size": 1.25,
+        "orbit": 7,
+        "phase": 0.1,
+        "ring": false,
+        "moons": 0,
+        "seed": 91
+      }
+    },
+    {
+      "id": "sentinel-trader",
+      "title": "Sentinel Trader",
+      "category": "Trading system",
+      "year": "2026",
+      "role": "",
+      "summary": "A paper trading system that checks every proposed order against the same risk rules.",
+      "description": [
+        "I separated trade proposals from execution. Orders from the desktop app, Discord and TradingView all go through the same risk manager.",
+        "The system logs each signal, decision and fill so I can review a day and test changes in a sandbox.",
+        "I directed AI coding agents to build the system, which has over 800 tests. Trading is simulated and the strategies have yet to turn a profit."
+      ],
+      "tags": [
+        "Python",
+        "Alpaca API",
+        "PyQt6",
+        "SQLAlchemy",
+        "MCP",
+        "Discord",
+        "pytest"
+      ],
+      "media": [
+        {
+          "src": "media/projects/sentinel-risk.webp",
+          "alt": "Risk decisions for simulated signals, including an order rejected for exceeding the risk limit.",
+          "caption": "Risk checks · Sample data"
+        },
+        {
+          "src": "media/projects/sentinel-dashboard.webp",
+          "alt": "Desktop dashboard showing a simulated paper trading session.",
+          "caption": "Paper session · Sample data"
+        }
+      ],
+      "links": [],
+      "featured": false,
+      "placeholder": false,
+      "planet": {
+        "type": "gas",
+        "palette": [
+          "#2e947e",
+          "#cef4ba",
+          "#0a2431"
+        ],
+        "size": 1,
+        "orbit": 8,
+        "phase": 0.55,
+        "ring": false,
+        "moons": 1,
+        "seed": 77
+      }
+    },
+    {
+      "id": "autoenroller",
+      "title": "AutoEnroller",
+      "category": "Student tool",
+      "year": "2026",
+      "role": "",
+      "summary": "A seat tracker that alerts Penn State students when a class opens up.",
+      "description": [
+        "I built AutoEnroller for myself and a few friends. It checks public listings without a login. Students can also sign in through LionPATH to monitor their cart and opt into automatic enrollment.",
+        "I directed AI coding agents to build the Python app, which has 115 tests. It runs on Windows and macOS without a separate Python installation."
+      ],
+      "tags": [
+        "Python",
+        "Playwright",
+        "Beautiful Soup",
+        "ntfy",
+        "Discord",
+        "pytest",
+        "Railway"
+      ],
+      "media": [
+        {
+          "src": "media/projects/autoenroller-watchlist.webp",
+          "alt": "Sample course sections and an illustrated alert for an open seat.",
+          "caption": "Sample watchlist and illustrated alert"
+        }
+      ],
+      "links": [],
+      "featured": false,
+      "placeholder": false,
+      "planet": {
+        "type": "rock",
+        "palette": [
+          "#244f99",
+          "#9ad9ff",
+          "#091536"
+        ],
+        "size": 0.8,
+        "orbit": 2,
+        "phase": 0.15,
+        "ring": false,
+        "moons": 0,
+        "seed": 63
+      }
+    },
+    {
       "id": "mykitchen",
       "title": "MyKitchen",
       "category": "Web and mobile app",
       "year": "2025",
       "role": "",
-      "summary": "Recipe manager on the web, as a PWA, and on Android and iOS.",
+      "summary": "Families can vote on dinner and follow a recipe step by step in the web app.",
       "description": [
-        "A recipe manager I built because I needed one: recipe cards with a step-by-step cook mode, a meal planner, a shopping list that knows what is missing, a list of favorite restaurants, and family links and vote sessions so a household can share recipes and decide on dinner together. It runs as a PWA and as Android and iOS apps through Capacitor.",
-        "MyKitchen started as a place to keep my own recipes and grew into a small product: cook mode for following a recipe at the stove, swipe mode for picking dinner, a weekly meal planner and a shopping list.",
-        "Sharing is the part I am proudest of: a family link opens a shared collection, and a vote session lets everyone pick what to cook. The backend is Cloudflare Pages Functions over a D1 database, and the same code builds the Android and iOS apps (built, not yet published to the stores). Developed by directing AI coding agents.",
-        "Native builds are generated from the web app, so features land everywhere at once."
+        "I wanted us to share a recipe collection and agree on what to cook. I added family links and voting sessions alongside a meal planner and a shopping list.",
+        "I directed AI coding agents to build the web app and native versions from one codebase. The web app is live. The Android and iOS builds have yet to reach the stores."
       ],
       "tags": [
         "React 19",
@@ -369,14 +577,24 @@
       ],
       "media": [
         {
+          "src": "media/projects/mykitchen-dashboard.webp",
+          "alt": "MyKitchen recipe library with six illustrated dishes, favorites and filters.",
+          "caption": "Recipe library · Sample recipes"
+        },
+        {
+          "src": "media/projects/mykitchen-cook.webp",
+          "alt": "Basil spaghetti in cook mode with a checklist, timer and a tip.",
+          "caption": "Cook mode · Sample recipe"
+        },
+        {
           "src": "media/projects/mykitchen-script.webp",
           "alt": "MyKitchen wordmark",
-          "caption": ""
+          "caption": "MyKitchen wordmark"
         },
         {
           "src": "media/projects/mykitchen-logo.webp",
           "alt": "MyKitchen app icon",
-          "caption": ""
+          "caption": "App icon"
         }
       ],
       "links": [
@@ -391,11 +609,15 @@
           "kind": "repo"
         }
       ],
-      "featured": true,
+      "featured": false,
       "placeholder": false,
       "planet": {
         "type": "ocean",
-        "palette": [],
+        "palette": [
+          "#114d79",
+          "#467448",
+          "#ccab61"
+        ],
         "size": 1.1,
         "orbit": 2,
         "phase": 0.62,
@@ -405,195 +627,15 @@
       }
     },
     {
-      "id": "prayerlock",
-      "title": "PrayerLock",
-      "category": "Android app",
-      "year": "2026",
-      "role": "",
-      "summary": "Android app on Google Play that pauses distracting apps at prayer time.",
-      "description": [
-        "PrayerLock makes room for prayer when the phone keeps pulling you back. When you open an app you have restricted at prayer time, a popup gives you a moment to step away: check in with \"I've prayed\", close the app, or snooze briefly. It is published on Google Play.",
-        "Around that lock it is a full prayer companion: the five daily prayer times with a countdown and a choice of calculation methods, Adhan audio, home-screen widgets, a Qibla compass, morning and evening Adhkar with a counter, and a Quran reader with recitation. Tahseen Lock does for the Adhkar what the prayer lock does for prayer.",
-        "I built it for my own day first, to keep prayer times from getting lost to distraction, then took it through a store release: the listing in English and Arabic, the screenshots, a privacy page and a website. Like my other software, I specified it and directed AI coding agents through building and debugging it."
-      ],
-      "tags": [
-        "Kotlin",
-        "Jetpack Compose",
-        "Material 3",
-        "Android",
-        "Google Play"
-      ],
-      "media": [
-        {
-          "src": "media/projects/prayerlock-feature.webp",
-          "alt": "PrayerLock: \"Make room for prayer\", beside its lock screen for Fajr with the buttons \"I've prayed\", \"Close app\" and \"Let me finish\"",
-          "caption": ""
-        },
-        {
-          "src": "media/projects/prayerlock-screens.webp",
-          "alt": "Three PrayerLock screens: the prayer lock, the day's prayer times with a countdown to Asr, and the Qibla compass",
-          "caption": ""
-        }
-      ],
-      "links": [
-        {
-          "label": "Get it on Google Play",
-          "url": "https://play.google.com/store/apps/details?id=com.prayerlockapp",
-          "kind": "live"
-        },
-        {
-          "label": "Visit the site",
-          "url": "https://abdulrahmanb27.github.io/PrayerLock/",
-          "kind": "live"
-        }
-      ],
-      "featured": true,
-      "placeholder": false,
-      "planet": {
-        "type": "ice",
-        "palette": [],
-        "size": 1.05,
-        "orbit": 5,
-        "phase": 0.2,
-        "ring": false,
-        "moons": 2,
-        "seed": 47
-      }
-    },
-    {
-      "id": "autoenroller",
-      "title": "AutoEnroller",
-      "category": "Student tool",
-      "year": "2026",
-      "role": "",
-      "summary": "Watches Penn State class sections and sends an alert the moment a seat opens.",
-      "description": [
-        "Popular sections fill up and seats open at random hours. AutoEnroller watches the sections you choose and sends a push alert to your phone as soon as a seat opens. It can track public class listings with no login, or watch your LionPATH shopping cart and, if you turn it on, enroll you automatically.",
-        "Your Penn State password never touches the app: you sign in on the official page in a window it opens, and it keeps that session. It starts from a double-clicked launcher on Windows or Mac, with no Python to install, and can run around the clock on a small cloud server.",
-        "I built it for myself and a few close friends who have used it. About 3,300 lines of Python with 115 tests, built by directing AI coding agents."
-      ],
-      "tags": [
-        "Python",
-        "Playwright",
-        "Beautiful Soup",
-        "ntfy",
-        "Discord",
-        "pytest",
-        "Railway"
-      ],
-      "media": [],
-      "links": [],
-      "featured": false,
-      "placeholder": false,
-      "planet": {
-        "type": "rock",
-        "palette": [
-          "#1e407c",
-          "#96bee6",
-          "#0b1f45"
-        ],
-        "size": 0.8,
-        "orbit": 2,
-        "phase": 0.15,
-        "ring": false,
-        "moons": 0,
-        "seed": 63
-      }
-    },
-    {
-      "id": "sentinel-trader",
-      "title": "Sentinel Trader",
-      "category": "Trading system",
-      "year": "2026",
-      "role": "",
-      "summary": "An automated paper-trading system with a risk manager and an AI review loop.",
-      "description": [
-        "An automated stock-trading system, run on paper (simulated) money. Strategies only propose trades; a separate risk manager and execution engine decide whether and how each becomes an order, so no path (the desktop app, Discord commands or TradingView webhooks) can bypass the risk rules.",
-        "Every signal, risk decision, order and fill is logged to a database, and an MCP server lets an AI agent read each day's results and strategy scorecards and adjust settings in a sandbox, so the system can be reviewed and tuned after every trading day.",
-        "It is not profitable yet, and I say so: the point so far is the engineering, about 34,000 lines of Python with more than 800 tests, built by directing AI coding agents."
-      ],
-      "tags": [
-        "Python",
-        "Alpaca API",
-        "PyQt6",
-        "SQLAlchemy",
-        "MCP",
-        "Discord",
-        "pytest"
-      ],
-      "media": [],
-      "links": [],
-      "featured": false,
-      "placeholder": false,
-      "planet": {
-        "type": "gas",
-        "palette": [
-          "#3f6b4f",
-          "#a9d4b0",
-          "#1d3527"
-        ],
-        "size": 1,
-        "orbit": 8,
-        "phase": 0.55,
-        "ring": false,
-        "moons": 1,
-        "seed": 77
-      }
-    },
-    {
-      "id": "shields",
-      "title": "SHIELDS",
-      "category": "Roblox game",
-      "year": "2026",
-      "role": "Developer",
-      "summary": "A multiplayer Roblox game: ride a rocket-powered shield down a snowy mountain. 5,500+ visits.",
-      "description": [
-        "SHIELDS is a multiplayer Roblox game: your shield has rockets. Ride it down a snowy mountain, then hop off and send a friend tumbling with a well-timed bonk. Each round, players vote on three of five modes: Summit Race across six courses, Crown Chase, King of the Hill, Hill Rush and Bonk Brawl.",
-        "Riding solo works too: a round with bots, or a Time Trial against your own ghost. Snow Coins earned in play buy shields, trails and impact effects, and landing 25 bonks unlocks the Certified Menace title.",
-        "The hardest problem was keeping new players. A game with five modes and a rocket-powered shield loses people in the first minute if they do not understand it, so I added a tutorial that teaches the controls before the first round. Published in October 2026, it passed 5,500 visits in under two months."
-      ],
-      "tags": [
-        "Roblox Studio",
-        "Luau",
-        "Multiplayer",
-        "Game design"
-      ],
-      "media": [],
-      "links": [
-        {
-          "label": "Play on Roblox",
-          "url": "https://www.roblox.com/games/119690188400106/SHIELDS",
-          "kind": "live"
-        }
-      ],
-      "featured": false,
-      "placeholder": false,
-      "planet": {
-        "type": "ice",
-        "palette": [
-          "#dcecf7",
-          "#ffffff",
-          "#4f74a0"
-        ],
-        "size": 1.25,
-        "orbit": 7,
-        "phase": 0.1,
-        "ring": false,
-        "moons": 0,
-        "seed": 91
-      }
-    },
-    {
       "id": "space-portfolio",
       "title": "AstroPortfolio",
       "category": "Interactive 3D",
       "year": "2026",
       "role": "",
-      "summary": "This site: one continuous 3D universe.",
+      "summary": "I built this portfolio as one continuous 3D scene with a lightweight one-page view.",
       "description": [
-        "This portfolio is a single continuous 3D scene: a home planet with a menu, a rocket cockpit for personal information, a launch sequence, and an orbital map where every planet is a project. I designed it and directed the AI coding agents that built it, plus a static admin studio that edits the data file behind it all.",
-        "Everything is one scene graph and one world scale. Transitions are camera timelines rather than page loads, so the cockpit, the launch, and the solar system feel like places rather than pages.",
-        "Content lives in a single validated JSON file. Planets, labels, the cockpit screens, and the resume all read from it, and a static /admin studio edits and exports it — no backend, deployable on GitHub Pages."
+        "The camera travels from the surface to the cockpit or into orbit. The projects are planets with their own terrain, weather and lighting.",
+        "I designed the experience and directed AI coding agents to build it. Both views share one validated data file that I can edit in a static content studio. The one-page view loads without the 3D models."
       ],
       "tags": [
         "React",
@@ -610,12 +652,12 @@
         {
           "src": "media/projects/astroportfolio-home.webp",
           "alt": "The portfolio's home planet: an astronaut on rocky terrain, the rocket on its pad, and the star behind the navigation",
-          "caption": ""
+          "caption": "Home planet"
         },
         {
           "src": "media/projects/astroportfolio-system.webp",
           "alt": "The orbital map: project planets on thin orbit rings around the central star",
-          "caption": ""
+          "caption": "Project orbits"
         }
       ],
       "links": [
@@ -629,7 +671,11 @@
       "placeholder": false,
       "planet": {
         "type": "moon",
-        "palette": [],
+        "palette": [
+          "#857983",
+          "#e4d7cc",
+          "#30273b"
+        ],
         "size": 0.95,
         "orbit": 6,
         "phase": 0.25,
@@ -644,11 +690,10 @@
       "category": "Robotics",
       "year": "2023",
       "role": "Designer and builder",
-      "summary": "Robot concepts in Tinkercad, and the robot we built.",
+      "summary": "I designed three VEX concepts and built a working robot from leftover parts.",
       "description": [
-        "In my high school robotics program I designed three robot concepts in Tinkercad (Crab Bot, Scorpion and Spin Bot) using real VEX parts and fittings, then built the team's final robot: it drives in four directions and has an arm with 360° of motion.",
-        "Each concept took a different approach to moving and manipulating: a wide, stable crab-style chassis, a scorpion with an articulated tail, and a compact spinning bot. Modelling them from real parts meant every fitting had to line up before anything was assembled.",
-        "We didn't have the full kit other classes had, so the robot was built from unused scrap parts. I was the team's designer and builder; teammates handled programming. The robot was never entered in a competition."
+        "I modeled the Crab Bot, Scorpion and Spin Bot in Tinkercad using real VEX fittings so I could check how the parts would line up.",
+        "Our final robot drives in four directions and has an arm with 360° of motion. I handled the design and assembly, and my teammates programmed it."
       ],
       "tags": [
         "VEX Robotics",
@@ -678,7 +723,11 @@
       "placeholder": false,
       "planet": {
         "type": "rock",
-        "palette": [],
+        "palette": [
+          "#89624a",
+          "#f1d289",
+          "#39293f"
+        ],
         "size": 0.9,
         "orbit": 1,
         "phase": 0.43,
@@ -693,11 +742,11 @@
       "category": "Hardware and software",
       "year": "2025",
       "role": "",
-      "summary": "A Raspberry Pi prayer clock whose dial turns with the real sun, Minecraft style.",
+      "summary": "A desktop prayer clock tested against 130 reference cases. Raspberry Pi hardware is planned.",
       "description": [
-        "A wall or desk clock that shows Minecraft's clock item on a round screen and works as an adhan clock. The dial turns with the real sun: noon at the top, sunset on the right, midnight at the bottom. It calculates prayer times offline, plays the adhan, rings alarms (including alarms set relative to Fajr) and drives a small OLED strip with countdowns.",
-        "The software is written and tested: about 10,000 lines of Python with 96 tests, and its prayer-time engine is checked against 130 reference cases across 23 calculation methods. It runs on a desktop today; the hardware (a Raspberry Pi Zero 2 W, a round 1080×1080 touchscreen, an OLED, an I2S amplifier and a 3D-printed case) is specified but not built yet.",
-        "Built by directing AI coding agents. The idea comes from ConceptBytes' Minecraft clock build; the prayer and alarm features and the software are this project's own."
+        "The dial follows the sun, with noon at the top and sunset on the right. The clock calculates prayer times offline, plays the adhan and can set alarms relative to Fajr.",
+        "I directed AI coding agents to build the Python software and checked its calculations across 23 methods. The round touchscreen and enclosure are still in the design stage.",
+        "ConceptBytes’ Minecraft clock inspired the dial. I added the prayer and alarm features."
       ],
       "tags": [
         "Python",
@@ -706,13 +755,28 @@
         "Hardware design",
         "pytest"
       ],
-      "media": [],
+      "media": [
+        {
+          "src": "media/projects/adhan-dial.webp",
+          "alt": "Desktop clock simulation showing the solar dial and prayer times.",
+          "caption": "Desktop simulation · Day"
+        },
+        {
+          "src": "media/projects/adhan-night.webp",
+          "alt": "Desktop clock simulation with a night dial and Arabic text.",
+          "caption": "Desktop simulation · Night"
+        }
+      ],
       "links": [],
       "featured": false,
       "placeholder": false,
       "planet": {
         "type": "ember",
-        "palette": [],
+        "palette": [
+          "#241929",
+          "#665365",
+          "#ff6514"
+        ],
         "size": 0.85,
         "orbit": 4,
         "phase": 0.03,

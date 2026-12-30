@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useApp } from '../../state/store'
-import { assetUrl } from '../../content/load'
 import { isSafeAsset, isSafeLink, type Project } from '../../content/schema'
 import { CHART, DOCKED_GROWS, chartSystem, labelType, turningAt, turningSystem, type Side } from '../systemChart'
 import { Planet } from './Planet'
-import { wantsLightGround } from '../pictureGround'
+import { ProjectGallery } from '../ProjectGallery'
 import { addRail } from './useScrollFx'
 
 /** Type, year and role. Each is its own piece, so a narrow line breaks between them and never inside one. */
@@ -108,11 +107,6 @@ function ChartFoot({ hint, at, count, onStep }: { hint: string; at: number; coun
   )
 }
 
-function Picture({ src, alt }: { src: string; alt: string }) {
-  const [lightGround, setLightGround] = useState(false)
-  return <img className="pcard__image" data-ground={lightGround ? 'light' : undefined} src={src} alt={alt} loading="lazy" onLoad={(e) => setLightGround(wantsLightGround(e.currentTarget))} />
-}
-
 /** Where to see a project: its links, each on an amber bar. */
 const Links = ({ p, className = '' }: { p: Project; className?: string }) => {
   const links = p.links.filter((l) => isSafeLink(l.url))
@@ -141,8 +135,8 @@ function Lead({ p }: { p: Project }) {
 
 /** Its picture. With none yet, or before it is wanted, its planet stands in, so every project has the same shape. */
 function Shot({ p, wanted = true }: { p: Project; wanted?: boolean }) {
-  const image = p.media.find((m) => isSafeAsset(m.src))
-  if (image && wanted) return <Picture src={assetUrl(image.src)} alt={image.alt} />
+  const media = p.media.filter((m) => isSafeAsset(m.src))
+  if (media.length && wanted) return <ProjectGallery media={media} title={p.title} />
   return (
     <div className="pcard__image pcard__plate">
       <Planet spec={p.planet} scale={3.2} />
@@ -161,7 +155,16 @@ const Tools = ({ p }: { p: Project }) =>
 
 const Details = ({ p }: { p: Project }) =>
   p.description.length > 0 && (
-    <details>
+    <details onToggle={(e) => {
+      const story = e.currentTarget
+      const panel = story.closest<HTMLElement>('.orbit__panels .pcard')
+      if (!story.open || !panel) return
+      // Reveal the new text even when the disclosure sits at the foot of the panel.
+      const { top, bottom } = story.getBoundingClientRect()
+      const box = panel.getBoundingClientRect()
+      const delta = Math.min(top - box.top, bottom - box.bottom)
+      if (delta > 0) panel.scrollBy({ top: delta, behavior: 'smooth' })
+    }}>
       <summary>Details</summary>
       {p.description.map((t, i) => (
         <p key={i}>{t}</p>
@@ -180,12 +183,10 @@ function Panel({ p, n, count, reading, wanted, ref }: { p: Project; n: number; c
         <h3 id={`simple-project-${p.id}-h`}>{p.title}</h3>
         {metaOf(p).length > 0 && <p className="pcard__meta">{metaOf(p)}</p>}
         <Lead p={p} />
-        <Details p={p} />
       </div>
-      <div className="pcard__show">
-        <Shot p={p} wanted={wanted} />
-        <Tools p={p} />
-      </div>
+      <Shot p={p} wanted={wanted} />
+      <Tools p={p} />
+      <Details p={p} />
     </article>
   )
 }
@@ -221,6 +222,12 @@ function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNod
   const moved = useRef<(HTMLLIElement | null)[]>([])
   const panels = useRef<(HTMLElement | null)[]>([])
   const last = projects.length - 1
+
+  // Reset the outgoing panel. Never override the browser bringing a focused link into view on the next one.
+  useLayoutEffect(() => {
+    const panel = panels.current[at]
+    return () => panel?.scrollTo(0, 0)
+  }, [at])
 
   useEffect(() => {
     const whole = track.current

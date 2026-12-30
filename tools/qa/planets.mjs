@@ -9,7 +9,7 @@
 //     the graphics context is lost and restored in a close view: the maps must come back at full size
 import { chromium, firefox } from 'playwright-core'
 import sharp from 'sharp'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const args = process.argv.slice(2)
@@ -95,7 +95,7 @@ if (!out || out.startsWith('--')) throw new Error('usage: planets.mjs <outDir> [
 mkdirSync(out, { recursive: true })
 const only = opt('--only', '')
 const t = opt('--t', '6')
-const ids = ['sweet-moment-chocolate', 'myroom', 'mykitchen', 'prayerlock', 'space-portfolio', 'vex-robots', 'minecraft-adhan']
+const ids = JSON.parse(readFileSync(new URL('../../public/data/portfolio.json', import.meta.url), 'utf8')).projects.map((project) => project.id)
 const shots = [['overview', `view=orbit&bare=1&t=${t}`], ...ids.map((id) => [id, `view=project&project=${id}&bare=1&t=${t}`])].filter(([name]) => !only || only.split(',').includes(name))
 const report = []
 for (const [name, query] of shots) {

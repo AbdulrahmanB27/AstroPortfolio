@@ -56,9 +56,9 @@ for (const [width, height] of SIZES) {
   const [launch, cockpit] = rest.items
   check(`${tag}: two buttons in the menu, "Launch" and the cockpit`, rest.items.length === 2 && launch.label === 'Launch' && /cockpit/i.test(cockpit.label), rest.items.map((i) => i.label).join(' | '))
   check(`${tag}: Launch is the largest`, launch.font >= cockpit.font * 1.9, `${launch.font}px vs ${cockpit.font}px`)
-  const gap = cockpit.text.y - launch.text.b
+  const gap = cockpit.text.y - launch.hint.b
   check(`${tag}: the cockpit button is right under it`, gap >= 0 && gap < launch.text.h * 0.9 && Math.abs(cockpit.text.x - launch.text.x) <= 3, `gap ${gap}px, left edges ${launch.text.x}/${cockpit.text.x}`)
-  check(`${tag}: no hint shows at rest`, rest.items.every((i) => i.hintOpacity === 0), rest.items.map((i) => i.hintOpacity).join(','))
+  check(`${tag}: both hints are visible below their labels at rest`, rest.items.every((i) => i.hintOpacity > 0.95 && i.hint.y >= i.text.b && i.hint.b <= i.button.b && i.hint.b <= height && i.hint.r <= width), rest.items.map((i) => i.hint))
   check(`${tag}: buttons are tall enough to hit (40px on a touch-sized window, 32px with a mouse)`, rest.items.every((i) => i.button.h >= (width < 900 ? 40 : 32)), rest.items.map((i) => i.button.h).join(','))
   const s = rest.simple
   const clear = (a, b) => a.r <= b.x || b.r <= a.x || a.b <= b.y || b.b <= a.y
@@ -99,7 +99,7 @@ for (const [width, height] of SIZES) {
       const me = now.items.find((i) => i.key === item.key)
       const other = now.items.find((i) => i.key !== item.key)
       await page.screenshot({ path: join(out, `${tag}_hover_${item.key}${useFirefox ? '_ff' : ''}.png`) })
-      check(`${tag}: pointing at "${item.label}" shows its hint only`, me.hintOpacity > 0.95 && other.hintOpacity === 0)
+      check(`${tag}: both hints stay visible when pointing at "${item.label}"`, me.hintOpacity > 0.95 && other.hintOpacity > 0.95)
       check(`${tag}: the hint does not move or cover anything`, now.items.every((i, k) => i.text.y === rest.items[k].text.y) && clear(me.hint, other.text) && me.hint.r <= width, JSON.stringify(me.hint))
     }
     await page.mouse.move(Math.round(width / 2), 4)

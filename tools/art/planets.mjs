@@ -1,7 +1,7 @@
 // The surface maps of the project planets, made once and shipped as small pictures.
 //   node tools/art/planets.mjs [--out public/media/planets] [--only terrain,craters] [--preview dir] [--scale 0.5]
 //
-// Seven grey maps, each stored as the six faces of a cube side by side (+X -X +Y -Y +Z -Z, in the order and
+// Eight grey maps, each stored as the six faces of a cube side by side (+X -X +Y -Y +Z -Z, in the order and
 // orientation a graphics card reads a cube map). A cube has no poles to pinch and no edge to wrap, and one
 // channel per picture keeps the channels from leaking into each other under lossy compression.
 // Every face carries a margin of its own surroundings, so the compression of one face never bleeds into the
@@ -13,7 +13,8 @@
 //   plate    256  a tone for each plate
 //   lines    512  distance to the nearest long fracture; 0 is on one (the widest few reach 0, the rest stop short)
 //   gas     1024  a gas giant's bands, storms and eddies, as a place on its colour ramp
-//   clouds   256  cloud cover
+//   clouds   512  cloud cover
+//   folds    512  folded strata for stone, wind, ice and magma
 //
 // The planets share these maps: each turns them its own way (its seed) and reads them by its own recipe
 // (its type), so no two look alike and the whole set stays a small download.
@@ -400,17 +401,35 @@ function linesAt(x, y, z) {
   return best
 }
 
+// Fold a layered material in several passes. Working on the sphere keeps the veins continuous over
+// the cube edges. The broad valleys survive even at the scale of the orbit chart.
+function foldsAt(x, y, z) {
+  let a = x * 2.2 + 4.7
+  let b = y * 2.2 + 9.3
+  let c = z * 2.2 + 1.1
+  for (const scale of [0.84, 0.42, 0.19, 0.075]) {
+    const f = 0.65 / scale
+    const s = noise(a * f, b * f, c * f)
+    const t = noise(c * f + 13, a * f, b * f + 7)
+    a += scale * t
+    b += scale * s
+    c += scale * (t - s) * 0.65
+  }
+  const seam = fbm(a * 1.9, b * 1.9, c * 1.9, 6, 0.56)
+  return 0.5 + 0.78 * seam + 0.2 * (ridged(a * 2.7, b * 2.7, c * 2.7, 5) - 0.5)
+}
+
 // ── gas giant ──────────────────────────────────────────────────────────────
 function bandProfile(lat) {
   // broad zones and belts of uneven width, the belts split by thin bright lanes
   const broad = Math.tanh(2.6 * Math.sin(lat * 8.6 + 1.1 * Math.sin(lat * 3.7 + 0.8) + 0.4))
   const lanes = Math.sin(lat * 27 + 2.0 * Math.sin(lat * 6.1)) * 0.5 + Math.sin(lat * 61 + 1.3) * 0.26 + Math.sin(lat * 113 + 0.4) * 0.12
-  return 0.5 + 0.32 * broad + 0.12 * lanes
+  return 0.5 + 0.25 * broad + 0.22 * lanes
 }
 const STORMS = (() => {
   const named = [
     // longitude, latitude (radians), size, how far it winds the bands round itself, tone of its heart
-    { lon: 0.6, lat: -0.36, size: 0.2, wind: 3.4, tone: 0.08, stretch: 1.7 },
+    { lon: 0.6, lat: -0.36, size: 0.18, wind: 5.8, tone: 0.06, stretch: 1.62 },
     { lon: 3.5, lat: 0.3, size: 0.1, wind: 2.6, tone: 0.95, stretch: 1.5 },
     { lon: 2.2, lat: -0.12, size: 0.075, wind: 2.2, tone: 0.1, stretch: 2.2 },
     { lon: 4.9, lat: -0.62, size: 0.085, wind: 2.4, tone: 0.9, stretch: 1.3 },
@@ -454,7 +473,7 @@ function gasAt(x, y, z) {
     const c = Math.cos(turn)
     const sn = Math.sin(turn)
     const u2 = (u * c - v * sn) * s.stretch
-    const v2 = u * sn * (1 / 1) + v * c
+    const v2 = u * sn + v * c
     const w = Math.sqrt(Math.max(0, 1 - u2 * u2 - v2 * v2))
     x = s.x * w + ex * u2 + nx * v2
     y = s.y * w + ny * v2
@@ -462,7 +481,7 @@ function gasAt(x, y, z) {
     const core = s.tone === null ? 0 : Math.exp(-dist * dist * 2.2)
     if (core > heart) {
       heart = core
-      heartTone = s.tone + 0.12 * Math.sin(dist * 9 + Math.atan2(v, u) * 2)
+      heartTone = s.tone + 0.23 * Math.sin(dist * 16 + Math.atan2(v, u) * 2 + turn * 2) * smooth(0, 0.3, dist)
     }
   }
   const lat = Math.asin(clamp(y, -1, 1))
@@ -472,7 +491,7 @@ function gasAt(x, y, z) {
   // the edges of the bands shear into waves and curls
   const edge = Math.abs(bandProfile(lat + 0.012) - bandProfile(lat - 0.012)) / 0.024
   const curl = fbm(x * 6.5 + 3.0 * t1, y * 13.0, z * 6.5 + 3.0 * t1, 4)
-  const shifted = lat + 0.034 * t1 + 0.014 * t2 + clamp(edge * 0.016, 0, 0.07) * curl
+  const shifted = lat + 0.067 * t1 + 0.023 * t2 + clamp(edge * 0.02, 0, 0.105) * curl
   let v = bandProfile(shifted)
   v += 0.08 * fbm(x * 1.6, y * 70.0, z * 1.6, 4) + 0.05 * t2 + 0.06 * curl * clamp(edge * 0.2) + 0.04 * fbm(x * 14.0 + 2.0 * t1, y * 40.0, z * 14.0 + 2.0 * t1, 3)
   // towards the poles the bands break up into a dark mottle of small storms
@@ -488,7 +507,7 @@ const LOWS = Array.from({ length: 11 }, (_, i) => {
   const south = i % 2 === 0
   const lat = (south ? -1 : 1) * (0.62 + 0.3 * r())
   const lon = r() * Math.PI * 2
-  return { x: Math.cos(lat) * Math.cos(lon), y: Math.sin(lat), z: Math.cos(lat) * Math.sin(lon), size: 0.1 + 0.08 * r(), wind: (south ? 1 : -1) * (2.0 + r()), lat }
+  return { x: Math.cos(lat) * Math.cos(lon), y: Math.sin(lat), z: Math.cos(lat) * Math.sin(lon), size: 0.13 + 0.08 * r(), wind: (south ? 1 : -1) * (7.0 + r()), lat }
 })
 function cloudsAt(x, y, z) {
   let eye = 0
@@ -514,13 +533,18 @@ function cloudsAt(x, y, z) {
   const belt = 0.1 * Math.cos(lat * 6.2) - 0.07 * Math.cos(lat * 2.0) + 0.04
   const cover = fbm(x * 2.6 + wx, y * 4.4, z * 2.6 + wz, 7, 0.56) + belt + 0.16 * eye
   const wisps = 1 - Math.abs(fbm(x * 6.0 + wx * 2.0, y * 9.0, z * 6.0 + wz * 2.0, 4))
-  return cover + 0.1 * (wisps - 0.75)
+  return cover + 0.29 * (wisps - 0.75) + 0.08 * fbm(x * 23, y * 46, z * 23, 4)
 }
 
 // ── make them ──────────────────────────────────────────────────────────────
 // The heights are lit by their slope, which shows every flaw of the compression: they are kept at a high quality.
-const QUALITY = { terrain: Number(opt('--q', '92')), craters: Number(opt('--q', '92')), gap: 86, plate: 78, lines: 84, gas: 82, clouds: 72 }
+const QUALITY = { terrain: Number(opt('--q', '92')), craters: Number(opt('--q', '92')), gap: 86, plate: 78, lines: 84, gas: 82, clouds: 70, folds: 82 }
 const report = {}
+if (wanted('folds')) {
+  const encode = (v) => v
+  await write('folds', bake(512, foldsAt), encode, QUALITY.folds)
+  await flat('folds', foldsAt, encode)
+}
 if (wanted('terrain')) {
   const baked = bake(512, terrainAt)
   const sea = percentile(baked.data, 0.57)
@@ -567,7 +591,7 @@ if (wanted('lines')) {
   report.lines = { radiansAtWhite: LINE_RANGE }
 }
 if (wanted('clouds')) {
-  const baked = bake(256, cloudsAt)
+  const baked = bake(512, cloudsAt)
   const mid = percentile(baked.data, 0.56)
   const spread = percentile(baked.data, 0.98) - mid
   const encode = (v) => 0.5 + ((v - mid) / spread) * 0.42

@@ -63,6 +63,13 @@ for (const [name, query, ready] of [
   await page.keyboard.press('ArrowLeft')
   const back = await page.evaluate(() => document.activeElement?.id)
   check('cockpit: and round the end', back === 'tab-contact', back)
+  await page.getByRole('button', { name: 'Exit cockpit' }).click()
+  await page.waitForSelector('.menu.is-on')
+  await page.waitForTimeout(1100)
+  check('leaving Contact returns focus to the cockpit button', await page.locator('[data-key="cockpit"]:focus').count() === 1)
+  const remaining = await walk(page)
+  check('leaving Contact exposes only the visible one-page switch after the cockpit button',
+    remaining.length === 1 && remaining[0].seen && remaining[0].what.includes('simplelink'), remaining)
   await page.close()
 }
 

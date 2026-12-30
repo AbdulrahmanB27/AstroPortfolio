@@ -11,7 +11,7 @@ import { director, ORBIT_AZ } from '../state/director'
 import { pixelRadius, updateLabels } from '../ui/labels'
 import type { PlanetSpec } from '../content/schema'
 
-const SPHERE = new THREE.SphereGeometry(1, 72, 48)
+const SPHERE = new THREE.SphereGeometry(1, 112, 72)
 const SPHERE_LO = new THREE.SphereGeometry(1, 24, 16)
 const RING = new THREE.RingGeometry(1.35, 2.25, 128, 1)
 const HALO = new THREE.RingGeometry(1.0, 1.035, 96, 1)
@@ -230,8 +230,10 @@ function Planet({ body }: { body: Body }) {
 
   return (
     <group ref={group}>
-      <mesh geometry={SPHERE} material={mat} rotation={[tilt * 0.6, 0, tilt * 0.4]} />
-      {ringMat && <mesh geometry={RING} material={ringMat} rotation={[-Math.PI / 2 + tilt, 0, 0.12]} renderOrder={2} />}
+      <group rotation={[tilt, 0, tilt * 0.48]}>
+        <mesh geometry={SPHERE} material={mat} />
+        {ringMat && <mesh geometry={RING} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2} />}
+      </group>
       {Array.from({ length: spec.moons }, (_, i) => (
         <Moon key={i} spec={spec} index={i} radius={body.radius} />
       ))}

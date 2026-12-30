@@ -246,7 +246,7 @@ export function Console() {
       <button type="button" className={`backbtn${on ? ' is-on' : ''}`} onClick={() => director.exitCockpit()} tabIndex={on ? 0 : -1} aria-hidden={!on}>
         <span aria-hidden="true">←</span> Exit cockpit
       </button>
-      <div ref={bind} className={`screen console${on ? ' is-on' : ''}${reading ? ' is-reading' : ''}`} aria-hidden={!on}>
+      <div ref={bind} className={`screen console${on ? ' is-on' : ''}${reading ? ' is-reading' : ''}`} aria-hidden={!on} inert={!on}>
         <div className="console__head">
           <span className="console__title">Mission computer</span>
           <div className="console__tabs" role="tablist" aria-label="Personal information" onKeyDown={onKey}>

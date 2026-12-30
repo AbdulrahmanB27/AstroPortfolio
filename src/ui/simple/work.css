@@ -434,6 +434,7 @@
   /* opened details may be longer than the scene is tall: they scroll here, then the page goes on */
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
   opacity: 0;
   transform: translate3d(0, 12px, 0);
   pointer-events: none;
@@ -469,6 +470,7 @@
 @container (max-width: 600px) {
   .pchart__panels .pcard--panel {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
   }
 }
 .pchart__panels .pcard {
@@ -491,7 +493,7 @@
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: start;
-  gap: clamp(18px, 2.2vw, 40px);
+  column-gap: clamp(18px, 2.2vw, 40px);
 }
 .simple__page p.pcard__count {
   margin: 0 0 1em;
@@ -557,8 +559,16 @@
   text-decoration: none;
   border-bottom: 2px solid var(--amber);
 }
-.pcard__show .chips {
+.pcard--panel > .chips {
+  grid-column: 1 / -1;
   margin: 14px 0 0;
+}
+/* When links make the first column tall, fill the space under the picture with the tools. */
+.orbit__panels .pcard--panel:has(.slinks) .pcard__text {
+  grid-row: 1 / span 2;
+}
+.orbit__panels .pcard--panel:has(.slinks) > .chips {
+  grid-column: 2;
 }
 .pcard__image {
   display: block;
@@ -570,7 +580,7 @@
   background: var(--panel);
   box-shadow: 0 0 0 1px var(--line);
 }
-/* dark artwork on a see-through ground gets light ground, and room round it (Work.tsx finds these) */
+/* dark artwork on a see-through ground gets light ground, and room round it */
 .pcard__image[data-ground='light'] {
   box-sizing: border-box;
   padding: 7% 8%;
@@ -601,6 +611,7 @@
   margin-bottom: 1em;
 }
 .pcard details {
+  grid-column: 1 / -1;
   margin: 0;
 }
 .pcard summary {
@@ -623,6 +634,7 @@
 }
 .pcard details p {
   margin-top: 0.7em;
+  max-width: 68ch;
 }
 
 /* ── projects on a narrower window: every project as a row that says what it is and where to see it; a
@@ -752,7 +764,7 @@
 .pcard--inline[hidden] {
   display: none;
 }
-.pcard--inline .pcard__image {
+.pcard--inline > :is(.pcard__image, .gallery) {
   grid-area: image;
 }
 .pcard--inline .pcard__more {

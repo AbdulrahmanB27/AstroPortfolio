@@ -70,8 +70,10 @@ float regoH(vec3 p){ return vfbm(p * 1.1) * 0.62 + vfbm(p * 4.2 + 7.0) * 0.38; }
   vec3 nW = inverseTransformDirection(normal, viewMatrix);
   float geo = dot(nW, normalize(uStar - vWPos));
   float wrap = 0.5 + 0.5 * dot(nW, uFill);
-  float fill = (0.026 + 0.09 * wrap * wrap) * mix(1.0, 0.25, smoothstep(-0.1, 0.35, geo));
-  totalEmissiveRadiance += sqrt(max(diffuseColor.rgb, 0.0)) * vec3(0.69, 0.8, 1.0) * fill * uNight;
+  float fill = (0.046 + 0.19 * wrap * wrap) * mix(1.0, 0.25, smoothstep(-0.1, 0.35, geo));
+  float plateau = smoothstep(0.32, 0.65, vfbm(nW * 3.5 + 7.0));
+  vec3 dust = mix(vec3(0.33, 0.40, 0.56), vec3(1.0, 0.89, 0.81), plateau);
+  totalEmissiveRadiance += sqrt(max(diffuseColor.rgb, 0.0)) * dust * fill * uNight;
 }`,
       )
     }

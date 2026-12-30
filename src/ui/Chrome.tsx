@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useApp } from '../state/store'
 import { director } from '../state/director'
 import { Console } from './Console'
@@ -67,7 +67,7 @@ function Identity() {
   )
 }
 
-/** The two places in the scene, in order of weight. What each holds is shown on hover or focus, and always on a touchscreen. */
+/** Both destinations explain what is inside before the visitor chooses one. */
 const MENU: { key: 'launch' | 'cockpit'; label: string; hint: string }[] = [
   { key: 'launch', label: 'Launch', hint: 'Explore the projects' },
   { key: 'cockpit', label: 'Enter the cockpit', hint: 'About · Skills · Resume · Contact' },
@@ -78,6 +78,15 @@ function HomeMenu() {
   const busy = useApp((s) => s.busy)
   const simple = useApp((s) => s.simple)
   const show = mode === 'home' && !busy && !simple
+  const cockpit = useRef<HTMLButtonElement>(null)
+  const returning = useRef(false)
+  useEffect(() => {
+    if (mode === 'cockpit') returning.current = true
+    if (show && returning.current) {
+      returning.current = false
+      cockpit.current?.focus({ preventScroll: true })
+    }
+  }, [mode, show])
   const go = (key: (typeof MENU)[number]['key']) => (e: MouseEvent) => {
     if (key === 'launch') director.launch(e.altKey || e.shiftKey)
     else director.openCockpit(useApp.getState().tab)
@@ -88,7 +97,7 @@ function HomeMenu() {
         <ul>
           {MENU.map((m, i) => (
             <li key={m.key} style={{ ['--i' as string]: i }}>
-              <button type="button" className={`menu__item${m.key === 'launch' ? ' menu__item--primary' : ''}`} data-key={m.key} onClick={go(m.key)} tabIndex={show ? 0 : -1}>
+              <button ref={m.key === 'cockpit' ? cockpit : undefined} type="button" className={`menu__item${m.key === 'launch' ? ' menu__item--primary' : ''}`} data-key={m.key} onClick={go(m.key)} tabIndex={show ? 0 : -1}>
                 <span className="menu__tick" aria-hidden="true" />
                 <span className="menu__label">{m.label}</span>
                 <span className="menu__hint">{m.hint}</span>

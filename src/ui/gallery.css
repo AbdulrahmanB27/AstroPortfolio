@@ -1,0 +1,121 @@
+.gallery {
+  margin: 0;
+  min-width: 0;
+}
+.gallery__expand {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: 7px;
+}
+.gallery__expand,
+.gallery__viewer img {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.gallery__expand svg {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  color: var(--ink);
+  background: rgba(5, 6, 10, 0.8);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.gallery__expand:hover svg {
+  color: var(--amber);
+}
+.gallery__controls {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.gallery__controls button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--amber);
+  font: 24px/1 var(--font-ui);
+  cursor: pointer;
+}
+.gallery__controls button:is(:hover, :focus-visible) {
+  border-color: var(--amber);
+}
+.gallery__caption {
+  display: block;
+  text-align: center;
+  color: var(--ink-dim);
+  font-size: clamp(12px, 0.8em, 15px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.gallery__caption span {
+  white-space: nowrap;
+}
+.gallery > .gallery__caption:not(:empty) {
+  margin-top: 0.6em;
+}
+
+/* The wide display has a separate facts column. A narrow one uses the same byline with or without art. */
+@container screen (width > 560px) {
+  .project.no-media .project__meta {
+    display: none;
+  }
+}
+
+/* Keep the enlarged picture out of the probe's clipping and scroll masks. */
+.gallery__viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) 4vw max(14px, env(safe-area-inset-bottom));
+  border: 0;
+  color: var(--ink);
+  background: rgba(5, 6, 10, 0.97);
+  overscroll-behavior: contain;
+}
+.gallery__viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  justify-items: center;
+}
+.gallery__viewer header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gallery__viewer img {
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  align-self: center;
+  object-fit: contain;
+}
+.gallery__viewer img[data-ground='light'] {
+  background: #d9d3c6;
+  padding: 3vmin;
+}
+.gallery__viewer .gallery__controls {
+  width: min(100%, 520px);
+  margin: 0;
+}

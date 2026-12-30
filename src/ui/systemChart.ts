@@ -126,8 +126,8 @@ const discBox = (s: Spot): Box => {
   return { x: s.x - reachOf(s) * grown - 3, y: s.y - (s.d * grown) / 2 - 3, w: reachOf(s) * grown * 2 + 6, h: s.d * grown + 6 }
 }
 
-/** the planet being read is labelled towards its panel: beside it, or failing that above or under on that side */
-const HELD_SIDES: Side[] = ['e', 'ne', 'se']
+/** Prefer the side nearest the panel, but allow the label to step away from a planet on a nearby lane. */
+const HELD_SIDES: Side[] = ['e', 'ne', 'se', 'n', 's', 'w', 'nw', 'sw']
 
 /**
  * Chooses a side for every label so that labels keep clear of each other, the planets and the star. The
@@ -160,7 +160,8 @@ function placeLabels(spots: Spot[], type: LabelType, held?: Spot): { hidden: num
     order.forEach((side, rank) => {
       const box = labelBox(side, s, sizes.get(s)!, em)
       const covered = covers(s, box, among)
-      const cost = covered + rank * (s === held ? 400 : 24)
+      // The selected label can never hide, so even a small overlap outweighs its preferred side.
+      const cost = covered + rank * (s === held ? 0.05 : 24)
       if (cost < best.cost) best = { cost, covered, side, box }
     })
     s.side = best.side
@@ -254,7 +255,7 @@ const LANE_SLOWS = 0.78
 const COARSE = [1, 0.94, 1.06, 0.88, 1.12, 0.82, 1.18, 0.76, 1.24, 0.7, 1.3]
 const FINE = [0.98, 1.02]
 /** the lane spacing, in the drawing's units, at which planets are drawn at their full size */
-const LANE_ROOM = 50
+const LANE_ROOM = 51
 /** the planet at the reading line is drawn this much larger */
 export const DOCKED_GROWS = 1.2
 
@@ -331,7 +332,10 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
   // one kept is the one that leaves the fewest.
   const unnamed = () => {
     let sum = 0
-    for (let k = 0; k < bodies.length; k++) sum += Math.max(0, rest(k).spots.filter((s) => !s.shown).length - 1)
+    for (let k = 0; k < bodies.length; k++) {
+      const { hidden, blocked } = rest(k)
+      sum += Math.max(0, hidden - 1) + (blocked > 0.5 ? 1 : 0)
+    }
     return sum
   }
   const UNNAMED = 1e6

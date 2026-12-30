@@ -1,15 +1,15 @@
 {
-  "sheet": "media/site/planets.webp?v=81fdc86d",
+  "sheet": "media/site/planets.webp?v=b1208829",
   "looks": [
-    "gas/14/#8a5a3c,#d9b48a,#4a2c1c",
-    "desert/58/",
-    "ocean/5/",
-    "ice/47/",
-    "rock/63/#1e407c,#96bee6,#0b1f45",
-    "gas/77/#3f6b4f,#a9d4b0,#1d3527",
-    "ice/91/#dcecf7,#ffffff,#4f74a0",
-    "moon/72/",
-    "rock/21/",
-    "ember/33/"
+    "ice/47/#57529b,#dbd4ff,#131941",
+    "gas/14/#b56337,#ffe2aa,#442030",
+    "desert/58/#c26739,#ffc681,#562638",
+    "ice/91/#3599bb,#ecffff,#062953",
+    "gas/77/#2e947e,#cef4ba,#0a2431",
+    "rock/63/#244f99,#9ad9ff,#091536",
+    "ocean/5/#114d79,#467448,#ccab61",
+    "moon/72/#857983,#e4d7cc,#30273b",
+    "rock/21/#89624a,#f1d289,#39293f",
+    "ember/33/#241929,#665365,#ff6514"
   ]
 }
