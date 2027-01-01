@@ -310,10 +310,11 @@ void main(){
   useFrame(({ camera }) => {
     const dist = camera.position.length()
     // detailed set only matters near the surface
-    if (near.current) near.current.visible = dist < 9000
+    if (near.current) near.current.visible = dist < 9000 && fx.focusDim === 0
+    const globeScale = (1 + (HOME_GLOBE_ORBIT_SCALE - 1) * fx.system) * (1 - fx.focusDim)
     if (globeRef.current) {
-      const s = 1 + (HOME_GLOBE_ORBIT_SCALE - 1) * fx.system
-      globeRef.current.scale.setScalar(s)
+      globeRef.current.visible = globeScale > 0
+      globeRef.current.scale.setScalar(globeScale)
       GLOBE_NIGHT.value = fx.system
     }
     // once the lander is high and the system has come in, it has gone into the distance: it never reaches the star
@@ -354,8 +355,8 @@ void main(){
       }
     }
     if (rimRef.current) {
-      rimRef.current.visible = fx.system > 0.02
-      rimRef.current.scale.setScalar(1 + (HOME_GLOBE_ORBIT_SCALE - 1) * fx.system)
+      rimRef.current.visible = fx.system > 0.02 && globeScale > 0
+      rimRef.current.scale.setScalar(globeScale)
       rimMat.uniforms.uGain.value = 1.25 * fx.system
     }
     const p = parts.current

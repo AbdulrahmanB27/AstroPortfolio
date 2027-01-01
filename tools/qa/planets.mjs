@@ -111,8 +111,12 @@ for (const [name, query] of shots) {
   await page.close()
   // the middle of the planet in a close view: how bright it is, so a black planet cannot pass unseen
   const entry = { name, maps: Object.keys(maps).length }
-  if (name !== 'overview' && !phone) {
-    const { data, info } = await sharp(file).extract({ left: Math.round(width * 0.08), top: Math.round(height * 0.3), width: Math.round(width * 0.16), height: Math.round(height * 0.4) }).raw().toBuffer({ resolveWithObject: true })
+  if (name !== 'overview') {
+    // In portrait the planet is above the probe, on the right. Screenshots include the device pixel ratio.
+    const image = sharp(file)
+    const { width: w, height: h } = await image.metadata()
+    const [x, y, dx, dy] = phone ? [0.64, 0.09, 0.26, 0.17] : [0.08, 0.3, 0.16, 0.4]
+    const { data, info } = await image.extract({ left: Math.round(w * x), top: Math.round(h * y), width: Math.round(w * dx), height: Math.round(h * dy) }).raw().toBuffer({ resolveWithObject: true })
     let sum = 0
     for (let i = 0; i < data.length; i += info.channels) sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
     entry.planetLuma = Math.round(sum / (data.length / info.channels))

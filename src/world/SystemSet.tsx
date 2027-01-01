@@ -181,18 +181,22 @@ function Planet({ body }: { body: Body }) {
     const portrait = size.width / size.height < 0.8
     const s = THREE.MathUtils.lerp(PLANET_HOME_SCALE, portrait ? 1.85 : 1, fx.system)
     const r = body.radius * s
+    const focused = st.projectId === id
+    // A dimmed planet still blocks the camera. Withdraw other bodies with the orbit lines
+    // while keeping their full radii in the registry for framing and the trip back.
+    const drawnRadius = focused ? r : r * (1 - fx.focusDim)
     bodyPosition(body, fx.orbitTime, g.position)
-    g.scale.setScalar(r)
+    g.visible = drawnRadius > 0
+    g.scale.setScalar(drawnRadius)
     g.getWorldPosition(world.pos)
     world.radius = r
-    const focused = st.projectId === id
     const dim = focused ? 1 : 1 - 0.94 * fx.focusDim
     mat.uniforms.uTime.value = fx.time
     mat.uniforms.uDim.value = dim
     mat.uniforms.uBump.value = r * 1.25
     if (ringMat) {
       ringMat.uniforms.uCenter.value.copy(world.pos)
-      ringMat.uniforms.uRadius.value = r
+      ringMat.uniforms.uRadius.value = drawnRadius
       ringMat.uniforms.uDim.value = dim
     }
     if (halo.current) {
