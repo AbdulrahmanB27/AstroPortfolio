@@ -53,7 +53,7 @@ export function ProbeSet() {
     // the wing on the planet's side stays folded back so it never covers the planet
     const portrait = size.width / size.height < 0.8
     const upright = probeState.upright
-    if (parts.wingL) parts.wingL.rotation.y = 1.5 - (upright ? 0 : 0.08) * ease
+    if (parts.wingL) parts.wingL.rotation.y = 1.5 - (upright ? 0.24 : 0.08) * ease
     if (parts.wingR) parts.wingR.rotation.y = -(1.5 - (upright ? 0.3 : portrait ? 0.3 : 0.7) * ease)
     if (parts.wingR) parts.wingR.visible = !upright
     if (parts.dish) {

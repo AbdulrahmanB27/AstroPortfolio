@@ -103,7 +103,7 @@ The solar system contains:
 
 Interactions:
 
-- click planet (or its label) → a survey probe brings up the project display
+- click planet (or its label) → a survey probe brings up the project display. The planet is on one side and the display on the other, as large as leaves both inside the window, so the picture of the work is seen and its text read before zooming (`projectLayout` in `src/world/shots.ts` says where both stand, for every shape of window)
 - *Next: …* in the foot of a project's display → straight to the next project in the content's order, the last leading back to the first. It is one move on one clock (`crossing` in `src/world/shots.ts`, `buildCrossing` in the director): the camera looks at a point that slides from planet to planet, and stands further off and higher while that point is on its way. `tools/qa/crossing-trace.mjs` steps every crossing a frame at a time; run it after any change to the move or to the project view's framing
 - click empty space, the back arrow (bare, no pill) or `Esc` → back to the system view
 - click the home planet or the star → return to the surface
