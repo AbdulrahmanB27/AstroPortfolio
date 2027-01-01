@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+# scripts that draw and check the site, not the site itself
+tools/** linguist-vendored
+public/draco/** linguist-vendored

@@ -118,8 +118,6 @@ tools/art/sitepictures.mjs       pictures of the site taken from the site: the l
 tools/art/planeticons.mjs        the projects' planets as pictures for the simple view, drawn by the 3D
                                  scene's own material (planeticons.html is the page it opens)
 tools/qa/                        screenshot harness and automated tests
-tasks/                           plan, lessons, verification evidence
-_legacy/                         the previous implementation, kept for reference only
 ```
 
 ### Rebuilding 3D assets
@@ -192,4 +190,3 @@ the graphics chip's name in the lower left corner (also in `window.__hdrscan`), 
 in the middle of the view; `?dpr=2` treats the screen as high-density. Several can be combined:
 `?debug=title,msaa0`. A visitor who sees a black block can open `/?debug=hdrscan` and send a screenshot.
 
-Evidence for what was verified, and what was not, is in [`tasks/verification.md`](tasks/verification.md).

@@ -7,7 +7,9 @@ dist
 !.vscode/extensions.json
 .playwright-mcp
 tools/blender/_work
-tasks/captures
+# notes about the work and its owner: a private repository of its own
+tasks/
 *.blend1
 dist-qa
 .superpowers
+private/

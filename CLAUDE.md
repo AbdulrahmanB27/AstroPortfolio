@@ -325,6 +325,18 @@ This is a subtle signature and should remain difficult to notice.
 
 ---
 
+# What Is Public
+
+This repository is public, and the site links to it. `tasks/` is not part of it: it is a private repository of
+its own (plans, lessons, evidence, and the sources of the resume in `tasks/resume/`), and this one ignores it.
+
+- Nothing about the owner as a person goes into a tracked file here: no wishes about what to leave out, no doubts
+  about a claim, no grades, addresses or phone numbers. Such notes go into `tasks/` only.
+- No invented people, degrees or jobs in sample data, in any file, ever.
+- A commit message is public too.
+
+---
+
 # Self-Improvement Loop (Agent Learning)
 
 Agents must maintain a **continuous improvement process.**
