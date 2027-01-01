@@ -214,8 +214,8 @@ function Panel({ p, n, count, reading, wanted, ref }: { p: Project; n: number; c
   )
 }
 
-/** The system rests at a project for the first and last sixths of the way to the next, and turns between. */
-const REST = 0.17
+/** The system rests at a project for the first and last quarters of the way to the next, and turns between. */
+const REST = 0.25
 /** how far the scene is still held at the last project, so a scroll that stops at the end of its track rests there */
 const HELD_PAST_LAST = 24
 
