@@ -41,9 +41,7 @@ test('it flies one smooth line to the end of its turn, its nose along it', () =>
   expect(askew).toBeLessThan(0.01)
 })
 
-// A known fault: where the turn ends the path bends by some 10 degrees, and from there the lander flies a little
-// to one side of where it points. When this passes, the fault is mended: make it a plain test.
-test.fails('it flies on from its turn the way it points', () => {
+test('it flies on from its turn the way it points', () => {
   const { bend, askew } = bends(path)
   expect(bend).toBeLessThan(0.01)
   expect(askew).toBeLessThan(0.01)

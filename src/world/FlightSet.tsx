@@ -1,9 +1,8 @@
-import './draco'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, use, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, STAR_R, STAR_SYSTEM_SCALE, SYS_MATRIX, SYS_QUAT } from './constants'
+import { model } from './models'
 import { fx, rig } from './rig'
 import { BELL } from './glsl'
 import { findMaterial, tuneProp } from './materials'
@@ -11,8 +10,7 @@ import { app, useApp } from '../state/store'
 import { flightRequest } from '../state/director'
 import { bodyPosition, moonOffset, moonSize, systemRefs } from './orbits'
 
-const BASE = import.meta.env.BASE_URL
-const URLS = { scout: `${BASE}models/scout.glb`, freighter: `${BASE}models/freighter.glb`, station: `${BASE}models/station.glb` }
+const MODELS = ['models/scout.glb', 'models/freighter.glb', 'models/station.glb']
 
 /** Hidden flight mode: a small ship steered in the orbital plane, with something to find far outside the system. */
 const SHIP_SCALE = 46
@@ -213,9 +211,7 @@ function makeTrail() {
 }
 
 function Flight() {
-  const scout = useGLTF(URLS.scout)
-  const freighter = useGLTF(URLS.freighter)
-  const station = useGLTF(URLS.station)
+  const [scout, freighter, station] = MODELS.map(model).map((m) => use(m))
   const gl = useThree((s) => s.gl)
   const shipRef = useRef<THREE.Group>(null)
   const stationRef = useRef<THREE.Group>(null)

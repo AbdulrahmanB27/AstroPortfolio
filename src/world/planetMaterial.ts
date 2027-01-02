@@ -1,8 +1,10 @@
 import * as THREE from 'three'
 import type { PlanetSpec, PlanetType } from '../content/schema'
 import { STAR_POS, SYS_Y } from './constants'
-import { assetUrl } from '../content/load'
 import { SNOISE } from './glsl'
+import { GRAIN_SIZE, grainField } from './fields'
+import { beside } from './fieldsBeside'
+import { picture } from './files'
 
 /** Default palettes: base, secondary, accent, plus atmosphere rim. Muted but distinct. */
 export const PLANET_LOOKS: Record<PlanetType, { palette: [string, string, string]; rim: string; rimPower: number }> = {
@@ -109,37 +111,8 @@ function cubeFromStrip(strip: HTMLImageElement, half: boolean) {
  * Fine grain that fills space and repeats, so it can be laid over a sphere at any scale with no seam. It is
  * what keeps a surface crisp when the camera is closer than the maps resolve. Made here: nothing to fetch.
  */
-function grainTexture() {
-  const N = 64
-  const data = new Uint8Array(N * N * N)
-  let state = 0x9e3779b9
-  const random = () => {
-    state ^= state << 13
-    state ^= state >>> 17
-    state ^= state << 5
-    return (state >>> 0) / 4294967296
-  }
-  const layers = [8, 16, 32].map((cells) => ({ cells, values: Float32Array.from({ length: cells ** 3 }, random) }))
-  const weights = [0.5, 0.3, 0.2]
-  const ease = (t: number) => t * t * (3 - 2 * t)
-  for (let z = 0; z < N; z++) {
-    for (let y = 0; y < N; y++) {
-      for (let x = 0; x < N; x++) {
-        let sum = 0
-        layers.forEach(({ cells, values }, n) => {
-          const at = (i: number, j: number, k: number) => values[((k % cells) * cells + (j % cells)) * cells + (i % cells)]
-          const [fx, fy, fz] = [(x * cells) / N, (y * cells) / N, (z * cells) / N]
-          const [i, j, k] = [Math.floor(fx), Math.floor(fy), Math.floor(fz)]
-          const [u, v, w] = [ease(fx - i), ease(fy - j), ease(fz - k)]
-          const near = (at(i, j, k) * (1 - u) + at(i + 1, j, k) * u) * (1 - v) + (at(i, j + 1, k) * (1 - u) + at(i + 1, j + 1, k) * u) * v
-          const far = (at(i, j, k + 1) * (1 - u) + at(i + 1, j, k + 1) * u) * (1 - v) + (at(i, j + 1, k + 1) * (1 - u) + at(i + 1, j + 1, k + 1) * u) * v
-          sum += weights[n] * (near * (1 - w) + far * w)
-        })
-        data[(z * N + y) * N + x] = Math.round(sum * 255)
-      }
-    }
-  }
-  const grain = new THREE.Data3DTexture(data, N, N, N)
+function grainTexture(data: Uint8Array<ArrayBuffer>, size = GRAIN_SIZE) {
+  const grain = new THREE.Data3DTexture(data, size, size, size)
   grain.wrapS = grain.wrapT = grain.wrapR = THREE.RepeatWrapping
   grain.minFilter = THREE.LinearMipmapLinearFilter
   grain.magFilter = THREE.LinearFilter
@@ -149,17 +122,16 @@ function grainTexture() {
 }
 
 type MapUniform = THREE.IUniform<THREE.Texture>
-type MapUniforms = Record<string, MapUniform>
-let shared: MapUniforms | null = null
+let shared: { maps: Record<string, MapUniform>; here: Promise<void> } | null = null
 /**
  * The maps, shared by every planet and fetched once, the first time a planet is made (so never by a visitor
  * who stays in the simple view). Each uniform starts as a plain grey map and is swapped when its picture has
  * loaded; a picture that fails to load leaves its planets plainly coloured.
  */
-function surfaceMaps(): MapUniforms {
+function surfaces() {
   if (shared) return shared
   const plain = plainMap()
-  const maps: MapUniforms = { tGrain: { value: grainTexture() } }
+  const maps: Record<string, MapUniform> = { tGrain: { value: grainTexture(new Uint8Array([128]), 1) } }
   const half = wantsHalfSize()
   /**
    * The faces are four bytes a texel and wanted only for the upload, so a map lets go of them once it is on the
@@ -176,17 +148,22 @@ function surfaceMaps(): MapUniforms {
     }
     uniform.value = cube
   }
-  for (const name of MAPS) {
+  const arrivals = MAPS.map(async (name) => {
     const uniform: MapUniform = { value: plain }
     maps[uniformName(name)] = uniform
-    const strip = new Image()
-    strip.decoding = 'async'
-    strip.onload = () => show(uniform, strip)
-    strip.src = assetUrl(`media/planets/${name}.webp`)
-  }
-  shared = maps
-  return maps
+    show(uniform, await picture(`media/planets/${name}.webp`))
+  })
+  const grain = beside<Uint8Array<ArrayBuffer>>('grain').then(
+    ([data]) => data,
+    () => grainField(),
+  )
+  arrivals.push(grain.then((data) => void (maps.tGrain.value = grainTexture(data))))
+  shared = { maps, here: Promise.allSettled(arrivals).then(() => undefined) }
+  return shared
 }
+const surfaceMaps = () => surfaces().maps
+/** Resolves once every map has arrived, or is known not to be coming. */
+export const surfacesHere = () => surfaces().here
 
 /** How this planet turns the shared maps. Worlds with caps, belts or bands keep their axis: they turn about it only. */
 function mapTurn(spec: PlanetSpec) {

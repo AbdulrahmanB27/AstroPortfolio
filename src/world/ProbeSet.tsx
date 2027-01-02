@@ -1,20 +1,16 @@
-import './draco'
-import { useEffect, useMemo, useRef } from 'react'
+import { use, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
+import { model } from './models'
 import { fx } from './rig'
 import { tuneProp } from './materials'
 import { probeState } from '../state/director'
 import { updateScreen } from '../ui/screenAnchor'
 import { app } from '../state/store'
 
-const URL = `${import.meta.env.BASE_URL}models/probe.glb`
-useGLTF.preload(URL)
-
 /** Survey probe that carries the project display. It deploys beside the focused planet, facing the camera. */
 export function ProbeSet() {
-  const gltf = useGLTF(URL)
+  const gltf = use(model('models/probe.glb'))
   const root = useRef<THREE.Group>(null)
   const size = useThree((s) => s.size)
   const parts = useMemo(() => {

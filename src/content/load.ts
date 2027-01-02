@@ -1,5 +1,6 @@
 import { defaultProject, normalizePortfolio, PLANET_TYPES, validatePortfolio, type Portfolio } from './schema'
 import { qa, SECRET_OK } from '../qa/params'
+import { page } from '../ui/firstScreen'
 
 export const DRAFT_KEY = 'portfolio-admin-draft-v1'
 
@@ -45,7 +46,9 @@ export async function loadPortfolio(): Promise<{ data: Portfolio; draft: boolean
     draft = data !== null
   }
   if (!data) {
-    const res = await fetch(siteUrl('data/portfolio.json'), { cache: 'no-cache' })
+    // index.html asked for it before this code arrived; if that came to nothing, ask again
+    const early = await page?.content.catch(() => null)
+    const res = early?.ok ? early : await fetch(siteUrl('data/portfolio.json'), { cache: 'no-cache' })
     if (!res.ok) throw new Error(`Could not load portfolio data (${res.status})`)
     data = normalizePortfolio(await res.json())
   }

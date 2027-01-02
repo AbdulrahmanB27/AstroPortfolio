@@ -77,8 +77,9 @@ const cue = (sel) =>
 const honest = (c) => /more/i.test(c.text) === c.unread > 0 || /tap to read/i.test(c.text)
 const scrollTop = (sel) => page.evaluate((s) => document.querySelector(s).scrollTop, sel)
 const skip = async () => {
+  // a tap on the sky hurries the approach
   await page.waitForTimeout(500)
-  if (await page.locator('.skip.is-on').count()) await tap('.skip.is-on').catch(() => {})
+  if ((await st()).mode === 'intro') await page.touchscreen.tap(width * 0.5, height * 0.3)
   await settle()
 }
 /** Elements matching sel that are shown but stick out of the viewport or are too small to tap. */

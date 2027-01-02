@@ -19,6 +19,7 @@ import {
 import { ASTRO_POS, ROCKET_POS, ROCKET_UP, SYS_MATRIX } from '../world/constants'
 import { landerOffset } from '../world/landerPath'
 import { bodyPosition, planetScale, systemRefs } from '../world/orbits'
+import { isHere, whenHere, type Part } from '../world/parts'
 import { qa } from '../qa/params'
 import { closeLayer, goTo, here, HOME, openLayer, projectAddress, projectIn, retitle, SIMPLE, standAt, startingPlace, SYSTEM, tabAddress, tabIn } from './places'
 
@@ -72,7 +73,7 @@ function setHome() {
   resetFx()
   rig.resting = homeShot
   setPose(homeShot(aspect()))
-  app().set({ mode: 'home', busy: false, skippable: false, projectId: null, hoverId: null })
+  app().set({ mode: 'home', menuUp: false, busy: false, skippable: false, projectId: null, hoverId: null })
 }
 
 function setCockpit(tab?: Tab) {
@@ -150,6 +151,13 @@ function placePlanets() {
   })
 }
 
+/** The parts of the scene an address shows. */
+function partsOf(address: string): Part[] {
+  if (address === HOME) return []
+  if (tabIn(address)) return ['cockpit']
+  return projectIn(address) ? ['system', 'probe'] : ['system']
+}
+
 /** The scene at an address, with no way there played. */
 function show(address: string) {
   const tab = tabIn(address)
@@ -170,7 +178,7 @@ function begin(skippable: boolean) {
   readTween?.kill()
   if (app().reading) app().set({ reading: false })
   rig.resting = null
-  app().set({ busy: true, skippable, hoverId: null })
+  app().set({ busy: true, skippable, menuUp: false, held: false, hoverId: null, ...(app().held && { toast: null }) })
   document.body.style.cursor = ''
   const tl = gsap.timeline({
     onComplete: () => {
@@ -179,6 +187,12 @@ function begin(skippable: boolean) {
   })
   active = tl
   return tl
+}
+
+/** Break off the move that is playing. What it was waiting for no longer concerns it. */
+function stop() {
+  active?.kill()
+  active = null
 }
 
 function poseTo(tl: gsap.core.Timeline, to: Pose, duration: number, ease: string, at?: gsap.Position) {
@@ -213,9 +227,35 @@ function flyCurve(tl: gsap.core.Timeline, pts: Vector3[], targets: Vector3[], fo
   )
 }
 
+const WAITING: Record<Part, string> = { system: 'Loading the projects', cockpit: 'Loading the cockpit', probe: 'Loading the project' }
+/**
+ * A move that leads to a part of the scene which is still on its way goes as far as `at`, and waits there for it.
+ * It cannot be skipped past that place meanwhile. Most visitors never see this: the parts are ready in a few seconds.
+ */
+function waitFor(tl: gsap.core.Timeline, part: Part, at: number) {
+  if (isHere(part)) return
+  const { skippable } = app()
+  app().set({ skippable: false })
+  const ready = whenHere(part)
+  const own = (act: () => void) => () => void (active === tl && act())
+  ready.then(own(() => app().set({ skippable })), () => undefined)
+  tl.add(() => {
+    if (isHere(part)) return
+    tl.pause()
+    app().set({ held: true })
+    const slow = window.setTimeout(own(() => app().showToast(WAITING[part], 60000)), 600)
+    const go = () => {
+      app().set({ held: false, toast: null })
+      tl.play()
+    }
+    ready.then(own(go), own(() => director.giveWay('failed'))).finally(() => window.clearTimeout(slow))
+  }, at)
+}
+
 /** Reduced-motion transition: dip to black, switch state, come back. */
-function cut(apply: () => void) {
+function cut(apply: () => void, ...needs: Part[]) {
   const tl = begin(false)
+  needs.forEach((part, i) => waitFor(tl, part, i * 0.001))
   tl.to(fx, { blackout: 1, duration: 0.22, ease: 'power1.in' })
   tl.add(() => {
     apply()
@@ -232,12 +272,29 @@ const landerGround = new Vector3()
 const rocketPoint = (h: number) => ROCKET_POS.clone().addScaledVector(ROCKET_UP, h)
 
 // ─────────────────────────────────────────────────────────── transitions ──
+/** What the visitor chose while the approach was still playing. */
+let chosen: (() => void) | null = null
+let hurried = false
+/** Bring the approach to its end quickly, along its own path, and then do what was chosen. */
+function land(then?: () => void) {
+  if (then) {
+    chosen = then
+    app().set({ menuUp: false })
+  }
+  if (!hurried) gsap.to(active, { timeScale: 6, duration: 0.5, ease: 'power1.in' })
+  hurried = true
+}
+
 function buildIntro(short: boolean) {
   const a = aspect()
   const end = homeShot(a)
   const tl = begin(true)
   resetFx()
+  chosen = null
+  hurried = false
   app().set({ mode: 'intro' })
+  // the view is calm enough to read over as soon as it has come out of the black: nobody has to sit the approach out
+  tl.add(() => app().set({ menuUp: !chosen }), short ? 0.5 : 1.2)
   if (short) {
     const start: Pose = { pos: end.pos.clone().add(V(-0.6, 0.9, 3.4)), target: end.target.clone().add(V(0, 6, 0)), fov: end.fov + 5, sway: 0 }
     setPose(start)
@@ -266,6 +323,7 @@ function buildIntro(short: boolean) {
       /* private mode */
     }
     setHome()
+    chosen?.()
   })
   return tl
 }
@@ -294,8 +352,10 @@ function buildLaunch(alt: boolean) {
   if (alt) watch = { pos: home.pos.clone().add(V(-1.6, 0.9, 9.5)), target: rocketPoint(4.5).lerp(ASTRO_POS, 0.42), fov: Math.min(home.fov + 12, 62), sway: 0 }
   poseTo(tl, watch, 1.0, 'power2.inOut', 0)
   tl.to(fx, { engine: 0.42, duration: 0.7, ease: 'power2.in' }, 0.25)
-  tl.to(fx, { dust: 1, duration: 2.6, ease: 'power1.out' }, 0.5)
   const liftOff = 1.0
+  // (with the system still loading the engines idle on the pad, and the dust waits for lift-off)
+  tl.to(fx, { dust: 1, duration: 2.6, ease: 'power1.out' }, isHere('system') ? 0.5 : liftOff)
+  waitFor(tl, 'system', liftOff - 0.001)
   // 2. From lift-off on, one clock moves the lander, the camera, where it looks and its lens. Each is worked out from
   // the time alone, so no stage hands over to a next one: nothing pauses, jumps or is written twice.
   /** How far the lander has flown, by the seconds since lift-off: it only ever gathers speed. */
@@ -398,13 +458,15 @@ function flyToProject(id: string) {
   const f = projectFraming(id)
   if (!f) return
   const tl = begin(true)
+  const arrival = isHere('probe') ? 0.5 : 1.15
+  waitFor(tl, 'probe', arrival - 0.001)
   fx.orbitPaused = true
   app().set({ projectId: id })
   placeProbe(f)
   poseTo(tl, f.pose, 1.15, 'power3.inOut', 0)
   tl.to(fx, { blackout: 0, duration: 0.3 }, 0)
   tl.to(fx, { focusDim: 1, duration: 0.8, ease: 'power1.out' }, 0.1)
-  tl.to(fx, { probe: 1, duration: 0.7, ease: 'power2.out' }, 0.5)
+  tl.to(fx, { probe: 1, duration: 0.7, ease: 'power2.out' }, arrival)
   tl.add(() => setProject(id))
 }
 
@@ -438,7 +500,7 @@ function travel(to: string) {
     if (!busy && mode === 'cockpit' && to === HOME) return director.exitCockpit()
     if (!busy && (mode === 'orbit' || mode === 'flight') && to === HOME) return director.returnHome()
   }
-  cut(() => show(to))
+  cut(() => show(to), ...partsOf(to))
 }
 
 /** What a test view is called in the address bar. */
@@ -494,7 +556,12 @@ export const director = {
       return
     }
     // an address that names a place goes straight there: no approach is flown first
-    if (!v && start !== HOME) return show(start)
+    if (!v && start !== HOME) {
+      if (partsOf(start).every(isHere)) return show(start)
+      // (the address changed while the home view was loading: the rest is still on its way)
+      setHome()
+      return cut(() => show(start), ...partsOf(start))
+    }
     let visited = false
     try {
       visited = localStorage.getItem('ab-visited') === '1'
@@ -521,24 +588,30 @@ export const director = {
   },
 
   skip() {
-    if (active && app().skippable) active.progress(1, false)
+    if (!active) return
+    if (app().mode === 'intro') land()
+    else if (app().skippable) active.progress(1, false)
   },
 
   openCockpit(tab: Tab) {
     const st = app()
+    if (st.mode === 'intro') return land(() => director.openCockpit(tab))
     if (st.busy) return
     if (st.mode !== 'home' && st.mode !== 'cockpit') return
     goTo(tabAddress(tab))
     st.set({ tab })
     if (st.mode === 'cockpit') return
-    if (reduced()) return cut(() => setCockpit(tab))
+    if (reduced()) return cut(() => setCockpit(tab), 'cockpit')
     const a = aspect()
     const tl = begin(true)
+    // with the cockpit still loading the door stays shut until the walk is over, and opens when there is something behind it
+    const door = isHere('cockpit') ? 0.45 : 1.25
+    waitFor(tl, 'cockpit', door - 0.001)
     poseTo(tl, hatchShot(a), 1.25, 'power2.inOut', 0)
-    tl.to(fx, { hatch: 1, duration: 0.7, ease: 'power2.inOut' }, 0.45)
-    tl.to(fx, { hatchGlow: 1, duration: 0.6, ease: 'power1.out' }, 0.5)
-    poseTo(tl, hatchInsideShot(a), 0.62, 'power2.in', 1.22)
-    tl.to(fx, { blackout: 1, duration: 0.3, ease: 'power1.in' }, 1.5)
+    tl.to(fx, { hatch: 1, duration: 0.7, ease: 'power2.inOut' }, door)
+    tl.to(fx, { hatchGlow: 1, duration: 0.6, ease: 'power1.out' }, door + 0.05)
+    poseTo(tl, hatchInsideShot(a), 0.62, 'power2.in', door + 0.77)
+    tl.to(fx, { blackout: 1, duration: 0.3, ease: 'power1.in' }, door + 1.05)
     tl.add(() => {
       // the doorway is black: swap exterior for interior
       fx.rocketVisible = 0
@@ -547,10 +620,10 @@ export const director = {
       fx.cockpitPower = 0
       app().set({ mode: 'cockpit' })
       setPose(cockpitEntryShot(a))
-    }, 1.84)
-    tl.to(fx, { blackout: 0, duration: 0.45, ease: 'power1.out' }, 1.86)
-    poseTo(tl, cockpitShot(a), 1.0, 'power2.out', 1.86)
-    tl.to(fx, { cockpitPower: 1, duration: 0.75, ease: 'power2.out' }, 2.05)
+    }, door + 1.39)
+    tl.to(fx, { blackout: 0, duration: 0.45, ease: 'power1.out' }, door + 1.41)
+    poseTo(tl, cockpitShot(a), 1.0, 'power2.out', door + 1.41)
+    tl.to(fx, { cockpitPower: 1, duration: 0.75, ease: 'power2.out' }, door + 1.6)
     tl.add(() => setCockpit(tab))
   },
 
@@ -580,9 +653,10 @@ export const director = {
 
   launch(alt = false) {
     const st = app()
+    if (st.mode === 'intro') return land(() => director.launch(alt))
     if (st.busy || st.mode !== 'home') return
     goTo(SYSTEM)
-    if (reduced()) return cut(setOrbit)
+    if (reduced()) return cut(setOrbit, 'system')
     buildLaunch(alt)
   },
 
@@ -594,7 +668,7 @@ export const director = {
     const there = systemRefs.world.get(id)
     if (!f || !there) return
     goTo(projectAddress(id))
-    if (reduced()) return cut(() => setProject(id))
+    if (reduced()) return cut(() => setProject(id), 'probe')
     const open = st.mode === 'project' && systemRefs.world.get(st.projectId ?? '')
     if (open) return buildCrossing(open.pos.clone(), id, there.pos.clone(), f)
     flyToProject(id)
@@ -726,7 +800,12 @@ export const director = {
     const st = app()
     if (!on && st.no3d) return
     // the resume's pages are put away with the page they were opened from
-    if (st.simple !== on) st.set({ simple: on, resumeOpen: false })
+    if (st.simple !== on) st.set({ simple: on, resumeOpen: false, ...(on ? {} : { sceneNote: null }) })
+    // nobody watches the approach any more: it is over when they come back, and what was chosen over it is dropped
+    if (on && st.mode === 'intro') {
+      chosen = null
+      active?.progress(1, false)
+    }
     goTo(on ? SIMPLE : here.scene)
   },
 
@@ -735,9 +814,28 @@ export const director = {
    * address is left alone: someone they send it to may well have a browser that can draw the scene.
    */
   without3d() {
-    active?.kill()
-    app().set({ no3d: true, simple: true })
+    stop()
+    app().set({ no3d: true, simple: true, sceneNote: 'failed' })
     retitle()
+  },
+
+  /**
+   * What the visitor is waiting for is not arriving. They get the plain page, which says so and has the way back
+   * once the scene is ready (SceneNote in Chrome).
+   */
+  giveWay(note: 'slow' | 'failed') {
+    const { mode } = app()
+    stop()
+    if (mode === 'orbit') {
+      setOrbit()
+      goTo(SYSTEM)
+    } else if (mode !== 'boot') {
+      setHome()
+      goTo(HOME)
+    }
+    app().set({ held: false, toast: null })
+    director.setSimple(true)
+    app().set({ sceneNote: note })
   },
 
   /** The resume's pages, shown over whatever is open (the plain page or the cockpit). */

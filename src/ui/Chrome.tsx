@@ -9,20 +9,19 @@ import { ResumePreview } from './ResumePreview'
 import { PrintPage } from './PrintPage'
 import { PlaceFocus } from './PlaceFocus'
 import { qa } from '../qa/params'
+import { firstScreen } from './firstScreen'
+import { useParts } from '../world/parts'
 
 /** What the way to the plain page is called wherever the 3D site offers it. */
 const PLAIN_LABEL = 'One-page portfolio'
 
-/** Designed load state: never a half-built scene. */
+/** Designed load state: never a half-built scene. index.html carries the same lines for before this has loaded (tools/page). */
 function Loader() {
   const ready = useApp((s) => s.sceneReady)
   const mode = useApp((s) => s.mode)
-  const error = useApp((s) => s.contentError)
   const covered = useApp((s) => s.simple)
-  const initials = useApp((s) => s.content?.profile.initials) || 'AB'
   const no3d = useApp((s) => s.no3d)
-  const progress = useApp((s) => s.loadProgress)
-  const [gone, setGone] = useState(false)
+  const [gone, setGone] = useState(no3d)
   const done = ready && mode !== 'boot'
   useEffect(() => {
     if (!done) return
@@ -30,41 +29,38 @@ function Loader() {
     return () => window.clearTimeout(id)
   }, [done])
   if (gone) return null
+  const open = (e: MouseEvent) => {
+    e.preventDefault()
+    director.setSimple(true)
+  }
   return (
-    <div className={`loader${done ? ' is-done' : ''}${covered ? ' is-covered' : ''}`} role="status" aria-live="polite" aria-hidden={covered}>
+    <div className={`loader${done ? ' is-done' : ''}${covered ? ' is-covered' : ''}`} role="status" aria-hidden={covered || done}>
       <div className="loader__mark" aria-hidden="true">
-        <span className="loader__orbit" />
+        <span className="loader__orbit" style={{ animationDelay: `${-firstScreen.turned}ms` }} />
         <span className="loader__star" />
       </div>
-      {error ? (
-        <p className="loader__text loader__text--error">{error}. Check that data/portfolio.json is published.</p>
-      ) : (
-        <>
-          <p className="loader__text">{initials} · preparing the system</p>
-          <div className="loader__bar" aria-hidden="true">
-            <i style={{ transform: `scaleX(${Math.max(0.04, (ready ? 100 : progress) / 100)})` }} />
-          </div>
-          {!no3d && (
-            <button type="button" className="loader__plain" onClick={() => director.setSimple(true)} tabIndex={done || covered ? -1 : 0}>
-              {PLAIN_LABEL}
-            </button>
-          )}
-        </>
-      )}
+      <p className="loader__text">Loading the 3D portfolio</p>
+      <div className="loader__bar" aria-hidden="true">
+        <i />
+      </div>
+      <a className="loader__plain" href="#simple" onClick={open} tabIndex={done || covered ? -1 : 0}>
+        {PLAIN_LABEL}
+      </a>
     </div>
   )
 }
 
+/** Who this is and what they want. It is on the page before this code is, and stays where it is. */
 function Identity() {
-  const profile = useApp((s) => s.content?.profile)
+  const profile = useApp((s) => s.content?.profile) ?? firstScreen
   const mode = useApp((s) => s.mode)
   const busy = useApp((s) => s.busy)
-  if (!profile) return null
-  const show = (mode === 'home' && !busy) || mode === 'intro'
+  const show = mode === 'boot' || mode === 'intro' || (mode === 'home' && !busy)
   return (
-    <header className={`identity${show ? ' is-on' : ''}${mode === 'intro' ? ' is-intro' : ''}`}>
+    <header className={`identity${show ? ' is-on' : ''}`}>
       <h1 className="identity__name">{profile.name}</h1>
       <p className="identity__role">{profile.role}</p>
+      {profile.tagline && <p className="identity__goal">{profile.tagline}</p>}
     </header>
   )
 }
@@ -79,7 +75,8 @@ function HomeMenu() {
   const mode = useApp((s) => s.mode)
   const busy = useApp((s) => s.busy)
   const simple = useApp((s) => s.simple)
-  const show = mode === 'home' && !busy && !simple
+  const early = useApp((s) => s.menuUp)
+  const show = ((mode === 'home' && !busy) || early) && !simple
   const go = (key: (typeof MENU)[number]['key']) => (e: MouseEvent) => {
     if (key === 'launch') director.launch(e.altKey || e.shiftKey)
     else director.openCockpit(useApp.getState().tab)
@@ -107,23 +104,36 @@ function HomeMenu() {
   )
 }
 
+/**
+ * The launch has a button to skip it. The approach needs none: the menu is up over most of it. A key, or a press on
+ * the open sky, still brings it to its end.
+ */
 function Skip() {
   const skippable = useApp((s) => s.skippable)
   const busy = useApp((s) => s.busy)
   const mode = useApp((s) => s.mode)
   const simple = useApp((s) => s.simple)
-  const show = busy && skippable && !simple && (mode === 'intro' || mode === 'launch')
+  const playing = busy && skippable && !simple
+  const show = playing && mode === 'launch'
+  const approach = playing && mode === 'intro'
   useEffect(() => {
-    if (!show) return
+    if (!show && !approach) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault()
-        director.skip()
-      }
+      // (a key still held down from the press that began this is no wish to skip it)
+      if ((e.key !== ' ' && e.key !== 'Enter') || e.repeat) return
+      // over the approach these keys may be pressing what is in the menu
+      if (approach && e.target instanceof Element && e.target.closest('a, button')) return
+      e.preventDefault()
+      director.skip()
     }
+    const onPress = (e: PointerEvent) => void (approach && e.target instanceof HTMLCanvasElement && director.skip())
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [show])
+    window.addEventListener('pointerdown', onPress)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onPress)
+    }
+  }, [show, approach])
   return (
     <button type="button" className={`skip${show ? ' is-on' : ''}`} onClick={() => director.skip()} tabIndex={show ? 0 : -1} aria-hidden={!show}>
       Skip
@@ -138,6 +148,35 @@ function Toast() {
       {toast}
     </div>
   )
+}
+
+/**
+ * The scene did not come in time, or not at all, and the plain page is open in its place: one line that says so, with
+ * the way back as soon as there is one.
+ */
+function SceneNote() {
+  const note = useApp((s) => s.sceneNote)
+  const simple = useApp((s) => s.simple)
+  const sceneReady = useApp((s) => s.sceneReady)
+  const settled = useParts((s) => Object.values(s).every((part) => part === 'here' || part === 'failed'))
+  if (!note || !simple) return null
+  const again = () => {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    window.location.reload()
+  }
+  const say = (line: string, label?: string, act?: () => void) => (
+    <p className="scenenote" role="status">
+      {line}
+      {label && (
+        <button type="button" onClick={act}>
+          {label}
+        </button>
+      )}
+    </p>
+  )
+  if (note === 'failed') return say('The 3D view could not load. This page has everything in it.', 'Try again', again)
+  if (sceneReady && settled) return say('The 3D view is ready.', 'Open it', () => director.setSimple(false))
+  return say('The 3D view is still loading. This page has everything in it.')
 }
 
 function DraftBadge() {
@@ -162,6 +201,7 @@ export function Chrome() {
       <PrintPage />
       <Loader />
       <SimpleView />
+      <SceneNote />
       <ResumePreview />
       <PlaceFocus />
     </div>

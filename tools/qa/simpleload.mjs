@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { startServer } from './static-server.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const PORT = 4191
+const PORT = Number(process.env.PORT ?? 4191)
 const { server } = await startServer(join(root, 'dist'), '/space-portfolio', PORT)
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const results = []
@@ -18,7 +18,7 @@ const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${typeof extra === 'string' ? extra : JSON.stringify(extra)}`)
 }
 const kb = (n) => `${Math.round(n / 1024)} KB`
-const SCENE = /\.glb$|\/draco\/|\/media\/planets\/|\/textures\/|\/assets\/(World|r3f)-/
+const SCENE = /\.glb$|\/draco\/|\/media\/planets\/|\/textures\/|\/assets\/(World|r3f|fields|pixels)[.-]/
 
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 const got = []

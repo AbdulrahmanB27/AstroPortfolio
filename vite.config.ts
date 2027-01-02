@@ -1,12 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
+import { page } from './tools/page/plugin'
 
 // Relative base: the build works unchanged at https://user.github.io/, at
 // https://user.github.io/<repo>/ and from any static file server.
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [react(), page()],
   server: { port: 5180, strictPort: false },
   preview: { port: 4180 },
   build: {
@@ -26,7 +27,7 @@ export default defineConfig({
           const pkg = id.replace(/\\/g, '/').split('/node_modules/').pop()
           if (pkg === undefined || pkg === id.replace(/\\/g, '/') || /\.css$/.test(pkg)) return undefined
           if (/^(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(pkg)) return 'react'
-          if (/^three\//.test(pkg)) return 'three'
+          if (/^three\/(?!examples\/)/.test(pkg)) return 'three'
           if (/^gsap\//.test(pkg)) return 'gsap'
           return 'r3f'
         },

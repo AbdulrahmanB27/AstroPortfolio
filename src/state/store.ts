@@ -11,6 +11,10 @@ interface AppState {
   busy: boolean
   /** The running cinematic can be skipped. */
   skippable: boolean
+  /** The menu is up over the last of the approach: a visitor can already choose. */
+  menuUp: boolean
+  /** A move has come to a place that is still loading, and waits there. */
+  held: boolean
   tab: Tab
   projectId: string | null
   hoverId: string | null
@@ -22,12 +26,11 @@ interface AppState {
   resumeOpen: boolean
   /** The 3D scene cannot run here (no WebGL 2, or it failed to start): the plain page is the whole site and stays open. */
   no3d: boolean
+  /** The plain page was opened because the 3D view is slow to arrive, or did not. */
+  sceneNote: 'slow' | 'failed' | null
   content: Portfolio | null
-  contentError: string | null
   draftPreview: boolean
   sceneReady: boolean
-  /** How much of the 3D scene's files have arrived, 0 to 100. */
-  loadProgress: number
   gridOn: boolean
   reducedMotion: boolean
   flightUnlocked: boolean
@@ -62,6 +65,8 @@ export const useApp = create<AppState>((set) => ({
   mode: 'boot',
   busy: true,
   skippable: false,
+  menuUp: false,
+  held: false,
   tab: 'about',
   projectId: null,
   hoverId: null,
@@ -69,11 +74,10 @@ export const useApp = create<AppState>((set) => ({
   simple: NO_3D || (typeof window !== 'undefined' && /^#simple\/*$/i.test(window.location.hash)),
   no3d: NO_3D,
   resumeOpen: false,
+  sceneNote: null,
   content: null,
-  contentError: null,
   draftPreview: false,
   sceneReady: false,
-  loadProgress: 0,
   gridOn: false,
   reducedMotion: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   flightUnlocked: false,

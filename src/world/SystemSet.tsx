@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, STAR_DIST, STAR_R, STAR_SYSTEM_SCALE, SYS_MATRIX } from './constants'
-import { bodyPosition, layoutSystem, moonOffset, moonSize, planetScale, systemRefs, type Body } from './orbits'
+import { isHere } from './parts'
+import { bodyPosition, moonOffset, moonSize, planetScale, systemRefs, type Body } from './orbits'
 import { makePlanetMaterial, makeRingMaterial } from './planetMaterial'
 import { fx, rig, setPose } from './rig'
 import { app, useApp } from '../state/store'
@@ -56,9 +57,9 @@ function OrbitLines({ lanes }: { lanes: number[] }) {
     const n = Math.max(1, lanes.length - 1)
     mats.forEach((m, i) => {
       const depth = 1 - 0.5 * (i / n)
-      m.opacity = (0.06 + 0.125 * k * depth) * (1 - fx.focusDim) * calm
+      m.opacity = (0.06 + 0.125 * k * depth) * (1 - fx.focusDim) * calm * fx.planets
     })
-    homeMat.opacity = 0.2 * k * (1 - fx.focusDim) * calm
+    homeMat.opacity = 0.2 * k * (1 - fx.focusDim) * calm * fx.planets
   })
   return (
     <>
@@ -150,6 +151,7 @@ function Moon({ spec, index, radius }: { spec: PlanetSpec; index: number; radius
       moonOffset(spec.seed, index, fx.time, ref.current.position)
       mat.uniforms.uTime.value = fx.time
       mat.uniforms.uBump.value = radius * size
+      mat.uniforms.uDim.value = fx.planets
     }
   })
   return <mesh ref={ref} geometry={SPHERE_LO} material={mat} scale={size} />
@@ -188,7 +190,7 @@ function Planet({ body }: { body: Body }) {
     g.scale.setScalar(drawnRadius)
     g.getWorldPosition(world.pos)
     world.radius = r
-    const dim = focused ? 1 : 1 - 0.94 * fx.focusDim
+    const dim = (focused ? 1 : 1 - 0.94 * fx.focusDim) * fx.planets
     mat.uniforms.uTime.value = fx.time
     mat.uniforms.uDim.value = dim
     mat.uniforms.uBump.value = r * 1.25
@@ -376,16 +378,13 @@ function useOrbitInput() {
 export function SystemSet() {
   const content = useApp((s) => s.content)
   const gridOn = useApp((s) => s.gridOn)
-  const layout = useMemo(() => (content ? layoutSystem(content.projects) : null), [content])
+  const layout = systemRefs.layout
   const size = useThree((s) => s.size)
   useOrbitInput()
 
-  useEffect(() => {
-    systemRefs.layout = layout
-  }, [layout])
-
   useFrame(({ camera }, dt) => {
     const st = app()
+    if (isHere('system')) fx.planets = st.sceneReady && !fx.frozen ? Math.min(1, fx.planets + dt / 1.2) : 1
     fx.orbitPaused = st.hoverId !== null || st.mode === 'project' || st.mode === 'cockpit'
     if (st.mode === 'orbit' && !st.busy && rig.resting) {
       const k = fx.frozen ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 7)

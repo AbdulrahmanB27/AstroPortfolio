@@ -3,6 +3,7 @@ import { isEmail, isSafeLink, type Portfolio } from '../../content/schema'
 import { Flight } from './Flight'
 import { starPicture } from './Hero'
 import { useResumeLink } from '../ResumePreview'
+import { useApp } from '../../state/store'
 
 const span = (start: string, end: string) => [start, end].filter(Boolean).join(' – ')
 
@@ -255,6 +256,8 @@ export function Contact({ c }: { c: Portfolio }) {
 
 /** The page's last band. The star that set behind the rock in the header comes up again over the page's edge. */
 export function Foot({ leave }: { leave: (() => void) | null }) {
+  // (a scene that failed on the way has a line of its own at the window's foot, with a way to try again)
+  const told = useApp((s) => s.sceneNote !== null)
   return (
     <footer className="simple__foot" data-fx="rise">
       <div className="simple__foot-say">
@@ -268,7 +271,7 @@ export function Foot({ leave }: { leave: (() => void) | null }) {
             </button>
           </>
         ) : (
-          <p>The 3D version could not start in this browser. Everything it holds is on this page.</p>
+          !told && <p>The 3D version could not start in this browser. Everything it holds is on this page.</p>
         )}
       </div>
       <img className="simple__dawn" {...starPicture()} alt="" aria-hidden="true" loading="lazy" />

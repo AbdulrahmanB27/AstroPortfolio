@@ -86,7 +86,7 @@ if (reduced) {
   nameDuringApproach = await nameTop()
   // rapid input during the cinematic must not break anything
   await page.mouse.click(width * 0.5, height * 0.5)
-  await page.mouse.click(width * 0.8, height * 0.5)
+  await page.mouse.click(width * 0.4, height * 0.3)
   await page.keyboard.press('Escape') // skip
 }
 await settle()

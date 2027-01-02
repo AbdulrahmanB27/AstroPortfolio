@@ -47,7 +47,8 @@ export function useReading(
     let arrivedAt = 0
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return // browser zoom
-      const now = performance.now()
+      // (when the wheel turned, not when a busy page got round to hearing of it)
+      const now = e.timeStamp
       const gap = now - lastWheel
       lastWheel = now
       if (!arrived()) {

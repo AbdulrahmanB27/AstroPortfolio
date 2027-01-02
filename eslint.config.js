@@ -30,7 +30,7 @@ const faults = only(
 )
 
 export default tseslint.config(
-  { ignores: ['dist/', 'dist-qa/', 'public/', 'tasks/', 'tools/blender/_work/'] },
+  { ignores: ['.playwright-mcp/', 'dist/', 'dist-qa/', 'public/', 'tasks/', 'tools/blender/_work/'] },
   { files: ['**/*.{js,mjs,ts,tsx}'], languageOptions: { parser: tseslint.parser }, rules: faults },
   {
     files: ['src/**/*.{ts,tsx}', 'tests/**/*.ts'],

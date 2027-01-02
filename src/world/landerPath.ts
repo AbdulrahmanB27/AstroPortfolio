@@ -20,6 +20,6 @@ export function landerOffset(downrange: number, out: Vector3): Vector3 {
   return out.set(
     TURN_RADIUS * (1 - Math.cos(turned)) + beyond * Math.sin(turned),
     0,
-    -(STRAIGHT + TURN_RADIUS * Math.sin(turned)) + beyond * Math.cos(turned),
+    -(STRAIGHT + TURN_RADIUS * Math.sin(turned)) - beyond * Math.cos(turned),
   )
 }

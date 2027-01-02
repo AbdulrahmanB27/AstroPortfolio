@@ -61,8 +61,9 @@ Schema, defaults and validation: [`src/content/schema.ts`](src/content/schema.ts
 
 ## How to experience it
 
-- **First minute:** a short approach to the home planet (any key or *Skip* ends it), then a menu of two
-  places, the larger one first. Pointing at a button says what it holds (a touchscreen always shows it).
+- **First minute:** the name, the role and the goal are there from the first paint. A short approach to the
+  home planet plays, and the menu of two places, the larger one first, comes up while it does. Choosing one
+  hurries the approach to its end; so does a press on the sky or a key (`Esc`, Space, Enter).
 - **Launch:** the projects. Drag to turn the system, wheel or pinch to zoom, pick a planet or its
   label (phones also get a project index). A survey probe brings up the project display, and *Next: …* in
   its foot flies straight to the next project. `Esc`, the back arrow or a click on empty space steps back.
@@ -109,6 +110,8 @@ index.html, admin/index.html     two static entry points
 public/data/portfolio.json       the content (the only file you edit to change the site)
 public/models, textures, draco   Blender-built GLBs (Draco), baked cockpit light maps, local decoder
 src/content/                     schema, validation, loader
+tools/page/                      writes the first screen, the plain words without JavaScript, JSON-LD and the
+                                 preload list into index.html (a Vite plugin), and early.js, which runs first
 src/state/                       store, director (every transition), keyboard shortcuts
 src/world/                       scene sets, shots (authored cameras), shaders
 src/ui/                          DOM: menu, mission computer, project display, labels
@@ -190,6 +193,9 @@ node tools/qa/pinch.mjs                     # touch: a pinch never turns the sys
 node tools/qa/loading.mjs                   # the loading screen offers the one-page portfolio, and it works
 node tools/qa/displays.mjs --size 390x844  # both displays at one size: whole summaries, status line, next project, text size and contrast
 node tools/qa/crossing-trace.mjs            # every move from one project to the next, a frame at a time (--size, --times, --strip out.png)
+node tools/qa/opening.mjs [part]            # how a build opens, cold: times, requests, the name, a press at the first
+                                            # moment, late parts, stalled, late and missing files (after npm run build:qa;
+                                            # --net 3000,100 for a slow line, --size 390x844)
 node tools/qa/launch-trace.mjs              # the launch a frame at a time: fails if a speed changes abruptly (--alt, --size 390x844, --table)
 node tools/art/hero.mjs                     # redraw the simple view's star, and lay the drawn ridge and
                                             # astronaut (tools/art/drawn/) together; --only sun or ground;
@@ -208,5 +214,6 @@ not a finite number and shows the count, their place and the graphics chip's nam
 in `window.__hdrscan`), `?debug=title` puts the render size in the window title, and `?dpr=2` treats the screen as
 high-density. A visitor who sees a black block can open `/?debug=hdrscan` and send a screenshot. Only in dev and
 `VITE_QA=1` builds: `nofx` draws without post-processing, `msaa0` without MSAA, `pcf` with the other shadow type,
-`badpx` puts a few broken pixels in the middle of the view. Several can be combined: `?debug=title,msaa0`.
+`badpx` puts a few broken pixels in the middle of the view, `shaders` has three.js check every shader for errors
+(always on in dev). Several can be combined: `?debug=title,msaa0`.
 

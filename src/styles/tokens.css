@@ -1,7 +1,6 @@
 /* Design tokens shared by the experience and the /admin studio. */
-@import '@fontsource/michroma/400.css';
-@import '@fontsource/aldrich/400.css';
-@import '@fontsource-variable/manrope/index.css';
+@import './faces.css';
+@import './faces-later.css';
 
 :root {
   --bg: #05060a;
@@ -19,8 +18,8 @@
   --danger: #e2765a;
   --ok: #8fc7a0;
 
-  --font-display: 'Michroma', 'Manrope Variable', system-ui, sans-serif;
-  --font-ui: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Michroma', 'Michroma Stand-in', 'Manrope Variable', system-ui, sans-serif;
+  --font-ui: 'Manrope Variable', 'Manrope Stand-in', system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* headings that must carry weight (the home menu, project titles): squared like the display face, but
      narrower and sturdier, so a word can be set large */
   --font-heading: 'Aldrich', 'Michroma', 'Manrope Variable', system-ui, sans-serif;
