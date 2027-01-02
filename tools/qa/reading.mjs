@@ -57,10 +57,13 @@ const scrollDown = async (sel, dy) => {
   } else {
     await page.mouse.move(x, y)
     // a wheel spin: several notches in a row, as a hand does it
+    // (the hand does not wait for the page to answer: on a busy computer that would stretch one spin into several)
+    const notches = []
     for (let i = 0; i < 4; i++) {
-      await page.mouse.wheel(0, Math.round(dy / 4))
-      await page.waitForTimeout(40)
+      notches.push(page.mouse.wheel(0, Math.round(dy / 4)))
+      await new Promise((next) => setTimeout(next, 40))
     }
+    await Promise.all(notches)
   }
 }
 const top = (sel) => page.evaluate((s) => document.querySelector(s).scrollTop, sel)

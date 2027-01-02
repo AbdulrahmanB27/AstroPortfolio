@@ -63,7 +63,7 @@ const read = (page) =>
       projects: document.querySelectorAll('.simple .chart__planet, .simple .plist__row').length,
       canvas: document.querySelectorAll('canvas').length,
       wayBack: document.querySelectorAll('.simple__close, .simple__foot button').length,
-      note: document.querySelector('.simple__foot p')?.textContent ?? '',
+      notes: [...document.querySelectorAll('.simple__foot p, .scenenote')].map((p) => p.firstChild.textContent).filter((line) => /3D/.test(line)),
       hash: location.hash,
       text: document.body.innerText.trim().length,
     }
@@ -92,7 +92,7 @@ for (const [w, h] of [
     check(`${tag} ${kind}: every project is there`, s.projects >= 5, `${s.projects}`)
     check(`${tag} ${kind}: no 3D canvas is left in the page`, s.canvas === 0, `${s.canvas}`)
     check(`${tag} ${kind}: no button offers a 3D site that cannot run`, s.wayBack === 0, `${s.wayBack}`)
-    check(`${tag} ${kind}: the page says why, in one line at its foot`, /3D/.test(s.note), s.note)
+    check(`${tag} ${kind}: the page says why, in one line`, s.notes.length === 1, s.notes)
     check(`${tag} ${kind}: the address is left alone (it may be passed on to a browser that can draw)`, s.hash === '', s.hash)
     await page.keyboard.press('Escape')
     await page.waitForTimeout(400)

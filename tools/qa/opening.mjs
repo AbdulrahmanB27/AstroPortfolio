@@ -316,7 +316,7 @@ const run = {
     const late = await visit('', { misbehave: [{ file: /assets\/main-.*\.js/, do: (answer) => void (release = answer) }] })
     await sleep(1500)
     await late.click('.loader__plain')
-    check('the page’s own script is long in coming: a press on the one-page link is answered', /one-page/i.test(await late.locator('.loader__text').innerText()))
+    check('the page’s own script is long in coming: a press on the one-page link is answered', await late.locator('.loader__text', { hasText: /one-page/i }).waitFor({ timeout: 5000 }).then(() => true, () => false))
     const said = await late.waitForSelector('.words', { timeout: 30000 }).then(() => true, () => false)
     check('after a while the portfolio is there in plain words', said && (await late.locator('.words a').first().isVisible()))
     await shot(late, `tardy_words_${width}`)
