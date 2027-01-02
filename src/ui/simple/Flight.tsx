@@ -122,7 +122,7 @@ export function Flight({ jobs, head }: { jobs: Job[]; head: ReactNode }) {
               </svg>
             </span>
           </div>
-          <p className="flight__hint" aria-hidden="true">
+          <p className={`flight__hint${at === legs ? ' is-done' : ''}`} aria-hidden="true">
             Scroll to fly on
           </p>
         </div>

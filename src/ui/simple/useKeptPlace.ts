@@ -7,6 +7,29 @@ const LINE = 0.4
 /** how often the place is looked up while the page scrolls, in ms: every frame would cost a share of each */
 const NOTED_EVERY = 120
 
+type Place = { name: string; share: number } | null
+
+/**
+ * The place is also kept for a page that is loaded again (a reload, a phone that had put the tab away, Back from
+ * another site). It is forgotten when the view is left, so opening it anew always begins at its head.
+ */
+const KEPT = 'one-page-place'
+const keep = (place: Place) => {
+  try {
+    if (place) sessionStorage.setItem(KEPT, JSON.stringify(place))
+    else sessionStorage.removeItem(KEPT)
+  } catch {
+    // no storage: the page then begins at its head
+  }
+}
+let before: Place = null
+try {
+  const [load] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  if (load?.type !== 'navigate') before = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null')
+} catch {
+  // as above
+}
+
 const nameOf = (el: HTMLElement) => el.dataset.place ?? el.id
 const places = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>(PLACES)]
 
@@ -30,7 +53,7 @@ export function useKeptPlace(page: RefObject<HTMLElement | null>, on: boolean, f
     const line = () => root.getBoundingClientRect().top + root.clientHeight * LINE
     const sizeNow = () => [root.clientWidth, root.clientHeight]
     let size = sizeNow()
-    let place: { name: string; share: number } | null = null
+    let place: Place = null
 
     let due = 0
     const note = () => {
@@ -39,9 +62,9 @@ export function useKeptPlace(page: RefObject<HTMLElement | null>, on: boolean, f
       if (sizeNow().join() !== size.join()) return
       const y = line()
       const here = places(root).filter((el) => el.getBoundingClientRect().top <= y).pop()
-      if (!here) return void (place = null)
-      const box = here.getBoundingClientRect()
-      place = { name: nameOf(here), share: Math.min(1, (y - box.top) / box.height) }
+      const box = here?.getBoundingClientRect()
+      place = here && box ? { name: nameOf(here), share: Math.min(1, (y - box.top) / box.height) } : null
+      keep(place)
     }
     goBack.current = () => {
       const here = place && places(root).find((el) => nameOf(el) === place!.name)
@@ -59,9 +82,22 @@ export function useKeptPlace(page: RefObject<HTMLElement | null>, on: boolean, f
       due ||= window.setTimeout(note, NOTED_EVERY)
     }
     note()
+    // where the reader was before the page was loaded again, once it is laid out in its own faces
+    let gone = false
+    if (before)
+      void document.fonts.ready.then(() =>
+        requestAnimationFrame(() => {
+          if (gone || !before) return
+          place = before
+          before = null
+          goBack.current?.()
+        }),
+      )
     root.addEventListener('scroll', scrolled, { passive: true })
     window.addEventListener('resize', resized)
     return () => {
+      gone = true
+      keep(null)
       goBack.current = null
       window.clearTimeout(due)
       root.removeEventListener('scroll', scrolled)

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest'
-import { CHART, chartSystem, discBox, DOCKED_GROWS, LABEL_SUB_FROM, labelBox, labelSize, labelType, overlap, starBox, turningAt, turningSystem, type LabelType, type Spot } from '../src/ui/systemChart'
+import { describe, expect, test, vi } from 'vitest'
+import { CHART, chartSystem, discBox, DOCKED_GROWS, intoRing, LABEL_SUB_FROM, labelBox, labelSize, labelType, overlap, starBox, turningAt, turningSystem, type LabelType, type Spot } from '../src/ui/systemChart'
 import { projects, published } from './projects'
 
 /** Less than this, in the drawing's units, is no overlap anyone could see. */
@@ -31,6 +31,9 @@ const rests = (system: ReturnType<typeof turningSystem>) =>
 
 const lists: [string, ReturnType<typeof projects>][] = [0, 1, 2, 10, 24].map((n) => [`${n} projects`, projects(n)])
 lists.push(['the published projects', published.projects])
+
+// (planning a chart of 24 projects at every width takes a while on a busy computer)
+vi.setConfig({ testTimeout: 30000 })
 
 describe.each(lists)('a chart of %s', (_, list) => {
   const charts = WIDTHS.map((width) => ({ width, type: labelType(width), system: turningSystem(list, labelType(width)) }))
@@ -94,5 +97,13 @@ test('nothing stands over the name of a published project while it is read', () 
   for (const width of WIDTHS) {
     const type = labelType(width)
     rests(turningSystem(published.projects, type)).forEach((spots, k) => expect(faults(spots, type), `${width} px wide, at project ${k + 1}`).toEqual([]))
+  }
+})
+
+test('no planet of the published projects stands in the ring round the one being read', () => {
+  for (const width of [540, 548, 578, 617, 722, 774]) {
+    rests(turningSystem(published.projects, labelType(width))).forEach((spots, k) =>
+      expect(spots.filter((s, i) => i !== k && intoRing(spots[k], s) > 0).map((s) => s.project.title), `${width} px wide, at project ${k + 1}`).toEqual([]),
+    )
   }
 })

@@ -305,4 +305,8 @@
   font-size: 12.5px;
   letter-spacing: 0.04em;
   color: rgba(236, 231, 220, 0.62);
+  transition: opacity 0.3s ease;
+}
+.simple__page p.flight__hint.is-done {
+  opacity: 0;
 }

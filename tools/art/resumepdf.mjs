@@ -1,14 +1,14 @@
 // Prints the resume PDFs from their sources.
 //   npm run resume                     prints them, then makes the preview pictures again (tools/art/resume.mjs)
 //   node tools/art/resumepdf.mjs [--from <dir>]
-// The sources are private and not part of this repository: two ResumeForge backups in tasks/resume/ (or --from).
+// The sources are private and not part of this repository: ResumeForge backups in tasks/resume/ (or --from).
 // Without them there is nothing to print and the PDF in public/resume/ stays as it is; the site's build never
-// needs them. The first is the one the site offers.
+// needs them. The site offers the one for software.
 // Each page is printed by the installed Chrome and read back: one Letter page, the title, every link, and the
 // same words in the same order, or nothing is written. A page that has not changed is not written either.
 import { chromium } from 'playwright-core'
 import { createRequire } from 'node:module'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resumePage } from './resumepage.mjs'
@@ -18,10 +18,13 @@ const fromAt = process.argv.indexOf('--from')
 const from = fromAt > 0 ? process.argv[fromAt + 1] : join(root, 'tasks', 'resume')
 const { resume } = JSON.parse(readFileSync(join(root, 'public', 'data', 'portfolio.json'), 'utf8'))
 
-const prints = [
-  { source: 'resumeforge-software.json', to: [join(root, 'public', resume.pdf), join(from, 'Bahjat_Abdulrahman_Resume_Software.pdf')] },
-  { source: 'resumeforge-mechanical.json', to: [join(from, 'Bahjat_Abdulrahman_Resume_Mechanical.pdf')] },
-].filter(({ source }) => existsSync(join(from, source)))
+const prints = (existsSync(from) ? readdirSync(from) : [])
+  .filter((name) => /^resumeforge-[a-z]+\.json$/.test(name))
+  .map((source) => {
+    const kind = source.slice('resumeforge-'.length, -'.json'.length)
+    const copy = join(from, `Bahjat_Abdulrahman_Resume_${kind[0].toUpperCase()}${kind.slice(1)}.pdf`)
+    return { source, to: kind === 'software' ? [join(root, 'public', resume.pdf), copy] : [copy] }
+  })
 if (prints.length === 0) {
   console.log(`resume: no sources in ${from}; the PDF in public/resume/ stays as it is`)
   process.exit(0)

@@ -151,6 +151,11 @@ const discBox = (s: Spot, room = 3): Box => {
   return { x: s.x - reachOf(s) * grown - room, y: s.y - (s.d * grown) / 2 - room, w: (reachOf(s) * grown + room) * 2, h: s.d * grown + room * 2 }
 }
 
+/** How far into the amber ring round the planet being read another planet stands (the ring is drawn in work.css). */
+const RING_ROOM = 2
+const intoRing = (read: Spot, other: Spot) =>
+  Math.max(0, read.d * (read.project.planet.ring ? 1.06 : 0.72) * (read.grown ?? 1) + reachOf(other) + RING_ROOM - Math.hypot(other.x - read.x, other.y - read.y))
+
 /** A place for the name of the planet being read: a side of it, and how far off it stands there, in em. */
 export interface NamePlace {
   side: Side
@@ -365,6 +370,7 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
   // A body's disc and the reading line's label keep their shape wherever they are, so each is measured once
   // from its planet's middle and only moved.
   const middle = (i: number, k: number): Spot => ({ project: bodies[i].project, x: 0, y: 0, d: bodies[i].d, grown: i === k ? DOCKED_GROWS : undefined, lane: 0, side: 'e', shown: true })
+  const shapes = bodies.map((_, i) => middle(i, -1))
   const discShape = bodies.map((_, i) => discBox(middle(i, -1)))
   const heldDisc = bodies.map((_, k) => discBox(middle(k, k)))
   const heldLabel = bodies.map((_, k) => labelBox('e', middle(k, k), heldSize[k], type.em))
@@ -377,7 +383,10 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
       for (let i = 0; i < discs.length; i++) for (let j = i + 1; j < discs.length; j++) sum += overlap(discs[i], discs[j])
       const label = moved(heldLabel[k], places[k])
       sum += overlap(label, starBox) + outside(label)
-      for (let i = 0; i < discs.length; i++) if (i !== k) sum += overlap(label, discs[i])
+      for (let i = 0; i < discs.length; i++) {
+        if (i === k) continue
+        sum += overlap(label, discs[i]) + 20 * intoRing({ ...shapes[k], ...places[k], grown: DOCKED_GROWS }, { ...shapes[i], ...places[i] })
+      }
     }
     return sum
   }
@@ -409,27 +418,34 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
     }
     return trouble()
   }
-  // The starts are tried until one covers no planet with another at a rest, leaves no more than one label there
+  // The starts are tried until one covers no planet with another at a rest, keeps the ring of the planet being
+  // read clear of the others, leaves no more than one label there
   // for pointing at, and leaves the name of the project being read without a place for no more than three parts
   // of a turn in all. Of them the one kept is the one that comes nearest to that. (59 only scatters them; with it a good one comes early, about the third.)
-  const faults = () => {
+  // Planets are counted first: that is cheap, and rates that are already no better than `enough` need no labels.
+  const faults = (enough: number) => {
     let sum = 0
     for (let k = 0; k < bodies.length; k++) {
-      const clear = clearPlaces(k)
-      const { spots, hidden, blocked } = rest(k, clear)
+      const spots = spotsAt(k)
       const discs = spots.map((s) => discBox(s, 0))
       discs.forEach((disc, i) => (sum += discs.slice(i + 1).filter((other) => overlap(disc, other) > 0).length))
-      sum += Math.max(0, hidden - 1) + (blocked > 0.5 ? 1 : 0) + clear.filter((places) => places.length === 0).length / TURN_PARTS
+      sum += 2 * spots.filter((s, i) => i !== k && intoRing(spots[k], s) > 0).length
+    }
+    for (let k = 0; k < bodies.length && sum < enough; k++) {
+      const clear = clearPlaces(k)
+      const { hidden, blocked } = rest(k, clear)
+      sum += Math.max(0, hidden - 1) + (blocked > 0.5 ? 3 : 0) + clear.filter((places) => places.length === 0).length / TURN_PARTS
     }
     return sum
   }
   const FAULT = 1e6
-  const score = () => settle() + FAULT * faults()
-  const first = score()
+  const STARTS = 15
+  const score = (enough: number) => settle() + FAULT * faults(enough / FAULT)
+  const first = score(Infinity)
   let kept = { rates: [...rates], trouble: first }
-  for (let start = 1; start < 12 && kept.trouble >= (FAULT * 3.5) / TURN_PARTS; start++) {
+  for (let start = 1; start < STARTS && kept.trouble >= (FAULT * 3.5) / TURN_PARTS; start++) {
     nominal.forEach((r, lane) => (rates[lane] = r * (1 + 0.24 * (((Math.sin((start * 59 + lane) * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5))))
-    const found = score()
+    const found = score(kept.trouble)
     if (found < kept.trouble) kept = { rates: [...rates], trouble: found }
   }
   kept.rates.forEach((r, lane) => (rates[lane] = r))
@@ -464,4 +480,4 @@ function namePlaces(clear: NamePlace[][], atRest: Side): (NamePlace | null)[] {
 }
 
 /** For the tests: what the plan of the labels is worked out from. */
-export { discBox, labelBox, labelSize, overlap, starBox }
+export { discBox, labelBox, labelSize, intoRing, overlap, starBox }

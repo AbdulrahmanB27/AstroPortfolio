@@ -379,19 +379,30 @@ function ProjectsChart({ projects }: { projects: Project[] }) {
   const panels = useRef<HTMLDivElement>(null)
   const at = Math.max(0, projects.findIndex((p) => p.id === reading))
 
-  // the panel that crosses a line two fifths of the way down the window is the one being read
+  // the panel nearest to a line two fifths of the way down the window is the one being read
   useEffect(() => {
     const root = panels.current?.closest('.simple')
     if (!panels.current || !root) return
-    const watch = new IntersectionObserver(
-      (entries) => {
-        const here = entries.find((e) => e.isIntersecting)
-        if (here) setReading((here.target as HTMLElement).dataset.project ?? '')
-      },
-      { root, rootMargin: '-40% 0px -59% 0px' },
-    )
-    panels.current.querySelectorAll('[data-project]').forEach((el) => watch.observe(el))
-    return () => watch.disconnect()
+    const all = [...panels.current.querySelectorAll<HTMLElement>('[data-project]')]
+    let due = 0
+    const look = () => {
+      due = 0
+      const line = root.getBoundingClientRect().top + root.clientHeight * 0.4
+      const away = all.map((el) => {
+        const { top, bottom } = el.getBoundingClientRect()
+        return Math.max(top - line, line - bottom, 0)
+      })
+      setReading(all[away.indexOf(Math.min(...away))].dataset.project ?? '')
+    }
+    const scrolled = () => {
+      due ||= window.setTimeout(look, 80)
+    }
+    look()
+    root.addEventListener('scroll', scrolled, { passive: true })
+    return () => {
+      window.clearTimeout(due)
+      root.removeEventListener('scroll', scrolled)
+    }
   }, [projects])
 
   const goTo = (id: string) => {

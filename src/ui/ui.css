@@ -79,6 +79,34 @@
   background: #fff;
   box-shadow: 0 26px 80px rgba(0, 0, 0, 0.62);
 }
+.resumeview__size {
+  display: none;
+}
+@media (max-width: 700px) {
+  .resumeview__bar,
+  .resumeview__size {
+    left: 0;
+    width: 100vw;
+  }
+  .resumeview__size {
+    position: sticky;
+    display: block;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--amber);
+    font: 500 14px/1.3 var(--font-ui);
+  }
+  .resumeview__pages {
+    padding-top: 0;
+  }
+  .resumeview.is-large .resumeview__pages {
+    width: max-content;
+  }
+  .resumeview.is-large .resumeview__pages img {
+    width: 850px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .resumeview[open] {
     animation: none;

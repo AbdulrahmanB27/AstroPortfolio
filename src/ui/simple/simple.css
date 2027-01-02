@@ -695,6 +695,10 @@
   /* its lines end before the star's light begins */
   max-width: calc(100vw - var(--edge) * 2 - var(--dawn) * 0.952 - 24px);
 }
+/* (a slanted button leans out past its box: as in the header, its foot stands under the words) */
+.simple__foot .slant {
+  margin-left: 7px;
+}
 .simple__page .simple__foot p {
   margin: 0;
   color: var(--ink-dim);
