@@ -85,25 +85,28 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
   return next
 }
 
-export function RowActions({ label, index, length, move, remove, children }: {
-  label: string; index: number; length: number; move: (to: number) => void; remove: () => void; children?: ReactNode
+export function RowActions({ label, index, length, move, remove, ask = false, children }: {
+  label: string; index: number; length: number; move: (to: number) => void; remove: () => void; ask?: boolean; children?: ReactNode
 }) {
   return (
     <div className="actions row-actions">
       {children}
       <button type="button" disabled={index === 0} onClick={() => move(index - 1)} aria-label={`Move up ${label}`}>Up</button>
       <button type="button" disabled={index === length - 1} onClick={() => move(index + 1)} aria-label={`Move down ${label}`}>Down</button>
-      <button type="button" className="delete" onClick={remove} aria-label={`Delete ${label}`}>Delete</button>
+      <button type="button" className="delete"
+        onClick={() => (!ask || window.confirm(`Delete “${label}” from your draft?`)) && remove()} aria-label={`Delete ${label}`}>Delete</button>
     </div>
   )
 }
 
 let nextRowKey = 0
 
-export function Rows<T>({ name, label, itemLabel, items, onChange, create, render, compact = false }: {
+export function Rows<T>({ name, label, itemLabel, titleOf, items, onChange, create, render, compact = false }: {
   name: string
   label: string
   itemLabel: string
+  /** What an entry is called in its own head, once it has a name. */
+  titleOf?: (item: T) => string
   items: T[]
   onChange: (items: T[]) => void
   create: () => T
@@ -116,13 +119,13 @@ export function Rows<T>({ name, label, itemLabel, items, onChange, create, rende
       <legend>{label}</legend>
       {items.length === 0 && <p className="muted">No entries yet.</p>}
       {items.map((item, index) => {
-        const rowLabel = `${itemLabel} ${index + 1}`
+        const rowLabel = titleOf?.(item).trim() || `${itemLabel} ${index + 1}`
         const update = (next: T) => onChange(items.map((current, position) => position === index ? next : current))
         return (
           <div className="collection-row" key={keys[index]}>
             <div className="collection-row-head">
               {!compact && <strong>{rowLabel}</strong>}
-              <RowActions label={rowLabel} index={index} length={items.length}
+              <RowActions label={rowLabel} index={index} length={items.length} ask={!compact}
                 move={(to) => {
                   setKeys(moveItem(keys, index, to))
                   onChange(moveItem(items, index, to))

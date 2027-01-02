@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node tools/art/resume.mjs && tsc --noEmit && vite build",
+    "resume": "node tools/art/resumepdf.mjs && node tools/art/resume.mjs",
     "build:qa": "cross-env VITE_QA=1 vite build --outDir dist-qa",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests",

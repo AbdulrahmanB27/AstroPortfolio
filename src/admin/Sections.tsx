@@ -39,12 +39,12 @@ export function ProfileSection({ value, onChange }: SectionProps<'profile'>) {
       <Text name="profile.initials" label="Initials" value={value.initials} onChange={(initials) => onChange({ ...value, initials })} />
       <Text name="profile.role" label="Role" value={value.role} onChange={(role) => onChange({ ...value, role })} />
       <Text name="profile.location" label="Location" value={value.location} onChange={(location) => onChange({ ...value, location })} />
-      <Text name="profile.coordinates" label="Coordinates (shown in the simple view)" value={value.coordinates} onChange={(coordinates) => onChange({ ...value, coordinates })} />
+      <Text name="profile.coordinates" label="Coordinates (one-page view; may be empty)" value={value.coordinates} onChange={(coordinates) => onChange({ ...value, coordinates })} />
     </div>
-    <Text name="profile.tagline" label="Tagline" value={value.tagline} onChange={(tagline) => onChange({ ...value, tagline })} />
+    <Text name="profile.tagline" label="Tagline" value={value.tagline} multiline onChange={(tagline) => onChange({ ...value, tagline })} />
     <TextList name="profile.about" label="About" itemLabel="Paragraph" items={value.about} multiline
       onChange={(about) => onChange({ ...value, about })} />
-    <TextList name="profile.goals" label="Goals" itemLabel="Goal" items={value.goals}
+    <TextList name="profile.goals" label="Goals" itemLabel="Goal" items={value.goals} multiline
       onChange={(goals) => onChange({ ...value, goals })} />
     <TextList name="profile.interests" label="Interest tags" itemLabel="Interest" items={value.interests}
       onChange={(interests) => onChange({ ...value, interests })} />
@@ -56,7 +56,7 @@ export function ProfileSection({ value, onChange }: SectionProps<'profile'>) {
 const newId = (base: string, items: { id: string }[]) => uniqueId(base, items.map((item) => item.id))
 
 export function EducationSection({ value, onChange }: SectionProps<'education'>) {
-  return <Rows name="education" label="Entries" itemLabel="Education entry" items={value} onChange={onChange}
+  return <Rows name="education" label="Entries" itemLabel="Education entry" titleOf={(entry) => entry.school} items={value} onChange={onChange}
     create={() => ({ id: newId('education', value), school: '', degree: '', start: '', end: '', details: [], placeholder: false })}
     render={(entry, update, path) => <>
       <div className="field-grid">
@@ -66,7 +66,7 @@ export function EducationSection({ value, onChange }: SectionProps<'education'>)
         <Text name={`${path}.end`} label="End" value={entry.end} onChange={(end) => update({ ...entry, end })} />
       </div>
       <Text name={`${path}.id`} label="ID" value={entry.id} onChange={(id) => update({ ...entry, id })} />
-      <TextList name={`${path}.details`} label="Details" itemLabel="Detail" items={entry.details}
+      <TextList name={`${path}.details`} label="Details" itemLabel="Detail" items={entry.details} multiline
         onChange={(details) => update({ ...entry, details })} />
       <Toggle name={`${path}.placeholder`} label="Mark as placeholder" value={entry.placeholder}
         onChange={(placeholder) => update({ ...entry, placeholder })} />
@@ -74,7 +74,7 @@ export function EducationSection({ value, onChange }: SectionProps<'education'>)
 }
 
 export function ExperienceSection({ value, onChange }: SectionProps<'experience'>) {
-  return <Rows name="experience" label="Entries" itemLabel="Experience entry" items={value} onChange={onChange}
+  return <Rows name="experience" label="Entries" itemLabel="Experience entry" titleOf={(entry) => [entry.title, entry.org].filter(Boolean).join(', ')} items={value} onChange={onChange}
     create={() => ({ id: newId('experience', value), title: '', org: '', start: '', end: '', summary: '', highlights: [], placeholder: false })}
     render={(entry, update, path) => <>
       <div className="field-grid">
@@ -85,7 +85,7 @@ export function ExperienceSection({ value, onChange }: SectionProps<'experience'
       </div>
       <Text name={`${path}.id`} label="ID" value={entry.id} onChange={(id) => update({ ...entry, id })} />
       <Text name={`${path}.summary`} label="Summary" value={entry.summary} multiline onChange={(summary) => update({ ...entry, summary })} />
-      <TextList name={`${path}.highlights`} label="Highlights" itemLabel="Highlight" items={entry.highlights}
+      <TextList name={`${path}.highlights`} label="Highlights" itemLabel="Highlight" items={entry.highlights} multiline
         onChange={(highlights) => update({ ...entry, highlights })} />
       <Toggle name={`${path}.placeholder`} label="Mark as placeholder" value={entry.placeholder}
         onChange={(placeholder) => update({ ...entry, placeholder })} />
@@ -93,7 +93,7 @@ export function ExperienceSection({ value, onChange }: SectionProps<'experience'
 }
 
 export function SkillsSection({ value, onChange }: SectionProps<'skills'>) {
-  return <Rows name="skills" label="Skill groups" itemLabel="Group" items={value} onChange={onChange}
+  return <Rows name="skills" label="Skill groups" itemLabel="Group" titleOf={(entry) => entry.group} items={value} onChange={onChange}
     create={() => ({ id: newId('skills', value), group: '', items: [], placeholder: false })}
     render={(entry, update, path) => <>
       <div className="field-grid">
@@ -162,7 +162,7 @@ export function ContactSection({ value, onChange }: SectionProps<'contact'>) {
   return <>
     <Text name="contact.email" label="Email" value={value.email} inputMode="email" onChange={(email) => onChange({ ...value, email })} />
     <Text name="contact.note" label="Note" value={value.note} multiline onChange={(note) => onChange({ ...value, note })} />
-    <Rows name="contact.links" label="Links" itemLabel="Link" items={value.links}
+    <Rows name="contact.links" label="Links" itemLabel="Link" titleOf={(link) => link.label} items={value.links}
       onChange={(links) => onChange({ ...value, links })}
       create={() => ({ id: newId('link', value.links), label: '', url: '' })}
       render={(link, update, path) => <>

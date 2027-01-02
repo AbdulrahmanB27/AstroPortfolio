@@ -36,7 +36,9 @@ All content lives in one file: [`public/data/portfolio.json`](public/data/portfo
 
 1. Open `/admin/` on the deployed site (or locally). It loads the **currently deployed** JSON automatically.
 2. Edit profile, education, experience, skills, resume, contact, projects, planet looks and visual settings.
-   Edits autosave as a **local draft in your browser** and never touch the deployed site.
+   Edits autosave as a **local draft in your browser** and never touch the deployed site. A draft is removed once
+   the deployed file matches it. If the file has changed since the draft was started, the studio says so and asks
+   whether to keep the draft or load the published version.
    *Preview draft in the site* opens the site with your draft applied.
 3. Fix anything the validation panel flags, then **Export portfolio.json**.
 4. Replace `public/data/portfolio.json` in the repository with the exported file, commit and push.
@@ -48,7 +50,8 @@ The studio is public and has no sign-in. It cannot change the live site; it only
 set *Resume → PDF path* to `resume/Bahjat_Abdulrahman_Resume.pdf`. A link to the resume opens the PDF's pages
 on the site, with the download above them. The pages are pictures made from the PDF by
 `node tools/art/resume.mjs`, which the build runs first: replace the PDF and the preview follows. Without the
-pictures a link to the resume downloads the PDF. Until a PDF is set, the Resume screen offers
+pictures a link to the resume downloads the PDF. `npm run resume` prints the PDF from its private sources
+(`tasks/resume/`, not in this repository) and remakes the pictures; without the sources it leaves the PDF alone. Until a PDF is set, the Resume screen offers
 *Print / save as PDF*, generated from the same data.
 
 **Project images:** put them in `public/media/` and reference them as `media/<file>`.
@@ -115,6 +118,8 @@ tools/art/hero.mjs               the simple view's drawn star, and the ridge and
 tools/art/drawn/                 the two drawings it lays together: the ridge, and the astronaut cut out
 tools/art/planets.mjs            the planets' surface maps: seven grey cube maps, made once
 tools/art/resume.mjs             the resume's pages as pictures, made from the PDF (run by the build)
+tools/art/resumepdf.mjs          the resume PDFs, printed from their private sources (npm run resume);
+                                 resumepage.mjs and resumepage.css are the page it prints
 tools/art/sitepictures.mjs       pictures of the site taken from the site: the link preview, the AstroPortfolio project's two
 tools/art/planeticons.mjs        the projects' planets as pictures for the simple view, drawn by the 3D
                                  scene's own material (planeticons.html is the page it opens)
