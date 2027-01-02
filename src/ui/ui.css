@@ -1103,6 +1103,10 @@
   opacity: 1;
   transition-delay: 0.2s;
 }
+/* a visit that begins here: the name is on the screen already, and stays */
+.byline.is-first {
+  transition: none;
+}
 .byline__name {
   color: rgba(236, 231, 220, 0.9);
 }
@@ -1876,9 +1880,10 @@ body:has(.screen.is-reading) .backbtn {
 }
 
 /* Establishing shot of a display: it is a preview, so text may run on under a soft fade into the cue
-   (hiding whole blocks there leaves holes; only a heading with nothing under it stays out). Pushed in to read,
+   (hiding whole blocks there leaves holes; only a heading with nothing under it stays out, and a button, which cut
+   through is a bar of colour). Pushed in to read,
    the clean "whole blocks only" rule applies. */
-.screen:not(.is-reading) .scrollcue [data-cut]:not([data-cut='alone']) {
+.screen:not(.is-reading) .scrollcue [data-cut]:not([data-cut='alone'], .btn) {
   opacity: 1 !important;
 }
 .screen:not(.is-reading) .scrollcue[data-more='down'] {

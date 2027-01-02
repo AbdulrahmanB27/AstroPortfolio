@@ -252,6 +252,31 @@ function waitFor(tl: gsap.core.Timeline, part: Part, at: number) {
   }, at)
 }
 
+/**
+ * The end of a move that was worked out for a window of shape `from`. Where the window has been turned or resized
+ * meanwhile the view now belongs somewhere else: it goes on there in one short move instead of jumping.
+ */
+function arrive(from: number, settle: () => void) {
+  const last = currentPose()
+  settle()
+  const now = aspect()
+  if (Math.abs(now - from) < 1e-3) return
+  const { resting } = rig
+  const tl = begin(true)
+  const to = currentPose()
+  setPose(last)
+  poseTo(tl, to, 0.6, 'power2.inOut', 0)
+  // (the display has taken its new place and size at once: it comes up there)
+  if (app().mode === 'project') tl.fromTo(fx, { probe: 0 }, { probe: 1, duration: 0.5, ease: 'power2.out' }, 0.1)
+  tl.add(() =>
+    arrive(now, () => {
+      rig.resting = resting
+      if (resting) setPose(resting(aspect()))
+      app().set({ busy: false, skippable: false })
+    }),
+  )
+}
+
 /** Reduced-motion transition: dip to black, switch state, come back. */
 function cut(apply: () => void, ...needs: Part[]) {
   const tl = begin(false)
@@ -420,7 +445,7 @@ function buildLaunch(alt: boolean) {
   }, liftOff + wait + 1.35)
   // 3. the system comes up while the camera is on its way out
   tl.to(fx, { system: 1, duration: 2.0, ease: 'power2.inOut' }, liftOff + wait + climb * 0.5)
-  tl.add(() => setOrbit())
+  tl.add(() => arrive(a, setOrbit))
   return tl
 }
 
@@ -429,7 +454,8 @@ function buildLaunch(alt: boolean) {
  * while the view is high above it. The two projects change places while every planet is in the picture.
  */
 function buildCrossing(from: Vector3, id: string, there: Vector3, f: NonNullable<ReturnType<typeof projectFraming>>) {
-  const move = crossing(aspect(), currentPose(), f.pose, from, there)
+  const a = aspect()
+  const move = crossing(a, currentPose(), f.pose, from, there)
   const read = fx.read
   const tl = begin(true)
   const clock = { t: 0 }
@@ -450,11 +476,12 @@ function buildCrossing(from: Vector3, id: string, there: Vector3, f: NonNullable
       fx.probe = arriving ? smooth((t - 0.68) / 0.32) : 1 - smooth(t / 0.22)
     },
   })
-  tl.add(() => setProject(id))
+  tl.add(() => arrive(a, () => setProject(id)))
 }
 
 /** To a planet, from wherever the camera is over the system. */
 function flyToProject(id: string) {
+  const a = aspect()
   const f = projectFraming(id)
   if (!f) return
   const tl = begin(true)
@@ -467,18 +494,19 @@ function flyToProject(id: string) {
   tl.to(fx, { blackout: 0, duration: 0.3 }, 0)
   tl.to(fx, { focusDim: 1, duration: 0.8, ease: 'power1.out' }, 0.1)
   tl.to(fx, { probe: 1, duration: 0.7, ease: 'power2.out' }, arrival)
-  tl.add(() => setProject(id))
+  tl.add(() => arrive(a, () => setProject(id)))
 }
 
 /** Back to the system view, from a planet or from any point of the way to one. */
 function flyToSystem() {
+  const a = aspect()
   const tl = begin(true)
   app().set({ mode: 'orbit' })
   tl.to(fx, { probe: 0, duration: 0.35, ease: 'power2.in' }, 0)
   tl.to(fx, { blackout: 0, duration: 0.3 }, 0)
   tl.to(fx, { focusDim: 0, duration: 0.7, ease: 'power1.inOut' }, 0.1)
-  poseTo(tl, orbitResting(aspect()), 0.95, 'power3.inOut', 0.05)
-  tl.add(() => setOrbit())
+  poseTo(tl, orbitResting(a), 0.95, 'power3.inOut', 0.05)
+  tl.add(() => arrive(a, setOrbit))
 }
 
 /**
@@ -624,7 +652,7 @@ export const director = {
     tl.to(fx, { blackout: 0, duration: 0.45, ease: 'power1.out' }, door + 1.41)
     poseTo(tl, cockpitShot(a), 1.0, 'power2.out', door + 1.41)
     tl.to(fx, { cockpitPower: 1, duration: 0.75, ease: 'power2.out' }, door + 1.6)
-    tl.add(() => setCockpit(tab))
+    tl.add(() => arrive(a, () => setCockpit(tab)))
   },
 
   exitCockpit() {
@@ -648,7 +676,7 @@ export const director = {
     poseTo(tl, homeShot(a), 1.4, 'power2.inOut', 0.36)
     tl.to(fx, { hatch: 0, duration: 0.6, ease: 'power2.inOut' }, 0.8)
     tl.to(fx, { hatchGlow: 0, duration: 0.5 }, 0.95)
-    tl.add(() => setHome())
+    tl.add(() => arrive(a, setHome))
   },
 
   launch(alt = false) {
@@ -740,7 +768,7 @@ export const director = {
     }, t0 + T1 - 0.35)
     // 2. down to the surface, the star ahead the whole way
     flyCurve(tl, [apex.pos, V(-150, 210, 640), V(-34, 44, 150), V(-5, 7.5, 34), end.pos], [apex.target, V(0, -30, -420), V(2, 6, -160), V(2, 3.2, -70), end.target], end.fov, 1.5, 'power2.out', t0 + T1 - 0.05)
-    tl.add(() => setHome())
+    tl.add(() => arrive(a, setHome))
   },
 
   enterFlight(nearStation = false) {
@@ -754,10 +782,12 @@ export const director = {
   exitFlight() {
     const st = app()
     if (st.mode !== 'flight') return
+    if (reduced()) return cut(setOrbit)
+    const a = aspect()
     const tl = begin(false)
     st.set({ mode: 'orbit', busy: true })
-    poseTo(tl, orbitResting(aspect()), 1.0, 'power3.inOut', 0)
-    tl.add(() => setOrbit())
+    poseTo(tl, orbitResting(a), 1.0, 'power3.inOut', 0)
+    tl.add(() => arrive(a, setOrbit))
   },
 
   toggleGrid() {
@@ -788,7 +818,7 @@ export const director = {
     const st = app()
     // with no 3D scene to go back to, the plain page is the site
     const simple = to === SIMPLE || st.no3d
-    if (st.simple !== simple || st.resumeOpen !== resumeOpen) st.set({ simple, resumeOpen })
+    if (st.simple !== simple || st.resumeOpen !== resumeOpen) st.set({ simple, resumeOpen, ...(simple ? {} : { sceneNote: null }) })
     if (simple || to === here.scene) return
     here.scene = to
     // (a scene that is still loading starts from `here` when it is ready)
@@ -828,7 +858,9 @@ export const director = {
     stop()
     if (mode === 'orbit') {
       setOrbit()
-      goTo(SYSTEM)
+      // (out of a project that is a step back; anywhere else, such as the cockpit's address, it is no step at all)
+      if (projectIn(here.address)) goTo(SYSTEM)
+      else standAt(SYSTEM)
     } else if (mode !== 'boot') {
       setHome()
       goTo(HOME)

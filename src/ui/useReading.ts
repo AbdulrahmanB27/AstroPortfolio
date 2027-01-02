@@ -114,7 +114,7 @@ export function useReading(
       pressY = e.clientY
     }
     const onClick = (e: MouseEvent) => {
-      if (!pressedOutside || !outside(e.target) || app().busy) return
+      if (!pressedOutside || !outside(e.target) || app().busy || app().simple) return
       if (Math.hypot(e.clientX - pressX, e.clientY - pressY) > 8) return
       if (app().reading) return director.setReading(false)
       if (!leave) return

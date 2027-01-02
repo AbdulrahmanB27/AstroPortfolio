@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 
-/** Text blocks that must never be shown half cut by the bottom edge of a scrolling display. */
-const BLOCKS = 'p, li, h2, h3, h4, dt, dd, figcaption, a.btn, button.btn'
+/** Text blocks that must never be shown half cut by the bottom edge of a scrolling display. (An entry of a timeline is many lines: each is its own.) */
+const BLOCKS = 'p, li:not(.timeline > li), .timeline > li > *, h2, h3, h4, dt, dd, figcaption, a.btn, button.btn'
 const HEADING = /^H[2-4]$/
 /** With less than this of its first item in view, in px, a heading stands alone at the fold. */
 const A_LINE = 24

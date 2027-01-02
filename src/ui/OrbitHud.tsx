@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useScrollCue } from './useScrollCue'
 import { useApp } from '../state/store'
+import { useArriving } from './useArriving'
 import { director } from '../state/director'
 import { registerByline, registerLabel, remeasureLabels, unregisterLabel } from './labels'
 import type { Project } from '../content/schema'
@@ -33,11 +34,13 @@ const swatch = (p: Project) => (/^#[0-9a-fA-F]{6}$/.test(p.planet.palette[0] ?? 
 const setHover = (id: string | null) => useApp.getState().set({ hoverId: id })
 
 /** Whose work this is and what he is looking for, for a visitor whose first view is this one. The name stands where the home view has it. */
-function Byline({ on }: { on: boolean }) {
+function Byline() {
+  const arriving = useArriving()
+  const on = useApp((s) => s.mode === 'orbit' && (arriving || !s.busy))
   const profile = useApp((s) => s.content?.profile)
   if (!profile) return null
   return (
-    <div ref={registerByline} className={`byline${on ? ' is-on' : ''}`} aria-hidden={!on}>
+    <div ref={registerByline} className={`byline${on ? ' is-on' : ''}${arriving ? ' is-first' : ''}`} aria-hidden={!on}>
       <p className="byline__name">{profile.name}</p>
       {profile.tagline && <p className="byline__goal">{profile.tagline}</p>}
     </div>
@@ -69,7 +72,7 @@ export function OrbitHud() {
   if (!projects) return null
   return (
     <>
-      <Byline on={orbit} />
+      <Byline />
       <div className={`labels${orbit || flight ? ' is-on' : ''}`} aria-hidden={!orbit} role="group" aria-label="The star system" tabIndex={-1}>
         {projects.map((p, i) => (
           <Label key={p.id} id={p.id} title={p.title} sub={subline(p)} featured={p.featured} badge={String(i + 1)} active={orbit} onPick={() => director.focusProject(p.id)} />

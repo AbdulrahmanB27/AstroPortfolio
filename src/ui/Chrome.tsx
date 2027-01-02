@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { useApp } from '../state/store'
+import { useArriving } from './useArriving'
 import { director } from '../state/director'
 import { Console } from './Console'
 import { ProjectPanel } from './ProjectPanel'
@@ -55,7 +56,8 @@ function Identity() {
   const profile = useApp((s) => s.content?.profile) ?? firstScreen
   const mode = useApp((s) => s.mode)
   const busy = useApp((s) => s.busy)
-  const show = mode === 'boot' || mode === 'intro' || (mode === 'home' && !busy)
+  const arriving = useArriving()
+  const show = mode === 'boot' || mode === 'intro' || (mode === 'home' && (!busy || arriving))
   return (
     <header className={`identity${show ? ' is-on' : ''}`}>
       <h1 className="identity__name">{profile.name}</h1>

@@ -48,8 +48,10 @@ export function PlaceFocus() {
     last.current = at
     const used = letGo.current
     letGo.current = null
-    // the start of a visit moves nothing, and the one-page view takes the keyboard itself
-    if (from === null || at === 'simple' || (from === at && !used)) return
+    // the start of a visit moves nothing (unless the menu was used while the approach still played), and the one-page
+    // view takes the keyboard itself
+    const early = from === null && at !== 'home' && !!document.activeElement?.closest('.menu')
+    if ((from === null && !early) || at === 'simple' || (from === at && !used)) return
     const arrival = (): HTMLElement | null => {
       if (from === at) return used // (turned back half way)
       if (at === 'flight') return null

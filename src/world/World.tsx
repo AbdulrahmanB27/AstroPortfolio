@@ -67,6 +67,8 @@ function CameraRig() {
       cam.far = FAR
       cam.updateProjectionMatrix()
     }
+    // what is placed on the screen from the camera this frame (the displays, the labels) must not use the last one's
+    cam.updateMatrixWorld()
     if (veil.current) veil.current.style.opacity = String(fx.blackout)
   })
   return null

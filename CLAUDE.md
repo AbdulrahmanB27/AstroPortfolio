@@ -108,6 +108,7 @@ Interactions:
 - click empty space, the back arrow (bare, no pill) or `Esc` → back to the system view
 - click the home planet or the star → return to the surface
 - drag turns the system, wheel or pinch zooms
+- a window turned in the middle of a move (a phone, mostly) does not make the view jump at its end: the move goes on to the new framing (`arrive` in the director). `tools/qa/seams.mjs` checks this and the other places where two things meet; run it after a change to the moves, the addresses or the keyboard
 
 There is no "Home" button in this view. The tip in the hint line (over the project list on a phone) says where the resume is and how to get there; prefer a gesture plus a short tip over an extra button. The name stands top-left here as well, exactly where the home view has it, with the one line on what its owner does and is looking for (`profile.tagline`): a visitor may arrive here by a link. Planet labels keep clear of both (`registerByline` in `src/ui/labels.ts`).
 
