@@ -346,6 +346,17 @@ for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : S
       const later = await readMap()
       const moved = between.places.filter((place, i) => place !== rested.places[i]).length
       check(`${tag}: between two projects the system turns: every planet has moved, no planet but the one being read is named, and it holds still when the scroll does`, moved === info.want && between.labelsShown - (between.pickedShown ? 1 : 0) === 0 && !between.clashes.some((c) => c.startsWith('label')) && mid.turning && mid.held === 0 && later.places.join() === between.places.join(), JSON.stringify({ moved, labels: between.labelsShown, turning: mid.turning, held: mid.held, still: later.places.join() === between.places.join() }))
+      // the page moves on: half a window for a project, at rest for half of that; and its picture has the panel's width,
+      // or in a window too short for that stands beside the words, in its own shape
+      const pace = await page.evaluate(() => {
+        const track = document.querySelector('.orbit')
+        const card = track.querySelector('.pcard.is-reading')
+        const picture = card.querySelector('.pcard__image').getBoundingClientRect()
+        return { step: (track.offsetHeight - document.querySelector('.orbit__stage').offsetHeight) / (track.querySelectorAll('.pcard').length - 1) / innerHeight, picture: Math.round(picture.width), tall: Math.round(picture.height), panel: card.clientWidth, over: [...track.querySelectorAll('.pcard')].filter((c) => c.scrollHeight > c.clientHeight).map((c) => c.querySelector('h3').textContent) }
+      })
+      check(`${tag}: a project takes about half a window of scroll, and its picture is ${height > 690 ? 'as wide as its panel' : 'the larger part of its panel'}`, pace.step > 0.45 && pace.step < 0.56 && pace.picture >= pace.panel * (height > 690 ? 1 : 0.55) - 2 && pace.tall >= 190, JSON.stringify(pace))
+      // (a panel that is taller, by a pixel, takes the wheel for itself and the page does not move)
+      check(`${tag}: no project's panel is taller than the scene`, pace.over.length === 0, pace.over.join(', '))
       // the name of the planet being read is lit through the moment the system starts to turn
       await orbitTo(1)
       const lit = await page.evaluate(async () => {
@@ -378,6 +389,9 @@ for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : S
         let read = 0
         let shown = 0
         const covers = []
+        // the jump back to the first project is the check's own, not a scroll: it is drawn before the reading starts
+        root.scrollTop = from
+        await new Promise((done) => setTimeout(done, 300))
         for (let y = 0; y <= length; y += 12) {
           root.scrollTop = from + y
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
@@ -404,7 +418,9 @@ for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : S
     const after = await reading()
     check(`${tag}: picking "${target}" on the chart brings that project up, and the chart stays in view`, isUp(after, target) && after.chartTop >= 0 && after.chartBottom <= height, JSON.stringify(after))
     await shot('2_projects')
-    await page.click('.pcard__step button[aria-label="Next project"]')
+    // (pressed at its place with the mouse: the tool's own click first scrolls a held thing in Firefox)
+    const next = await page.locator('.pcard__step button[aria-label="Next project"]').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })
+    await page.mouse.click(...next)
     await page.waitForTimeout(1600)
     const stepped = await reading()
     check(`${tag}: the arrows go to the next project, and the chart follows`, isUp(stepped, panels.titles[4]), JSON.stringify(stepped))
@@ -577,7 +593,7 @@ for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : S
   }
 
   // Experience where the scroll carries the reader: a flight path travelled sideways. The scene holds still,
-  // the page's scroll is the distance flown (a pixel down is a pixel along), the craft stays on the path, the
+  // the page's scroll is the distance flown (--pace pixels along for a pixel down), the craft stays on the path, the
   // path is whole behind it and dashed ahead, and each job comes to the craft in turn.
   if (rails) {
     const flyTo = async (legs, extra = 0) => {
@@ -585,10 +601,11 @@ for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : S
         const r = document.querySelector('.simple')
         const track = document.querySelector('.flight')
         const stage = document.querySelector('.flight__stage')
-        // a leg is the way from one station to the next, and the page scrolls that far to fly it
+        // a leg is the way from one station to the next
         const [first, second] = document.querySelectorAll('.flight__stops > li')
         const leg = second.getBoundingClientRect().left - first.getBoundingClientRect().left
-        r.scrollTo({ top: r.scrollTop + track.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top) + leg * legs + extra })
+        const pace = Number(getComputedStyle(track).getPropertyValue('--pace'))
+        r.scrollTo({ top: r.scrollTop + track.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top) + (leg * legs) / pace + extra })
       }, [legs, extra])
       await page.waitForTimeout(500)
     }
@@ -647,7 +664,7 @@ for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : S
     const on = await flight()
     await page.waitForTimeout(450)
     const rest = await flight()
-    check(`${tag}: a pixel of scroll is a pixel flown, the craft stays on the path, and nothing moves when the scroll does not`, Math.abs(one.stops[1].x - on.stops[1].x - 150) <= 2 && on.craft.x === one.craft.x && on.offPath <= 3 && rest.stops[1].x === on.stops[1].x && rest.craft.y === on.craft.y, JSON.stringify({ flown: one.stops[1].x - on.stops[1].x, offPath: on.offPath, craft: [one.craft, on.craft] }))
+    check(`${tag}: the craft flies a pixel and a half for a pixel of scroll and stays on the path, and nothing moves when the scroll does not`, Math.abs(one.stops[1].x - on.stops[1].x - 225) <= 2 && on.craft.x === one.craft.x && on.offPath <= 3 && rest.stops[1].x === on.stops[1].x && rest.craft.y === on.craft.y, JSON.stringify({ flown: one.stops[1].x - on.stops[1].x, offPath: on.offPath, craft: [one.craft, on.craft] }))
     await shot('3_flight')
   } else {
     const line = () => page.evaluate(() => {

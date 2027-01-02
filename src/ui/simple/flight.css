@@ -92,18 +92,18 @@
 /* ── experience as a flight path, travelled sideways: the scene holds still under the heading while the page
    scrolls, one leg of the path for each job ── */
 .flight {
-  /* a leg is the way from one station to the next; the page scrolls as far down as the craft flies along */
+  /* a leg is the way from one station to the next */
   --leg: clamp(480px, 40vw, 680px);
   --card: calc(var(--leg) * 0.84);
   --band: 120px;
   --years: 66px;
   --flight-h: min(calc(100vh - var(--bar) - 30px), 570px);
-  /* how far the page scrolls for a leg; and a third of one more, so the last job is held a moment */
-  --step: var(--leg);
+  /* how far the page scrolls for a leg; and not quite half of one more, so the last job is held a moment */
+  --step: calc(var(--leg) / var(--pace));
   /* where the scene is held: under the bar, and in the middle of what is left of a tall window */
   --held-at: max(calc(var(--bar) + 12px), calc((100vh + var(--bar) - var(--flight-h)) / 2));
   position: relative;
-  height: calc(var(--flight-h) + (var(--legs) + 0.33) * var(--step));
+  height: calc(var(--flight-h) + (var(--legs) + 0.45) * var(--step));
 }
 .flight__stage {
   /* where the craft is: it stays here, and the sky goes by under it */

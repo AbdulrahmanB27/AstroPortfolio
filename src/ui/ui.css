@@ -805,8 +805,8 @@
   min-height: 0;
   display: grid;
   align-items: start;
-  gap: 1.1em 2em;
-  padding: 1.9em 2.2em 2.2em;
+  gap: 1.1em 1.9em;
+  padding: 1.9em 2em 2.2em;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -826,7 +826,7 @@
 }
 .project.has-media .project__inner {
   /* min-content, or the text, which spans both rows, would run on into the padding under it */
-  grid-template: 'media text' auto 'chips text' minmax(min-content, 1fr) / minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template: 'media text' auto 'chips text' minmax(min-content, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
 }
 /* an entry with no picture stands in the middle, its facts in a column of their own */
 .project.no-media .project__inner {
@@ -886,7 +886,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.6em 1.4em;
-  padding: 0.75em 2.2em 0.85em;
+  padding: 0.75em 2em 0.85em;
   border-top: 1px solid var(--line);
 }
 .project__links {

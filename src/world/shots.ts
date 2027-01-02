@@ -139,39 +139,71 @@ export function launchApexShot(_aspect: number): Pose {
 }
 
 // ────────────────────────────────────────────────────────────── PROJECT ──
+interface ProjectLayout {
+  /** The planet's radius, and its middle, right and up from the middle of the window. */
+  planet: { r: number; x: number; y: number }
+  /** The display's width as it is seen, and its middle. */
+  display: { w: number; x: number; y: number }
+}
+
+/**
+ * Where the planet and the display stand in the project view, all in half window heights. The display is as
+ * large as leaves the whole probe in the picture; the planet is whole and fills the room that is left.
+ */
+function projectLayout(aspect: number, compact: boolean): ProjectLayout {
+  // a tablet held upright: the display is as wide as the window, and the frame may leave the picture at its foot
+  if (aspect >= 0.6 && aspect < 0.8 && !compact) return { planet: { r: 0.31, x: 0.29, y: 0.61 }, display: { w: 1.44 * aspect, x: 0, y: -0.36 } }
+  if (aspect < 0.8 && !compact) {
+    // upright, under the planet: the frame round the display stays in the picture on all four sides
+    const w = Math.min(1.56 * aspect, 0.8)
+    const h = w * 1.6
+    const foot = -1 + 0.1
+    const room = 1 - 0.05 - (foot + h)
+    const r = Math.min(0.6 * aspect, room * 0.5)
+    return { planet: { r, x: aspect - r * 1.08, y: 1 - 0.05 - r }, display: { w, x: 0, y: foot + h / 2 } }
+  }
+  if (aspect < 0.8) return { planet: { r: 0.31, x: 0.06, y: 0.41 }, display: { w: 1.66 * aspect, x: 0, y: -0.52 } }
+  const w = Math.min(aspect, Math.max(1.66, 0.9 * aspect)) * (compact ? 0.7 : 1)
+  const frame = w * 0.575
+  const x = aspect * 0.91 - frame
+  const room = x - frame + aspect
+  return { planet: { r: Math.min(0.76, room * 0.435), x: -aspect + room * 0.52, y: -0.1 }, display: { w, x, y: -0.08 } }
+}
+
 /**
  * Frame one planet with the survey probe beside it. Returns the camera pose and where the probe
  * (and its display) must sit so that it faces the camera squarely.
  */
 export function projectShot(aspect: number, planet: Vector3, radius: number, compact = false) {
   const portrait = aspect < 0.8
+  const upright = portrait && !compact
   const fov = portrait ? 50 : 34
+  const half = Math.tan(rad(fov / 2))
+  const place = projectLayout(aspect, compact)
   // view the planet from the sunlit three-quarter side, slightly above the plane
   const toStar = STAR_POS.clone().sub(planet).normalize()
   const up = V(0, 1, 0).applyMatrix4(SYS_MATRIX).sub(STAR_POS).normalize()
   const side = new Vector3().crossVectors(up, toStar).normalize()
   const viewDir = toStar.clone().multiplyScalar(0.62).addScaledVector(side, 0.72).addScaledVector(up, 0.28).normalize()
-  const dist = radius * (portrait ? 7.0 : 4.3)
   const camRight = new Vector3().crossVectors(viewDir.clone().negate(), up).normalize()
   const camUp = new Vector3().crossVectors(camRight, viewDir.clone().negate()).normalize()
-  // shift the look-at point so the planet sits left (or top on phones) and the probe takes the other side
-  // phones: a full entry stands the display upright; a sparse one keeps a small landscape display and gives the planet the frame
-  const upright = portrait && !compact
-  const shift = portrait
-    ? camUp.clone().multiplyScalar(-radius * (compact ? 1.35 : 2.0)).addScaledVector(camRight, -radius * (compact ? 0.2 : 0.95))
-    : camRight.clone().multiplyScalar(radius * (compact ? 0.95 : 1.2))
-  const target = planet.clone().add(shift)
-  const pos = planet.clone().addScaledVector(viewDir, dist).add(shift)
-  const fwd = target.clone().sub(pos).normalize()
+  const dist = radius * Math.hypot(1, 1 / (place.planet.r * half))
+  const target = planet
+    .clone()
+    .addScaledVector(camRight, -place.planet.x * half * dist)
+    .addScaledVector(camUp, -place.planet.y * half * dist)
+  const pos = target.clone().addScaledVector(viewDir, dist)
+  const fwd = viewDir.clone().negate()
   // the probe floats close to the camera on the free side, facing it
   const probeDist = radius * (portrait ? 1.75 : 1.45)
-  const off = portrait ? camUp.clone().multiplyScalar(-probeDist * Math.tan(rad(fov / 2)) * (compact ? 0.52 : 0.36)) : camRight.clone().multiplyScalar(probeDist * Math.tan(rad(fov / 2)) * aspect * 0.42)
-  const probePos = pos.clone().addScaledVector(fwd, probeDist).add(off)
-  const half = Math.tan(rad(fov / 2)) * probeDist
-  // physical width the display should cover (the screen mesh is 3.2 m wide)
-  // on phones the probe rolls a quarter turn: its 3.2 x 2.0 m display stands upright and both bezels stay in frame
-  const displayWidth = upright ? half * aspect * 2 * 0.72 : portrait ? half * aspect * 2 * 0.83 : half * aspect * 2 * 0.43 * (compact ? 0.7 : 1)
-  return { pose: { pos, target, fov, sway: radius * 0.004 } as Pose, probePos, probeScale: displayWidth / (upright ? 2.0 : 3.2), camRight, camUp, fwd, roll: upright ? Math.PI / 2 : 0 }
+  const probePos = pos
+    .clone()
+    .addScaledVector(fwd, probeDist)
+    .addScaledVector(camRight, place.display.x * half * probeDist)
+    .addScaledVector(camUp, place.display.y * half * probeDist)
+  // the display is 3.2 by 2.0 m; on phones the probe rolls a quarter turn and it stands upright
+  const probeScale = (place.display.w * half * probeDist) / (upright ? 2.0 : 3.2)
+  return { pose: { pos, target, fov, sway: radius * 0.004 } as Pose, probePos, probeScale, camRight, camUp, fwd, roll: upright ? Math.PI / 2 : 0 }
 }
 
 export { ASTRO_POS }

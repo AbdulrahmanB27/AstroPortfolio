@@ -8,6 +8,8 @@ type Job = Portfolio['experience'][number]
 /** How much path there is before the first station and after the last, in legs (a leg is one station to the next). */
 const LEAD_IN = 0.8
 const LEAD_OUT = 1.6
+/** How far the craft flies along for a pixel the page scrolls down. */
+const PACE = 1.5
 /** The path's height where it has run `u` legs: -1 at the top of its band, 1 at the foot. A slow climb and dive. */
 const wave = (u: number) => 0.58 * Math.sin(u * 1.7 + 0.5) + 0.3 * Math.sin(u * 0.74 + 2)
 const slope = (u: number) => 0.58 * 1.7 * Math.cos(u * 1.7 + 0.5) + 0.3 * 0.74 * Math.cos(u * 0.74 + 2)
@@ -51,10 +53,10 @@ export function Flight({ jobs, head }: { jobs: Job[]; head: ReactNode }) {
     return addRail({
       read() {
         // The scene is held at the top of its track, so how far it has been carried down the track is how far
-        // the page has scrolled through it: that far the craft has flown. The track runs on a little after
-        // the last station, where the craft waits.
+        // the page has scrolled through it, and the craft has flown PACE times that. The track runs on a
+        // little after the last station, where the craft waits.
         const leg = strips[0].offsetWidth / length
-        flown = Math.min(legs, Math.max(0, (held.getBoundingClientRect().top - whole.getBoundingClientRect().top) / leg))
+        flown = Math.min(legs, Math.max(0, ((held.getBoundingClientRect().top - whole.getBoundingClientRect().top) * PACE) / leg))
         // how steep the path is on screen: its band's height against a leg's length
         high = band.offsetHeight
         rise = (0.38 * high) / leg
@@ -80,7 +82,7 @@ export function Flight({ jobs, head }: { jobs: Job[]; head: ReactNode }) {
     </svg>
   )
   return (
-    <div className="flight" ref={track} style={{ '--legs': legs } as CSSProperties}>
+    <div className="flight" ref={track} style={{ '--legs': legs, '--pace': PACE } as CSSProperties}>
       <Stops names={jobs.map((e) => e.id)} />
       <div className="flight__stage" ref={stage}>
         {head}

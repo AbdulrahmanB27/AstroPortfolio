@@ -398,15 +398,19 @@
 }
 
 /* ── the projects carried round by the scroll: the chart and one panel hold still under the heading while
-   the page scrolls on, one long step for each project ── */
+   the page scrolls on, half a window for each project ── */
 .orbit {
+  --gap: clamp(20px, 2.4vw, 44px);
   /* the chart keeps a width its labels were planned for; the project gets the rest, the larger share */
-  --chart-w: clamp(540px, calc((100vw - var(--edge) * 2) * 0.45), 780px);
-  /* as tall as the heading, the chart and its foot need, and never taller than the window has room for */
-  --stage-h: min(calc(100vh - var(--bar) - 30px), max(500px, calc(var(--chart-w) * 0.54 + 190px)));
+  --chart-w: clamp(540px, calc((100vw - var(--edge) * 2) * 0.42), 740px);
+  --panel-w: calc(100vw - var(--edge) * 2 - var(--chart-w) - var(--gap) * 2);
+  /* The picture is as wide as the panel, unless the window is too short for that. What stands round it (the
+     section's heading, the words over it, its buttons, the tools and the details) takes this much. */
+  --round: clamp(394px, 24vw, 410px);
+  --stage-h: min(calc(100vh - var(--bar) - 30px), calc(var(--panel-w) * 0.6 + var(--round)));
   /* where the scene is held: under the bar, and in the middle of what is left of a tall window */
   --held-at: max(calc(var(--bar) + 12px), calc((100vh + var(--bar) - var(--stage-h)) / 2));
-  --step: 78vh;
+  --step: 50vh;
   position: relative;
   height: calc(var(--stage-h) + var(--steps) * var(--step) + var(--held-past, 0px));
 }
@@ -436,7 +440,15 @@
   grid-template-columns: var(--chart-w) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   align-items: start;
-  gap: clamp(22px, 2.8vw, 54px);
+  gap: var(--gap);
+}
+/* The chart comes in at the head of the scene, where the first screen shows it, and is held a little further
+   down the window than the rest: so at the reading line it stands beside the middle of the project. */
+.orbit__scene > .chart {
+  --sink: max(0px, calc((var(--stage-h) - var(--chart-w) * 0.54 - 110px) / 2));
+  position: sticky;
+  top: calc(var(--held-at) + 50px + var(--sink));
+  margin-bottom: var(--sink);
 }
 /* nothing eases here: where a planet is, how large and how bright, is the scroll's own doing */
 .orbit .planet,
@@ -469,7 +481,7 @@
   grid-template-rows: minmax(0, 1fr);
   align-items: start;
   min-height: 0;
-  padding-left: clamp(20px, 2.6vw, 46px);
+  padding-left: var(--gap);
   border-left: 1px solid rgba(242, 180, 90, 0.42);
 }
 .orbit__panels .pcard {
@@ -607,12 +619,46 @@
   grid-column: 1 / -1;
   margin: 14px 0 0;
 }
-/* When links make the first column tall, fill the space under the picture with the tools. */
-.orbit__panels .pcard--panel:has(.slinks) .pcard__text {
-  grid-row: 1 / span 2;
+/* In the held scene the words stand over the picture, in two columns: whose it is, and what it is with where to
+   see it. So the picture has the panel's whole width. */
+.orbit__panels .pcard--panel {
+  grid-template-columns: minmax(0, 1fr);
 }
-.orbit__panels .pcard--panel:has(.slinks) > .chips {
-  grid-column: 2;
+.orbit__panels .pcard__text {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: clamp(18px, 2.2vw, 40px);
+  margin-bottom: 16px;
+}
+.orbit__panels .pcard__lead {
+  grid-area: 1 / 2 / span 3;
+}
+.orbit__panels .pcard__image {
+  aspect-ratio: auto;
+  height: calc(var(--stage-h) - var(--round));
+}
+/* A laptop's window, with the browser's own bars over it, has too little height for that: a picture under the words
+   would be a small one in a wide frame. It stands beside them, with the tools under it. */
+@media (max-height: 690px), (min-width: 1500px) and (max-height: 740px) {
+  .orbit__panels .pcard--panel {
+    grid-template-columns: minmax(0, 0.66fr) minmax(0, 1fr);
+  }
+  .orbit__panels .pcard__text {
+    display: block;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+  .orbit__panels .pcard--panel h3 {
+    font-size: 1.85vw;
+  }
+  .orbit__panels .pcard__image {
+    aspect-ratio: 16 / 10;
+    height: auto;
+  }
+  .orbit__panels .pcard--panel > .chips {
+    grid-column: 2;
+  }
 }
 .pcard__image {
   display: block;
