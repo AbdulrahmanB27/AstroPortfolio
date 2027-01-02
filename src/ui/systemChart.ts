@@ -352,3 +352,6 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
   const labels = bodies.map((_, k) => rest(k).spots.map((s) => ({ side: s.side, shown: s.shown, short: !!s.short })))
   return { rings: lanes.map((r) => ({ rx: r * scale, ry: r * scale * CHART.tilt })), bodies, labels }
 }
+
+/** For the tests: what the plan of the labels is worked out from. */
+export { discBox, labelBox, labelSize, overlap, starBox }

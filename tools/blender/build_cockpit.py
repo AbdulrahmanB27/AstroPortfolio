@@ -323,20 +323,29 @@ def on_deck(x, v, h=0.0):
 add(box('Deck', (1.86, 0.62, 0.10), DECK_C, DROT, SHELL, bev=0.035, segs=4))
 add(box('DeckInset', (1.66, 0.44, 0.03), on_deck(0, 0.01, -0.01), DROT, DARK, bev=0.012))
 add(box('DeckLip', (1.86, 0.06, 0.13), on_deck(0, -0.29, -0.04), DROT, RIB, bev=0.02))
-# keyboard: staggered rows, a few accent keys, a legend on every cap
+# keyboard: staggered rows from the back (QWERTY...) to the front (the space bar), a few accent keys, a legend on every letter key
 GLYPHS = 'QWERTYUIOASDFGHJKLZXCVBNM<>'
+
+
+def row_v(row):
+    """Where a row of keys lies on the deck: the first at the back, the last nearest the hands."""
+    return -0.12 + (3 - row) * 0.056
+
+
 gi = 0
 for r_ in range(4):
     for c_ in range(9):
         if r_ == 3 and 2 <= c_ <= 6:
             continue
         kx = -0.72 + c_ * 0.06 + (0.01 if r_ % 2 else 0.0)
-        kv = -0.12 + r_ * 0.056
+        kv = row_v(r_)
         cap = TRIM if (r_, c_) in ((0, 8), (2, 8)) else KEYD if (r_, c_) in ((3, 0), (3, 1), (3, 7), (3, 8), (0, 0)) else KEY
         add(box('Keycap', (0.05, 0.044, 0.022), on_deck(kx, kv, 0.012), DROT, cap, bev=0.007))
-        add(label(GLYPHS[gi % len(GLYPHS)], 0.02, on_deck(kx - 0.008, kv + 0.004, 0.0234), DROT, INK if cap is KEY else PAINT))
+        if r_ == 3:
+            continue
+        add(label(GLYPHS[gi], 0.02, on_deck(kx - 0.008, kv + 0.004, 0.0234), DROT, INK if cap is KEY else PAINT))
         gi += 1
-add(box('Spacebar', (0.29, 0.044, 0.022), on_deck(-0.72 + 4 * 0.06, -0.12 + 3 * 0.056, 0.012), DROT, KEY, bev=0.007))
+add(box('Spacebar', (0.29, 0.044, 0.022), on_deck(-0.72 + 4 * 0.06, row_v(3), 0.012), DROT, KEY, bev=0.007))
 add(box('KeyTray', (0.6, 0.27, 0.012), on_deck(-0.48, -0.035, 0.0), DROT, RIB, bev=0.006))
 # toggle switches
 for i in range(3):

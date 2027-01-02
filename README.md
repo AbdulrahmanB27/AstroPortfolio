@@ -23,7 +23,8 @@ The build uses relative URLs (`base: './'`), so the same `dist/` works at `https
 and at `https://<user>.github.io/<repo>/` with no configuration and no rewrites.
 
 - **Recommended:** push the repository to GitHub, then *Settings → Pages → Source: GitHub Actions*.
-  `.github/workflows/pages.yml` builds and publishes `dist/` on every push to `main`.
+  `.github/workflows/pages.yml` checks, builds and opens the site on every pull request and every push to
+  `main` (types, lint, unit tests, content, then the built site in Chrome), and publishes `dist/` from `main` only.
 - **Manual:** run `npm run build` and publish the contents of `dist/` to the Pages branch.
 
 `/admin` is a real folder with its own `index.html`, so `…/admin` opens directly on Pages.
@@ -109,7 +110,7 @@ src/ui/simple/                   the simple view: header, projects (turning char
 src/ui/systemChart.ts            the star system drawn flat: places, the turning system, label planning
 src/admin/                       content studio
 tools/blender/                   one build script per asset (headless Blender 5.x)
-tools/assets/compress.mjs        Draco compression of public/models
+tools/assets/                    compression of public/models: Draco, less what the site never reads (slim.mjs)
 tools/art/hero.mjs               the simple view's drawn star, and the ridge and astronaut laid together
 tools/art/drawn/                 the two drawings it lays together: the ridge, and the astronaut cut out
 tools/art/planets.mjs            the planets' surface maps: seven grey cube maps, made once
@@ -118,6 +119,7 @@ tools/art/sitepictures.mjs       pictures of the site taken from the site: the l
 tools/art/planeticons.mjs        the projects' planets as pictures for the simple view, drawn by the 3D
                                  scene's own material (planeticons.html is the page it opens)
 tools/qa/                        screenshot harness and automated tests
+tests/                           unit tests, and the smoke test of the built site
 ```
 
 ### Rebuilding 3D assets
@@ -129,7 +131,7 @@ blender -b --factory-startup -P tools/blender/build_terrain.py
 blender -b --factory-startup -P tools/blender/build_cockpit.py -- --res 4096 --spp 96 --gpu   # bakes lighting
 blender -b --factory-startup -P tools/blender/build_probe.py
 blender -b --factory-startup -P tools/blender/build_secrets.py
-npm run assets:compress
+npm run assets:compress            # only what a build script has just written; -- --again encodes every model anew
 ```
 
 After a cockpit bake, regenerate the phone-size light maps (2048²) from the 4096² ones.
@@ -138,8 +140,12 @@ The cockpit's display housing is exported as its own node (`Monitor`) so the sit
 ## Tests and QA
 
 ```bash
+npm run check          # what every pull request must pass: the next four
 npm run typecheck
+npm run lint           # ESLint, with rules that find faults and none about style
+npm test               # unit tests: schema, chart labels, orbits, the lander's path, cameras, the content file
 npm run qa:schema      # validates public/data/portfolio.json against the schema
+npm run smoke          # after a build: opens it in Chrome without a GPU (name, projects, resume, studio, no errors)
 npm run qa:capture     # locked screenshots at 1920x1080, 1366x768, 390x844 -> tasks/captures/
 npm run qa:journey     # full click-through with real input (add -- --size phone | --reduced)
 npm run qa:secrets     # hidden features work and stay out of the normal flow

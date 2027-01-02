@@ -214,6 +214,7 @@ Never mark a task complete without verifying it works.
 
 Validation steps:
 
+- run `npm run check` (types, lint, unit tests, content), and after a build `npm run smoke`: a pull request must pass both
 - run the app
 - interact with the UI
 - inspect console output

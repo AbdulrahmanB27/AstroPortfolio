@@ -1,5 +1,5 @@
 // Validates the published content file with the same schema code the site and the studio use.
-// Node 23.6+ strips TypeScript types on import, so the schema is loaded directly.
+// Node (22.18 and later) strips TypeScript types on import, so the schema is loaded directly.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'

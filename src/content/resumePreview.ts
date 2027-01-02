@@ -15,7 +15,7 @@ const asked = new Map<string, Promise<ResumePage[] | null>>()
  * The pictures of this PDF's pages, if they have been made: a note beside the PDF lists them. Only a PDF
  * inside the site has one. Without it the resume is a download and nothing more.
  */
-function resumePages(pdf: string): Promise<ResumePage[] | null> {
+export function resumePages(pdf: string): Promise<ResumePage[] | null> {
   const path = pdf.replace(/^\.?\//, '')
   if (!isSafeAsset(path) || /^https:/i.test(path) || !/\.pdf$/i.test(path)) return Promise.resolve(null)
   let pages = asked.get(path)
