@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { assetUrl } from '../content/load'
 import type { MediaItem } from '../content/schema'
 import { wantsLightGround } from './pictureGround'
+import { useBackCloses } from './useBackCloses'
 import './gallery.css'
 
 /** The probe's frame takes the first picture's shape, within these bounds. */
@@ -35,6 +36,7 @@ export function ProjectGallery({ media, title, probe = false, preview = false, s
   useLayoutEffect(() => {
     if (expanded) dialog.current?.showModal()
   }, [expanded])
+  useBackCloses(expanded, () => dialog.current?.close())
 
   const swipe = {
     onPointerDown(e: PointerEvent) {

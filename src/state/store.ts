@@ -66,7 +66,7 @@ export const useApp = create<AppState>((set) => ({
   projectId: null,
   hoverId: null,
   reading: false,
-  simple: NO_3D || (typeof window !== 'undefined' && window.location.hash === '#simple'),
+  simple: NO_3D || (typeof window !== 'undefined' && /^#simple\/*$/i.test(window.location.hash)),
   no3d: NO_3D,
   resumeOpen: false,
   content: null,

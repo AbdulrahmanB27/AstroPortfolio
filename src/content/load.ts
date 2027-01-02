@@ -1,5 +1,5 @@
 import { defaultProject, normalizePortfolio, PLANET_TYPES, validatePortfolio, type Portfolio } from './schema'
-import { qa } from '../qa/params'
+import { qa, SECRET_OK } from '../qa/params'
 
 export const DRAFT_KEY = 'portfolio-admin-draft-v1'
 
@@ -20,7 +20,7 @@ function readDraft(): Portfolio | null {
   }
 }
 
-/** Synthetic project list for layout stress tests (?n=12). */
+/** Synthetic project list for layout stress tests (?n=12). It is not part of the published site. */
 function withSyntheticProjects(p: Portfolio, n: number): Portfolio {
   const projects = Array.from({ length: Math.max(0, Math.min(24, Math.round(n))) }, (_, i) => {
     const src = p.projects[i % Math.max(1, p.projects.length)]
@@ -49,7 +49,7 @@ export async function loadPortfolio(): Promise<{ data: Portfolio; draft: boolean
     if (!res.ok) throw new Error(`Could not load portfolio data (${res.status})`)
     data = normalizePortfolio(await res.json())
   }
-  if (qa.n !== null) data = withSyntheticProjects(data, qa.n)
+  if (SECRET_OK && qa.n !== null) data = withSyntheticProjects(data, qa.n)
   const issues = validatePortfolio(data).filter((i) => i.level === 'error')
   if (issues.length && import.meta.env.DEV) console.warn('[portfolio] content errors', issues)
   return { data, draft, issues: issues.length }

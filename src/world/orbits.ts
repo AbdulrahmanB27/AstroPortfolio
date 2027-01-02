@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import type { Project } from '../content/schema'
-import { LANE_FIRST, LANE_GAP, LANE_OUTER_MAX, PLANET_BASE_R } from './constants'
+import { LANE_FIRST, LANE_GAP, LANE_OUTER_MAX, PLANET_BASE_R, PLANET_HOME_SCALE } from './constants'
 
 /** One project planet with its resolved orbit. Positions are in system space (star at the origin, Y = plane normal). */
 export interface Body {
@@ -82,6 +82,9 @@ export function bodyPosition(b: Body, t: number, out = new Vector3()): Vector3 {
   const a = b.phase * Math.PI * 2 + b.speed * t
   return out.set(Math.cos(a) * b.orbitRadius, 0, Math.sin(a) * b.orbitRadius)
 }
+
+/** How large planets are drawn: small seen from the surface (`system` 0), full size in the system view (1), larger still on an upright screen. */
+export const planetScale = (aspect: number, system: number) => PLANET_HOME_SCALE + ((aspect < 0.8 ? 1.85 : 1) - PLANET_HOME_SCALE) * system
 
 /** A moon's radius, in radii of its planet. */
 export const moonSize = (index: number) => 0.16 - index * 0.03

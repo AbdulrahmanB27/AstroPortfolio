@@ -259,6 +259,13 @@ await check('orbit_by_clicking_empty_space', { mode: 'orbit', busy: false })
 // the way home: the old pill is gone, a tip names the way, and the home planet takes you back
 record('no_home_pill_in_orbit', (await page.locator('.backbtn.is-on').count()) === 0)
 const tips = await page.evaluate(() => [...document.querySelectorAll('.hint.is-on, .pindex.is-on .pindex__head em')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none').map((e) => e.textContent.trim().replace(/\s+/g, ' ')))
+if (reduced) {
+  // less motion: the star, the planets and the sky wait for the visitor to do something
+  const sky = () => page.evaluate(() => { const { fx, screenDiscs } = window.__portfolio; return JSON.stringify([fx.time, fx.orbitTime, [...screenDiscs].map(([id, d]) => [id, Math.round(d.x), Math.round(d.y)])]) })
+  const before = await sky()
+  await page.waitForTimeout(2000)
+  record('reduced_motion_stands_still', (await sky()) === before)
+}
 record('orbit_tip_says_how_to_get_back', tips.some((t) => /home/i.test(t)), { tips })
 await page.waitForTimeout(700)
 const homeLabel = await page.evaluate(() => {

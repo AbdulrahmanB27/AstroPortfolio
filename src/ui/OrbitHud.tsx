@@ -17,7 +17,7 @@ function Label({ id, title, sub, featured, badge, active, onPick }: { id: string
   return (
     <>
       <span ref={line} className="plabel__line" aria-hidden="true" />
-      <button ref={el} type="button" className="plabel" data-id={id} aria-label={title} tabIndex={active ? 0 : -1} onClick={onPick} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={hover(true)} onBlur={hover(false)}>
+      <button ref={el} type="button" className="plabel" data-id={id} aria-label={title} tabIndex={active ? 0 : -1} onClick={onPick} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && hover(true)()} onBlur={hover(false)}>
         <span className="plabel__num" aria-hidden="true">
           {badge}
         </span>
@@ -70,7 +70,7 @@ export function OrbitHud() {
   return (
     <>
       <Byline on={orbit} />
-      <div className={`labels${orbit || flight ? ' is-on' : ''}`} aria-hidden={!orbit}>
+      <div className={`labels${orbit || flight ? ' is-on' : ''}`} aria-hidden={!orbit} role="group" aria-label="The star system" tabIndex={-1}>
         {projects.map((p, i) => (
           <Label key={p.id} id={p.id} title={p.title} sub={subline(p)} featured={p.featured} badge={String(i + 1)} active={orbit} onPick={() => director.focusProject(p.id)} />
         ))}
@@ -80,7 +80,7 @@ export function OrbitHud() {
         Select a planet to view its project <i aria-hidden="true">·</i> Resume is in the cockpit: select Home to land
       </p>
       {/* On narrow screens every project stays one tap away even when its label has no room in the scene. */}
-      <nav className={`pindex${orbit ? ' is-on' : ''}`} aria-label="Projects" aria-hidden={!orbit}>
+      <nav className={`pindex${orbit ? ' is-on' : ''}`} aria-label="Projects" aria-hidden={!orbit} inert={!orbit}>
         <p className="pindex__head">
           Projects <span>{projects.length}</span>
           <em>Resume is in the cockpit: tap Home</em>
@@ -90,6 +90,7 @@ export function OrbitHud() {
             <li key={p.id}>
               <button
                 type="button"
+                data-id={p.id}
                 className={hoverId === p.id ? 'is-hot' : undefined}
                 tabIndex={orbit ? 0 : -1}
                 onClick={() => {
@@ -98,7 +99,7 @@ export function OrbitHud() {
                 }}
                 onPointerEnter={() => setHover(p.id)}
                 onPointerLeave={() => setHover(null)}
-                onFocus={() => setHover(p.id)}
+                onFocus={(e) => e.currentTarget.matches(':focus-visible') && setHover(p.id)}
                 onBlur={() => setHover(null)}
               >
                 <b style={{ borderColor: swatch(p) }} aria-hidden="true">

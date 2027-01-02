@@ -8,7 +8,7 @@ import type { Tab } from '../state/store'
 export type QaView = 'home' | 'cockpit' | 'orbit' | 'project' | 'flight' | 'deathstar' | 'intro' | 'launch' | 'altlaunch' | 'return'
 
 const q = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '')
-const SECRET_OK = import.meta.env.DEV || import.meta.env.VITE_QA === '1'
+export const SECRET_OK = import.meta.env.DEV || import.meta.env.VITE_QA === '1'
 const PUBLIC_VIEWS: QaView[] = ['home', 'cockpit', 'orbit', 'project', 'intro', 'launch', 'return']
 const SECRET_VIEWS: QaView[] = ['flight', 'deathstar', 'altlaunch']
 
@@ -19,6 +19,10 @@ function parseView(): QaView | null {
   if (SECRET_OK && SECRET_VIEWS.includes(v)) return v
   return null
 }
+
+/** Render switches the README offers to a visitor with a display fault. The others change what the site shows. */
+const PUBLIC_DEBUG = ['hdrscan', 'title']
+const debug = (q.get('debug') ?? '').split(',').filter((name) => name && (SECRET_OK || PUBLIC_DEBUG.includes(name)))
 
 const numOrNull = (key: string) => {
   const raw = q.get(key)
@@ -35,9 +39,11 @@ export const qa = {
   project: q.get('project'),
   /** Freeze the scene clock (and scrub a cinematic) at this many seconds. */
   t: numOrNull('t'),
+  /** Where the planets stand: the orbit clock starts at this many seconds (`t` does not move it). */
+  o: numOrNull('o'),
   seed: numOrNull('seed') ?? 1,
-  /** Replace the project list with N synthetic entries to test scaling (4 / 8 / 12 ...). */
-  n: SECRET_OK || true ? numOrNull('n') : null,
+  /** Replace the project list with N synthetic entries to test scaling (4 / 8 / 12 ...). Dev and QA builds only. */
+  n: SECRET_OK ? numOrNull('n') : null,
   draft: q.get('draft') === '1',
   /** Hide DOM chrome for clean 3D captures. */
   bare: q.get('bare') === '1',
@@ -46,7 +52,7 @@ export const qa = {
   dpr: numOrNull('dpr'),
   secretOk: SECRET_OK,
   /** Comma-separated render toggles for diagnosing a frame, e.g. ?debug=nocorona,nobloom */
-  debug: new Set((q.get('debug') ?? '').split(',').filter(Boolean)),
+  debug: new Set(debug),
 }
 
 export const isQa = qa.view !== null

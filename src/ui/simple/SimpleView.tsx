@@ -72,10 +72,7 @@ export function SimpleView() {
   useKeptPlace(root, shown, `${wide}/${rails}`)
 
   useEffect(() => {
-    if (!shown) return
-    root.current?.focus({ preventScroll: true })
-    // back on the surface, the keyboard continues from the control that opened this page
-    return () => void window.setTimeout(() => document.querySelector<HTMLElement>('.simplelink.is-on')?.focus(), 60)
+    if (shown) root.current?.focus({ preventScroll: true })
   }, [shown])
 
   // The bar marks what is being read: every section that crosses a line a quarter of the way down the

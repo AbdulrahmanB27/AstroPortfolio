@@ -1243,6 +1243,10 @@
 .labels.is-on {
   opacity: 1;
 }
+/* it takes the keyboard when the system view opens, so the next Tab is the first planet: a place, not a control */
+.labels:focus {
+  outline: none;
+}
 .plabel {
   position: absolute;
   top: 0;
@@ -1264,6 +1268,10 @@
 }
 .plabel[data-side='left'] {
   text-align: right;
+}
+/* a pinch that starts on a label zooms the system, not the page */
+.plabel {
+  touch-action: none;
 }
 .plabel:focus-visible {
   opacity: 1 !important;

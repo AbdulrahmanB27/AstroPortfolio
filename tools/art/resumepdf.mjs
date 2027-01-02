@@ -3,7 +3,7 @@
 //   node tools/art/resumepdf.mjs [--from <dir>]
 // The sources are private and not part of this repository: two ResumeForge backups in tasks/resume/ (or --from).
 // Without them there is nothing to print and the PDF in public/resume/ stays as it is; the site's build never
-// needs them. The software resume is the one the site offers; the mechanical one stays in the private folder.
+// needs them. The first is the one the site offers.
 // Each page is printed by the installed Chrome and read back: one Letter page, the title, every link, and the
 // same words in the same order, or nothing is written. A page that has not changed is not written either.
 import { chromium } from 'playwright-core'

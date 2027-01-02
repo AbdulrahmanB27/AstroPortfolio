@@ -3,6 +3,7 @@ import { Chrome } from './ui/Chrome'
 import { useApp, app } from './state/store'
 import { loadPortfolio } from './content/load'
 import { activeTimeline, director } from './state/director'
+import { retitle, watchAddress } from './state/places'
 import { useKeys } from './state/useKeys'
 import { qa } from './qa/params'
 import { fx, rig } from './world/rig'
@@ -55,22 +56,18 @@ export function App() {
     loadPortfolio()
       .then(({ data, draft }) => {
         if (!alive) return
-        document.title = data.site.title || document.title
         app().set({ content: data, draftPreview: draft, gridOn: data.site.settings.grid.enabled })
+        retitle()
       })
       .catch((e: unknown) => alive && app().set({ contentError: e instanceof Error ? e.message : 'Could not load content' }))
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     const onMq = () => app().set({ reducedMotion: mq.matches })
     mq.addEventListener('change', onMq)
-    // the plain page follows the address bar, so Back closes it and Forward reopens it
-    const onAddress = () => director.setSimple(window.location.hash === '#simple')
-    window.addEventListener('popstate', onAddress)
-    window.addEventListener('hashchange', onAddress)
+    const unwatch = watchAddress((address, layer) => director.follow(address, layer === 'resume'))
     return () => {
       alive = false
       mq.removeEventListener('change', onMq)
-      window.removeEventListener('popstate', onAddress)
-      window.removeEventListener('hashchange', onAddress)
+      unwatch()
     }
   }, [])
 

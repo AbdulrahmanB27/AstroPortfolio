@@ -32,7 +32,10 @@ function CameraRig() {
     const cam = state.camera as THREE.PerspectiveCamera
     const d = Math.min(dt, 0.05)
     const st = app()
-    if (!fx.frozen) {
+    // For a visitor who asked for less motion the star, the planets and the sky stand still. Flying a ship, or a
+    // cinematic that is under way all the same, needs the clock.
+    const still = st.reducedMotion && st.mode !== 'flight' && !st.skippable
+    if (!fx.frozen && !still) {
       fx.time += d
       // the sky barely drifts from the surface; the system view runs at full speed
       if (!fx.orbitPaused) fx.orbitTime += d * (st.content?.site.settings.orbitSpeed ?? 1) * (0.08 + 0.92 * fx.system)
@@ -455,6 +458,7 @@ function Scene() {
       {!qa.debug.has('nofx') && <PostFX />}
       {qa.debug.has('hdrscan') && <HdrScan />}
       {qa.debug.has('badpx') && <BadPixel />}
+      <TestHandle />
       <Ready />
     </>
   )
@@ -525,9 +529,14 @@ function AdaptiveDpr({ range, dpr, setDpr }: { range: { min: number; max: number
   return null
 }
 
-// the test handle (see App) gets the part of it that lives with the scene
+// the test handle (see App) gets the parts of it that live with the scene: the last ones let a script ask what stands in front of what
 const handle = (window as unknown as { __portfolio?: Record<string, unknown> }).__portfolio
 if (handle) handle.flight = flightState
+function TestHandle() {
+  const { scene, camera, raycaster } = useThree()
+  useEffect(() => void (handle && Object.assign(handle, { scene, camera, raycaster })), [scene, camera, raycaster])
+  return null
+}
 
 /** Tells the loading screen how much of the scene's files have arrived. */
 function LoadProgress() {

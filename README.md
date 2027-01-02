@@ -68,6 +68,9 @@ Schema, defaults and validation: [`src/content/schema.ts`](src/content/schema.ts
   its foot flies straight to the next project. `Esc`, the back arrow or a click on empty space steps back.
 - **Enter the cockpit:** walk up to the lander, the hatch opens, the mission computer wakes with About,
   Skills, Resume and Contact. *Exit cockpit* or `Esc` returns to the surface.
+- **Addresses:** every place can be linked to and survives a reload: `#projects`, `#projects/<id>`, `#about`,
+  `#skills`, `#resume`, `#contact` and `#simple`; the bare address is the home planet. The browser's Back
+  does what `Esc` does, also in the middle of a flight, and puts away the resume's pages or an enlarged picture.
 - **Simple view** (the small text in the corner, *One-page portfolio*, also offered while the scene
   loads): the whole portfolio on one page with no 3D, drawn bold
   after the owner's concept. The header is about half the window: the name, its last word largest with an
@@ -173,6 +176,7 @@ node tools/qa/panels.mjs [idFilter]         # every project display: content rea
 node tools/qa/still.mjs "view=home&bare=1&t=6" tasks/captures/home-still.webp       # one view as a still picture
 node tools/qa/scrollcost.mjs [--slow 6]     # the simple view's scroll effects: fails if one lays the page out; prints their cost (--cost-only)
 node tools/qa/planets.mjs <dir> [--firefox]  # every planet type close up, and the overview (--no-maps, --lazy)
+node tools/qa/planets.mjs --clear phone     # nothing stands before any project, at six orbit times (tablet, desktop; --o 0,60,180 for a part)
 node tools/art/planets.mjs                  # redraw the planets' surface maps (public/media/planets/)
 node tools/art/planeticons.mjs              # redraw the simple view's planet pictures (dev server running);
                                             # run it after a planet's type, seed or colours change
@@ -180,7 +184,9 @@ node tools/art/resume.mjs                   # the resume's pages as pictures (th
 node tools/art/sitepictures.mjs             # retake the link preview and the AstroPortfolio project's two
                                             # pictures from the site itself (dev server running; --out <dir> to look first)
 node tools/qa/simpleload.mjs                # the built simple view fetches nothing of the 3D scene (run after a build)
-node tools/qa/keyboard.mjs                  # Tab only reaches what can be seen; cockpit tabs; section links
+node tools/qa/keyboard.mjs                  # Tab only reaches what can be seen; the keyboard goes from place to place with the visitor (--firefox; walk, places, steps, sections for a part)
+node tools/qa/back.mjs                      # addresses, Back and Forward: every path, in mid flight, fast, reloaded (--firefox; name parts to run a few)
+node tools/qa/pinch.mjs                     # touch: a pinch never turns the system, a finger left behind never swings it (behind, other: in two parts)
 node tools/qa/loading.mjs                   # the loading screen offers the one-page portfolio, and it works
 node tools/qa/displays.mjs --size 390x844  # both displays at one size: whole summaries, status line, next project, text size and contrast
 node tools/qa/crossing-trace.mjs            # every move from one project to the next, a frame at a time (--size, --times, --strip out.png)
@@ -193,13 +199,14 @@ node tools/art/hero.mjs                     # redraw the simple view's star, and
 The dev server must be running for capture / journey / secrets / perf / panels. `qa:admin` builds its own copy.
 
 Read-only test states (no privileges, they only pick a scene): `?view=home`, `?view=cockpit&tab=resume`,
-`?view=orbit`, `?view=project&project=<id>`, `?view=intro&t=3`, `?view=launch&t=2.5`, plus `&n=12` to stress
-the system with synthetic projects. Views of the hidden features exist only in dev and `VITE_QA=1` builds.
+`?view=orbit`, `?view=project&project=<id>`, `?view=intro&t=3`, `?view=launch&t=2.5`; `&o=180` says where the
+planets stand on their orbits. Only in dev and `VITE_QA=1` builds: views of the hidden features, and `&n=12` to
+stress the system with synthetic projects.
 
-Render switches for tracking down a display fault (they work on the deployed site too): `?debug=nofx` draws
-without post-processing, `msaa0` without MSAA, `pcf` with the other shadow type, `title` puts the render size
-in the window title, `hdrscan` counts pixels that are not a finite number and shows the count, their place and
-the graphics chip's name in the lower left corner (also in `window.__hdrscan`), `badpx` puts a few such pixels
-in the middle of the view; `?dpr=2` treats the screen as high-density. Several can be combined:
-`?debug=title,msaa0`. A visitor who sees a black block can open `/?debug=hdrscan` and send a screenshot.
+Render switches for tracking down a display fault. On the deployed site: `?debug=hdrscan` counts pixels that are
+not a finite number and shows the count, their place and the graphics chip's name in the lower left corner (also
+in `window.__hdrscan`), `?debug=title` puts the render size in the window title, and `?dpr=2` treats the screen as
+high-density. A visitor who sees a black block can open `/?debug=hdrscan` and send a screenshot. Only in dev and
+`VITE_QA=1` builds: `nofx` draws without post-processing, `msaa0` without MSAA, `pcf` with the other shadow type,
+`badpx` puts a few broken pixels in the middle of the view. Several can be combined: `?debug=title,msaa0`.
 

@@ -172,9 +172,24 @@ The concept images the chart was first chosen from are in `docs/concepts/2d-view
 
 A link to the site is previewed with the simple view's header (`public/media/site/share.jpg`, named in `index.html`). `tools/art/sitepictures.mjs` takes it from the site, and with it the two pictures of the AstroPortfolio project, so none of them can show a design the site no longer has: run it after the home screen, the system view or the header changes.
 
-The keyboard only ever stands on what can be seen: a control of a place the visitor is not in is out of the Tab order, and choosing a cockpit tab with an arrow key moves the keyboard to it (`tools/qa/keyboard.mjs`).
+The keyboard only ever stands on what can be seen: a control of a place the visitor is not in is out of the Tab order, and choosing a cockpit tab with an arrow key moves the keyboard to it. It goes where the visitor goes (`src/ui/PlaceFocus.tsx`): into the new place on arrival, back to the control that led out on return, with no ring drawn for somebody using a mouse (`tools/qa/keyboard.mjs`).
+
+Under reduced motion the 3D scene stands still: the scene's clocks do not run (`CameraRig` in `World.tsx`), except in flight mode and while a cinematic is under way. Anything that moves by itself must read `fx.time` or `fx.orbitTime`, so that it stops too.
 
 If the browser cannot draw the 3D scene (no WebGL 2, or the scene fails while starting), the simple view opens by itself and is the whole site: its ways back to 3D are not shown, one line at its foot says why, and the address is left alone. A visitor must never get an empty page.
+
+---
+
+### Addresses and the Back button
+
+Every place has an address (`src/state/places.ts`): the bare address is the home planet, `#projects` the star system, `#projects/<id>` a project, `#about`, `#skills`, `#resume` and `#contact` the cockpit's tabs, `#simple` the one-page view. Flight mode and the other hidden features have none. The rules:
+
+- one history entry for a step inwards; going from one tab or one project to the next replaces it
+- leaving a place by `Esc`, the arrow or a click steps back over the entry the site added, so none is left behind; where there is none (the address was opened directly) the entry is replaced by the place outside
+- Back does what the back arrow does. In the middle of a cinematic it ends at the place the address names, by a short dip to black, or by turning round on the way to a planet
+- what lies over a place (the resume's pages, an enlarged picture) has an entry of its own, so a phone's Back puts it away
+
+A new place, or a new thing that lies over one, goes through `goTo` or `openLayer`; nothing else writes to the history. `tools/qa/back.mjs` covers it, in Chrome and with `--firefox`.
 
 ---
 
