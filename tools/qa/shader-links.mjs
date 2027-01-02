@@ -1,10 +1,11 @@
 // Diagnostic: which shader programs are slow to link, and when, on a first visit (phone size; --desktop for 1080p).
-//   node tools/qa/shader-links.mjs [--desktop] [--firefox]      (dev server must be running)
+//   node tools/qa/shader-links.mjs [--desktop] [--firefox] [--base http://localhost:5180/]
 import { chromium, firefox } from 'playwright-core'
 
 const args = process.argv.slice(2)
 const size = args.includes('--desktop') ? { width: 1920, height: 1080, dsf: 1, touch: false } : { width: 390, height: 844, dsf: 2, touch: true }
 const useFirefox = args.includes('--firefox')
+const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'http://localhost:5180/'
 const browser = useFirefox
   ? await firefox.launch({ channel: 'moz-firefox', headless: true, timeout: 120000 })
   : await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
@@ -52,7 +53,7 @@ await page.addInitScript(() => {
 })
 const t0 = Date.now()
 const stamp = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s  ${s}`)
-await page.goto('http://localhost:5180/', { waitUntil: 'load' })
+await page.goto(base, { waitUntil: 'load' })
 await page.waitForFunction(() => window.__portfolio && window.__portfolio.app.getState().sceneReady, null, { timeout: 180000 })
 stamp('scene ready (loader lifts)')
 await page.waitForTimeout(1500)

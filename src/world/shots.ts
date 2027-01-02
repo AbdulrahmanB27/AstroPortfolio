@@ -1,5 +1,5 @@
 import { Matrix4, Vector3 } from 'three'
-import { ASTRO_POS, ROCKET_POS, ROCKET_UP, STAR_POS, SYS_MATRIX, layout } from './constants'
+import { ASTRO_POS, ROCKET_POS, ROCKET_UP, STAR_POS, SYS_MATRIX, SYS_X, SYS_Y, SYS_Z, layout } from './constants'
 import { fx, type Pose } from './rig'
 import cockpitLayout from '../../public/models/cockpit_layout.json'
 
@@ -189,6 +189,57 @@ export function projectReadPose(aspect: number, f: ReturnType<typeof projectShot
   const pos = f.probePos.clone().addScaledVector(f.fwd, -d)
   const reach = f.pose.target.distanceTo(f.pose.pos)
   return { pos, target: pos.clone().addScaledVector(f.fwd, reach), fov: f.pose.fov, sway: 0 }
+}
+
+const smoother = (v: number) => {
+  const c = Math.min(1, Math.max(0, v))
+  return c * c * c * (c * (c * 6 - 15) + 10)
+}
+
+/**
+ * From one project's view to another's in one move. The camera looks at a point that slides from the first planet
+ * (`here`) to the second (`there`); it stands further off and higher while that point is on its way, and walks
+ * round it by the shorter side. `at(t, out)` writes the pose at the share `t` of `seconds`.
+ */
+export function crossing(aspect: number, from: Pose, to: Pose, here: Vector3, there: Vector3) {
+  const view = (p: Pose) => {
+    const d = p.pos.clone().sub(p.target)
+    const dist = d.length()
+    d.divideScalar(dist)
+    return { dist, high: Math.asin(d.dot(SYS_Y)), heading: Math.atan2(d.dot(SYS_X), d.dot(SYS_Z)) }
+  }
+  const a = view(from)
+  const b = view(to)
+  const round = Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading))
+  // far enough at the half-way point for both planets to be in the picture
+  const wide = here.distanceTo(there) / 2 / (Math.tan(rad(to.fov / 2)) * aspect)
+  const far = Math.log(Math.max(1.5, wide / Math.sqrt(a.dist * b.dist)))
+  const HIGH = rad(44)
+  // the views look past their planets, to leave room for the probe; on the way the planets have the middle
+  const asideHere = from.target.clone().sub(here)
+  const asideThere = to.target.clone().sub(there)
+  return {
+    seconds: 1.8 + (0.8 * Math.abs(round)) / Math.PI,
+    at(t: number, out: Pose) {
+      const k = smoother(t)
+      const away = (4 * k * (1 - k)) ** 1.5
+      const high = a.high + (b.high - a.high) * k
+      const rise = high + (HIGH - high) * away
+      const heading = a.heading + round * k
+      const dist = Math.exp(Math.log(a.dist) + Math.log(b.dist / a.dist) * k + far * away)
+      out.target
+        .copy(here)
+        .lerp(there, smoother((t - 0.18) / 0.64))
+        .addScaledVector(asideHere, 1 - smoother(t / 0.5))
+        .addScaledVector(asideThere, smoother((t - 0.5) / 0.5))
+      out.pos
+        .copy(out.target)
+        .addScaledVector(SYS_Y, dist * Math.sin(rise))
+        .addScaledVector(SYS_X, dist * Math.cos(rise) * Math.sin(heading))
+        .addScaledVector(SYS_Z, dist * Math.cos(rise) * Math.cos(heading))
+      out.fov = from.fov + (to.fov - from.fov) * k
+    },
+  }
 }
 
 export function blendPose(a: Pose, b: Pose, k: number): Pose {

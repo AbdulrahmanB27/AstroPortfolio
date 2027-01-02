@@ -24,7 +24,7 @@ export interface LabelType {
   sub: boolean
   subEm: number
 }
-export const LABEL_SUB_FROM = 640
+export const LABEL_SUB_FROM = 700
 export function labelType(chartWidth: number): LabelType {
   const px = Math.min(13.5, Math.max(11, chartWidth * 0.016))
   return { em: (px / chartWidth) * CHART.w * 1.01, sub: chartWidth >= LABEL_SUB_FROM, subEm: Math.max(10 / px, 0.76) }
@@ -47,7 +47,7 @@ export interface Spot {
   shown: boolean
   /** a label with no room for its second line (what the project is) goes without it */
   short?: boolean
-  /** how much larger than `d` the planet is drawn (the one at the reading line) */
+  /** how much larger than `d` the planet is drawn (the one being read, which grows towards the reading line) */
   grown?: number
 }
 
@@ -63,35 +63,54 @@ interface Box {
   h: number
 }
 
+/** How wide a label's text may run, and the padding and border round it, in em. */
+const LABEL_TEXT = 11.25
+const LABEL_PAD = 1.45
+
+/**
+ * A title as a label sets it: on one line, or on two as even as its words allow. (Left to wrap by itself it
+ * fills the first line and leaves the box wider than either.)
+ */
+export function labelLines(title: string): string[] {
+  if (textWidth(title) <= LABEL_TEXT) return [title]
+  const words = title.split(' ')
+  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' ') + ' ', words.slice(i + 1).join(' ')])
+  const longest = (lines: string[]) => Math.max(...lines.map(textWidth))
+  return splits.length ? splits.reduce((a, b) => (longest(b) < longest(a) ? b : a)) : [title]
+}
+
 /**
  * A label's size, estimated from its text. The figures are those of the stylesheet (work.css, .chart__label)
- * as measured on the page, each rounded up: a label is 12.55 em wide at most, 1.45 of that its padding and
- * border; the second line is in capitals, spaced out.
+ * as measured on the page, each rounded up; the second line is in capitals, spaced out.
  */
 function labelSize(p: Project, type: LabelType): { w: number; h: number } {
   const em = type.em
-  const most = 12.7 * em
-  const pad = 1.45 * em
-  const title = textWidth(p.title) * em
+  const pad = LABEL_PAD * em
+  const text = LABEL_TEXT * em
+  const titleLines = labelLines(p.title).map((line) => textWidth(line) * em)
   const sub = type.sub ? p.category.length * 0.78 * type.subEm * em : 0
-  const lines = Math.min(3, Math.ceil(title / (most - pad)))
-  const subLines = Math.ceil(sub / (most - pad))
-  return { w: Math.min(most, Math.max(title, sub) + pad), h: (lines * 1.3 + (subLines ? 0.25 + subLines * 1.27 * type.subEm : 0) + 1) * em }
+  const lines = titleLines.reduce((sum, width) => sum + Math.ceil(width / text), 0)
+  const subLines = Math.ceil(sub / text)
+  return { w: Math.min(text, Math.max(...titleLines, sub)) + pad, h: (lines * 1.3 + (subLines ? 0.25 + subLines * 1.27 * type.subEm : 0) + 1) * em }
 }
+
+/** how far off a label stands beside its planet, in em */
+const BESIDE = 1.44
 
 /** a ringed planet reaches further sideways than its disc */
 const reachOf = (s: Spot) => (s.project.planet.ring ? s.d * 0.95 : s.d / 2)
 
 /**
  * The label's box for one side of its planet. Matches the placement rules in work.css (.chart__label): beside
- * its planet a label stands 1.44 em off (a short line joins the two), above or under it 0.56 em. At a corner
- * it sits on the planet's shoulder, except at the reading line: that planet is ringed, and its label stands
- * out at the ring.
+ * its planet a label stands BESIDE em off (a short line joins the two) or `out` further, above or under it
+ * 0.56 em. At a corner
+ * it sits on the planet's shoulder, except for the project being read: that planet is ringed, and its label
+ * stands out at the ring.
  */
-function labelBox(side: Side, s: Spot, l: { w: number; h: number }, em: number): Box {
+function labelBox(side: Side, s: Spot, l: { w: number; h: number }, em: number, out = 0): Box {
   const r = s.d / 2
-  const k = s.d * ((s.grown ?? 1) > 1 ? (s.project.planet.ring ? 0.76 : 0.52) : 0.3)
-  const lead = reachOf(s) + 1.44 * em
+  const k = s.d * (s.grown ? (s.project.planet.ring ? 0.76 : 0.52) : 0.3)
+  const lead = reachOf(s) + (BESIDE + out) * em
   const gap = r + 0.56 * em
   switch (side) {
     case 'e':
@@ -113,7 +132,13 @@ function labelBox(side: Side, s: Spot, l: { w: number; h: number }, em: number):
   }
 }
 
-const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+/** how much of two boxes lies over one another (asked very often, and mostly of boxes far apart) */
+function overlap(a: Box, b: Box) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
+  if (w <= 0) return 0
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
+  return h <= 0 ? 0 : w * h
+}
 
 const outside = (a: Box) => a.w * a.h - overlap(a, { x: 4, y: 4, w: CHART.w - 8, h: CHART.h - 8 })
 
@@ -121,13 +146,26 @@ const outside = (a: Box) => a.w * a.h - overlap(a, { x: 4, y: 4, w: CHART.w - 8,
 const discOf = (p: Project) => 40 + 40 * ((p.planet.size - LIMITS.planetSize.min) / (LIMITS.planetSize.max - LIMITS.planetSize.min))
 
 const starBox: Box = { x: CHART.cx - CHART.star / 2 - 8, y: CHART.cy - CHART.star / 2 - 8, w: CHART.star + 16, h: CHART.star + 16 }
-const discBox = (s: Spot): Box => {
+const discBox = (s: Spot, room = 3): Box => {
   const grown = s.grown ?? 1
-  return { x: s.x - reachOf(s) * grown - 3, y: s.y - (s.d * grown) / 2 - 3, w: reachOf(s) * grown * 2 + 6, h: s.d * grown + 6 }
+  return { x: s.x - reachOf(s) * grown - room, y: s.y - (s.d * grown) / 2 - room, w: (reachOf(s) * grown + room) * 2, h: s.d * grown + room * 2 }
+}
+
+/** How far into the amber ring round the planet being read another planet stands (the ring is drawn in work.css). */
+const RING_ROOM = 2
+const intoRing = (read: Spot, other: Spot) =>
+  Math.max(0, read.d * (read.project.planet.ring ? 1.06 : 0.72) * (read.grown ?? 1) + reachOf(other) + RING_ROOM - Math.hypot(other.x - read.x, other.y - read.y))
+
+/** A place for the name of the planet being read: a side of it, and how far off it stands there, in em. */
+export interface NamePlace {
+  side: Side
+  gap?: number
 }
 
 /** Prefer the side nearest the panel, but allow the label to step away from a planet on a nearby lane. */
 const HELD_SIDES: Side[] = ['e', 'ne', 'se', 'n', 's', 'w', 'nw', 'sw']
+/** While the system turns, a name with no clear place close by may also stand further out, on a longer line. */
+const NAME_PLACES: NamePlace[] = [...HELD_SIDES.map((side) => ({ side })), ...[2.5, 5].flatMap((out) => (['e', 'w'] as Side[]).map((side) => ({ side, gap: BESIDE + out })))]
 
 /**
  * Chooses a side for every label so that labels keep clear of each other, the planets and the star. The
@@ -136,9 +174,9 @@ const HELD_SIDES: Side[] = ['e', 'ne', 'se', 'n', 's', 'w', 'nw', 'sw']
  * not shown. Returns how many are not shown, and how much of the held label is covered by a planet or the
  * star (which nothing here can mend).
  */
-function placeLabels(spots: Spot[], type: LabelType, held?: Spot): { hidden: number; blocked: number } {
+function placeLabels(spots: Spot[], type: LabelType, held?: Spot, heldSides = HELD_SIDES): { hidden: number; blocked: number } {
   const em = type.em
-  const solid = spots.map(discBox)
+  const solid = spots.map((s) => discBox(s))
   const boxes = new Map<Spot, Box>()
   const sizes = new Map(spots.map((s) => [s, labelSize(s.project, type)]))
   // what a label's box covers: the star, other planets, the labels in `among`, and the chart's edge
@@ -153,7 +191,7 @@ function placeLabels(spots: Spot[], type: LabelType, held?: Spot): { hidden: num
     return sum
   }
   // outward first: there is more room outside the lanes than between them
-  const sidesOf = (s: Spot): Side[] => (s === held ? HELD_SIDES : s.x >= CHART.cx ? ['e', 'ne', 'se', 'n', 's', 'w', 'nw', 'sw'] : ['w', 'nw', 'sw', 'n', 's', 'e', 'ne', 'se'])
+  const sidesOf = (s: Spot): Side[] => (s === held ? heldSides : s.x >= CHART.cx ? ['e', 'ne', 'se', 'n', 's', 'w', 'nw', 'sw'] : ['w', 'nw', 'sw', 'n', 's', 'e', 'ne', 'se'])
   const place = (s: Spot, among: Spot[]) => {
     const order: Side[] = sidesOf(s)
     let best = { cost: Infinity, covered: 0, side: order[0], box: labelBox(order[0], s, sizes.get(s)!, em) }
@@ -244,7 +282,17 @@ export interface Turning {
   bodies: { project: Project; lane: number; rx: number; d: number; dock: number; rate: number }[]
   /** each label while project k rests at the reading line: labels[k][body] */
   labels: { side: Side; shown: boolean; short: boolean }[][]
+  /**
+   * Where project k's own name stands while the system turns, in TURN_PARTS parts from half a project before
+   * its rest to half a project after: names[k][part]. Null where no place by its planet is clear.
+   */
+  names: (NamePlace | null)[][]
 }
+
+/** the turn from half-way before a project to half-way after it, in parts: its name keeps one side through each */
+const TURN_PARTS = 16
+/** which part of its turn a project is in when the clock reads `at` */
+export const turnPart = (index: number, at: number) => Math.min(TURN_PARTS - 1, Math.max(0, Math.floor((at - index + 0.5) * TURN_PARTS)))
 
 /** how far right of the star the reading line is, as a share of the innermost lane */
 const READING_LINE = 0.9
@@ -278,25 +326,67 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
     // of the panel that tells of it
     return { project: b.project, lane: b.lane, rx, d: discOf(b.project) * crowd, dock: -Math.acos(Math.min(1, line / rx)), rate: 0 }
   })
-  const spotsAt = (k: number): Spot[] =>
-    bodies.map((b, i) => ({ project: b.project, ...turningAt(b, i, k), d: b.d, grown: i === k ? DOCKED_GROWS : 1, lane: b.lane, side: 'e' as Side, shown: true }))
-  const rest = (k: number) => {
+  const spotsAt = (k: number, at = k): Spot[] => {
+    const grown = 1 + (DOCKED_GROWS - 1) * Math.max(0, 1 - Math.abs(at - k) * 2)
+    return bodies.map((b, i) => {
+      const { x, y } = turningAt(b, i, at)
+      return { project: b.project, x, y, d: b.d, grown: i === k ? grown : undefined, lane: b.lane, side: 'e', shown: true }
+    })
+  }
+  // Which places for project k's name are clear of the star and every other planet, in each part of its turn.
+  const clearPlaces = (k: number): NamePlace[][] => {
+    const clearAt = (at: number) => {
+      const spots = spotsAt(k, at)
+      const planet = spots[k]
+      const solid = [starBox, ...spots.filter((s) => s !== planet).map((s) => discBox(s))]
+      return NAME_PLACES.filter(({ side, gap = BESIDE }) => {
+        const label = labelBox(side, planet, heldSize[k], type.em, gap - BESIDE)
+        if (outside(label) > 0.5) return false
+        // a longer line must not run across a planet either
+        if (gap > BESIDE) {
+          const from = side === 'e' ? planet.x + reachOf(planet) : label.x + label.w
+          const line = { x: from, y: planet.y - 3, w: gap * type.em, h: 6 }
+          if (solid.some((box) => overlap(line, box) > 0.5)) return false
+        }
+        return solid.every((box) => overlap(label, box) < 0.5)
+      })
+    }
+    const ends = Array.from({ length: TURN_PARTS + 1 }, (_, i) => clearAt(k - 0.5 + i / TURN_PARTS))
+    return ends.slice(1).map((after, i) => after.filter((place) => ends[i].includes(place)))
+  }
+  /** the sides of its planet, the one that stays clear for most of the turn first */
+  const steadiest = (clear: NamePlace[][]) => {
+    const parts = new Map(HELD_SIDES.map((side) => [side, clear.filter((places) => places.some((p) => p.side === side && !p.gap)).length]))
+    return [...HELD_SIDES].sort((a, b) => parts.get(b)! - parts.get(a)!)
+  }
+  const rest = (k: number, clear: NamePlace[][]) => {
     const spots = spotsAt(k)
-    return { spots, ...placeLabels(spots, type, spots[k]) }
+    return { spots, ...placeLabels(spots, type, spots[k], steadiest(clear)) }
   }
   // How badly a set of rates serves, counted cheaply (the search asks this a few hundred times): over every
   // rest, planets that cover each other, and whatever stands where the reading line's own label goes. Where
   // the other labels go is planned once, for the rates that win.
   const heldSize = bodies.map((b) => labelSize(b.project, type))
+  // A body's disc and the reading line's label keep their shape wherever they are, so each is measured once
+  // from its planet's middle and only moved.
+  const middle = (i: number, k: number): Spot => ({ project: bodies[i].project, x: 0, y: 0, d: bodies[i].d, grown: i === k ? DOCKED_GROWS : undefined, lane: 0, side: 'e', shown: true })
+  const shapes = bodies.map((_, i) => middle(i, -1))
+  const discShape = bodies.map((_, i) => discBox(middle(i, -1)))
+  const heldDisc = bodies.map((_, k) => discBox(middle(k, k)))
+  const heldLabel = bodies.map((_, k) => labelBox('e', middle(k, k), heldSize[k], type.em))
+  const moved = (box: Box, by: { x: number; y: number }): Box => ({ x: box.x + by.x, y: box.y + by.y, w: box.w, h: box.h })
   const trouble = () => {
     let sum = 0
     for (let k = 0; k < bodies.length; k++) {
-      const spots = spotsAt(k)
-      const discs = spots.map(discBox)
+      const places = bodies.map((b, i) => turningAt(b, i, k))
+      const discs = places.map((place, i) => moved(i === k ? heldDisc[i] : discShape[i], place))
       for (let i = 0; i < discs.length; i++) for (let j = i + 1; j < discs.length; j++) sum += overlap(discs[i], discs[j])
-      const label = labelBox('e', spots[k], heldSize[k], type.em)
+      const label = moved(heldLabel[k], places[k])
       sum += overlap(label, starBox) + outside(label)
-      for (let i = 0; i < discs.length; i++) if (i !== k) sum += overlap(label, discs[i])
+      for (let i = 0; i < discs.length; i++) {
+        if (i === k) continue
+        sum += overlap(label, discs[i]) + 20 * intoRing({ ...shapes[k], ...places[k], grown: DOCKED_GROWS }, { ...shapes[i], ...places[i] })
+      }
     }
     return sum
   }
@@ -328,27 +418,71 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
     }
     return trouble()
   }
-  // The starts are tried until one leaves no more than one label at each rest for pointing at, and of them the
-  // one kept is the one that leaves the fewest.
-  const unnamed = () => {
+  // The starts are tried until one covers no planet with another at a rest, keeps the ring of the planet being
+  // read clear of the others, leaves no more than one label there
+  // for pointing at, and leaves the name of the project being read without a place for no more than three parts
+  // of a turn in all. Of them the one kept is the one that comes nearest to that.
+  // Planets are counted first: that is cheap, and rates that are already no better than `enough` need no labels.
+  const faults = (enough: number) => {
     let sum = 0
     for (let k = 0; k < bodies.length; k++) {
-      const { hidden, blocked } = rest(k)
-      sum += Math.max(0, hidden - 1) + (blocked > 0.5 ? 1 : 0)
+      const spots = spotsAt(k)
+      const discs = spots.map((s) => discBox(s, 0))
+      discs.forEach((disc, i) => (sum += 2 * discs.slice(i + 1).filter((other) => overlap(disc, other) > 0).length))
+      sum += 2 * spots.filter((s, i) => i !== k && intoRing(spots[k], s) > 0).length
+    }
+    for (let k = 0; k < bodies.length && sum < enough; k++) {
+      const clear = clearPlaces(k)
+      const { hidden, blocked } = rest(k, clear)
+      sum += Math.max(0, hidden - 1) + (blocked > 0.5 ? 3 : 0) + clear.filter((places) => places.length === 0).length / TURN_PARTS
     }
     return sum
   }
-  const UNNAMED = 1e6
-  const score = () => settle() + UNNAMED * unnamed()
-  const first = score()
+  const FAULT = 1e6
+  const STARTS = 15
+  // (found by trying thousands: with the projects as they are, one of these serves every width of the chart)
+  const GOOD_STARTS = [[1087, 0.6], [833, 0.4], [3541, 0.4], [1745, 0.6]]
+  const score = (enough: number) => settle() + FAULT * faults(enough / FAULT)
+  const first = score(Infinity)
   let kept = { rates: [...rates], trouble: first }
-  for (let start = 1; start < 8 && kept.trouble >= UNNAMED; start++) {
-    nominal.forEach((r, lane) => (rates[lane] = r * (1 + 0.24 * (((Math.sin((start * 7 + lane) * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5))))
-    const found = score()
-    if (found < kept.trouble) kept = { rates: [...rates], trouble: found }
+  for (let start = 1; start < STARTS && kept.trouble >= (FAULT * 3.5) / TURN_PARTS; start++) {
+    const [seed, spread] = GOOD_STARTS[start - 1] ?? [start * 59, 0.24]
+    nominal.forEach((r, lane) => (rates[lane] = r * (1 + spread * (((Math.sin((seed + lane) * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5))))
+    const found = score(kept.trouble)
+    // (a start may have an inner lane slower than the next one out, and not every one of those comes right)
+    const inOrder = rates.every((rate, lane) => lane === 0 || rate < rates[lane - 1])
+    if (inOrder && found < kept.trouble) kept = { rates: [...rates], trouble: found }
   }
   kept.rates.forEach((r, lane) => (rates[lane] = r))
   apply()
-  const labels = bodies.map((_, k) => rest(k).spots.map((s) => ({ side: s.side, shown: s.shown, short: !!s.short })))
-  return { rings: lanes.map((r) => ({ rx: r * scale, ry: r * scale * CHART.tilt })), bodies, labels }
+  const clear = bodies.map((_, k) => clearPlaces(k))
+  const labels = bodies.map((_, k) => rest(k, clear[k]).spots.map((s) => ({ side: s.side, shown: s.shown, short: !!s.short })))
+  const names = bodies.map((_, k) => namePlaces(clear[k], labels[k][k].side))
+  return { rings: lanes.map((r) => ({ rx: r * scale, ry: r * scale * CHART.tilt })), bodies, labels, names }
 }
+
+/**
+ * A place for the name in each part of a turn. From the rest outwards it stays where it is for as long as that
+ * is clear, then goes where it can stay longest, close to its planet rather than far.
+ */
+function namePlaces(clear: NamePlace[][], atRest: Side): (NamePlace | null)[] {
+  const names: (NamePlace | null)[] = Array(clear.length).fill(null)
+  const walk = (from: number, step: 1 | -1) => {
+    const stays = (place: NamePlace, part: number) => {
+      let parts = 0
+      for (let i = part; clear[i]?.includes(place); i += step) parts++
+      return parts - (place.gap ?? 0) * 0.4
+    }
+    let place: NamePlace | null = NAME_PLACES.find((p) => p.side === atRest)!
+    for (let part = from; part >= 0 && part < clear.length; part += step) {
+      if (!place || !clear[part].includes(place)) place = clear[part].reduce<NamePlace | null>((best, p) => (!best || stays(p, part) > stays(best, part) ? p : best), null)
+      names[part] = place
+    }
+  }
+  walk(clear.length / 2, 1)
+  walk(clear.length / 2 - 1, -1)
+  return names
+}
+
+/** For the tests: what the plan of the labels is worked out from. */
+export { discBox, labelBox, labelSize, intoRing, overlap, starBox }

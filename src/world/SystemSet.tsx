@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, PLANET_HOME_SCALE, STAR_DIST, STAR_R, STAR_SYSTEM_SCALE, SYS_MATRIX } from './constants'
-import { bodyPosition, layoutSystem, moonOffset, moonSize, systemRefs, type Body } from './orbits'
+import { HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, STAR_DIST, STAR_R, STAR_SYSTEM_SCALE, SYS_MATRIX } from './constants'
+import { isHere } from './parts'
+import { bodyPosition, moonOffset, moonSize, planetScale, systemRefs, type Body } from './orbits'
 import { makePlanetMaterial, makeRingMaterial } from './planetMaterial'
 import { fx, rig, setPose } from './rig'
 import { app, useApp } from '../state/store'
@@ -56,9 +57,9 @@ function OrbitLines({ lanes }: { lanes: number[] }) {
     const n = Math.max(1, lanes.length - 1)
     mats.forEach((m, i) => {
       const depth = 1 - 0.5 * (i / n)
-      m.opacity = (0.06 + 0.125 * k * depth) * (1 - fx.focusDim) * calm
+      m.opacity = (0.06 + 0.125 * k * depth) * (1 - fx.focusDim) * calm * fx.planets
     })
-    homeMat.opacity = 0.2 * k * (1 - fx.focusDim) * calm
+    homeMat.opacity = 0.2 * k * (1 - fx.focusDim) * calm * fx.planets
   })
   return (
     <>
@@ -150,6 +151,7 @@ function Moon({ spec, index, radius }: { spec: PlanetSpec; index: number; radius
       moonOffset(spec.seed, index, fx.time, ref.current.position)
       mat.uniforms.uTime.value = fx.time
       mat.uniforms.uBump.value = radius * size
+      mat.uniforms.uDim.value = fx.planets
     }
   })
   return <mesh ref={ref} geometry={SPHERE_LO} material={mat} scale={size} />
@@ -178,9 +180,7 @@ function Planet({ body }: { body: Body }) {
     const g = group.current
     if (!g) return
     const st = app()
-    const portrait = size.width / size.height < 0.8
-    const s = THREE.MathUtils.lerp(PLANET_HOME_SCALE, portrait ? 1.85 : 1, fx.system)
-    const r = body.radius * s
+    const r = body.radius * planetScale(size.width / size.height, fx.system)
     const focused = st.projectId === id
     // A dimmed planet still blocks the camera. Withdraw other bodies with the orbit lines
     // while keeping their full radii in the registry for framing and the trip back.
@@ -190,7 +190,7 @@ function Planet({ body }: { body: Body }) {
     g.scale.setScalar(drawnRadius)
     g.getWorldPosition(world.pos)
     world.radius = r
-    const dim = focused ? 1 : 1 - 0.94 * fx.focusDim
+    const dim = (focused ? 1 : 1 - 0.94 * fx.focusDim) * fx.planets
     mat.uniforms.uTime.value = fx.time
     mat.uniforms.uDim.value = dim
     mat.uniforms.uBump.value = r * 1.25
@@ -297,7 +297,6 @@ function HomeTargets() {
 
 /** Light orbit control for the overview: drag turns the system, wheel or pinch zooms. Eased, clamped, never free-fly. */
 const orbitInput = { az: ORBIT_AZ, el: 0, zoom: 1, dragging: false }
-export const wasDragged = () => orbitInput.dragging
 
 function useOrbitInput() {
   const gl = useThree((s) => s.gl)
@@ -305,6 +304,11 @@ function useOrbitInput() {
     const el = gl.domElement
     const pointers = new Map<number, { x: number; y: number }>()
     let start = { x: 0, y: 0, az: 0, el: 0, pinch: 0, zoom: 1 }
+    /** A turn or a pinch is measured from here: from the fingers that are down now, and the view as it stands. */
+    const restart = () => {
+      const last = [...pointers.values()].pop()
+      if (last) start = { ...last, az: orbitInput.az, el: orbitInput.el, pinch: pointers.size === 2 ? pinchDist() : 0, zoom: orbitInput.zoom }
+    }
     const active = () => {
       const st = app()
       return st.mode === 'orbit' && !st.busy
@@ -313,11 +317,13 @@ function useOrbitInput() {
       const [a, b] = [...pointers.values()]
       return Math.hypot(a.x - b.x, a.y - b.y)
     }
+    // a planet's label is part of the map: a finger that lands on one still turns or pinches
+    const onMap = (t: EventTarget | null) => t === el || (t instanceof Element && t.closest('.plabel') !== null)
     const down = (e: PointerEvent) => {
-      if (!active()) return
+      if (!active() || !onMap(e.target)) return
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       orbitInput.dragging = false
-      start = { x: e.clientX, y: e.clientY, az: orbitInput.az, el: orbitInput.el, pinch: pointers.size === 2 ? pinchDist() : 0, zoom: orbitInput.zoom }
+      restart()
     }
     const move = (e: PointerEvent) => {
       if (!pointers.has(e.pointerId) || !active()) return
@@ -327,6 +333,7 @@ function useOrbitInput() {
         orbitInput.zoom = THREE.MathUtils.clamp((start.zoom * start.pinch) / Math.max(20, pinchDist()), 0.5, 1.35)
         return
       }
+      if (pointers.size > 1) return
       const dx = e.clientX - start.x
       const dy = e.clientY - start.y
       if (!orbitInput.dragging && Math.hypot(dx, dy) < 6) return
@@ -335,26 +342,35 @@ function useOrbitInput() {
       orbitInput.el = THREE.MathUtils.clamp(start.el + dy * 0.1, -16, 24)
     }
     const up = (e: PointerEvent) => {
-      pointers.delete(e.pointerId)
+      // (the finger left behind after a pinch would turn the system by its distance from where the pinch began)
+      if (pointers.delete(e.pointerId)) restart()
       // let the click that ends a drag be ignored, then clear
       window.setTimeout(() => (orbitInput.dragging = false), 0)
+    }
+    // ...also by a label that the drag began on
+    const click = (e: MouseEvent) => {
+      if (orbitInput.dragging && e.target !== el && onMap(e.target)) e.stopPropagation()
     }
     const wheel = (e: WheelEvent) => {
       if (!active()) return
       e.preventDefault()
       orbitInput.zoom = THREE.MathUtils.clamp(orbitInput.zoom * Math.exp(e.deltaY * 0.0011), 0.5, 1.35)
     }
-    el.addEventListener('pointerdown', down)
+    window.addEventListener('pointerdown', down)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
-    el.addEventListener('wheel', wheel, { passive: false })
+    window.addEventListener('click', click, true)
+    // (the wheel turned over a label as well; not listened for on the window, where it would slow the one-page view's scroll)
+    const turned = [el, document.querySelector<HTMLElement>('.labels')]
+    turned.forEach((t) => t?.addEventListener('wheel', wheel, { passive: false }))
     return () => {
-      el.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
-      el.removeEventListener('wheel', wheel)
+      window.removeEventListener('click', click, true)
+      turned.forEach((t) => t?.removeEventListener('wheel', wheel))
     }
   }, [gl])
 }
@@ -362,16 +378,13 @@ function useOrbitInput() {
 export function SystemSet() {
   const content = useApp((s) => s.content)
   const gridOn = useApp((s) => s.gridOn)
-  const layout = useMemo(() => (content ? layoutSystem(content.projects) : null), [content])
+  const layout = systemRefs.layout
   const size = useThree((s) => s.size)
   useOrbitInput()
 
-  useEffect(() => {
-    systemRefs.layout = layout
-  }, [layout])
-
   useFrame(({ camera }, dt) => {
     const st = app()
+    if (isHere('system')) fx.planets = st.sceneReady && !fx.frozen ? Math.min(1, fx.planets + dt / 1.2) : 1
     fx.orbitPaused = st.hoverId !== null || st.mode === 'project' || st.mode === 'cockpit'
     if (st.mode === 'orbit' && !st.busy && rig.resting) {
       const k = fx.frozen ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 7)
@@ -379,8 +392,8 @@ export function SystemSet() {
       rig.orbitEl += (orbitInput.el - rig.orbitEl) * k
       rig.orbitZoom += (orbitInput.zoom - rig.orbitZoom) * k
       setPose(rig.resting(size.width / size.height))
-    } else if (st.mode !== 'orbit') {
-      // every arrival starts from the composed overview
+    } else if (st.mode !== 'orbit' && st.mode !== 'project') {
+      // every arrival starts from the composed overview; the way back from a project, from the view it was opened in
       orbitInput.az = ORBIT_AZ
       orbitInput.el = 0
       orbitInput.zoom = 1

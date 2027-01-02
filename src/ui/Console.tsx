@@ -18,7 +18,7 @@ function About({ c }: { c: Portfolio }) {
     <div className="pane pane--about">
       <div className="pane__lead">
         <h2>{p.name}</h2>
-        <p className="pane__role">{p.role}</p>
+        <p className="pane__role dotted">{p.role.split(' · ').map((part) => <span key={part}>{part}</span>)}</p>
         {p.tagline && <p className="pane__tagline">{p.tagline}</p>}
       </div>
       <div className="pane__cols">
@@ -238,7 +238,7 @@ export function Console() {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (!step) return
     const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]
-    useApp.getState().set({ tab: next })
+    director.openCockpit(next)
     document.getElementById(`tab-${next}`)?.focus()
   }
   return (
@@ -260,7 +260,7 @@ export function Console() {
                 aria-controls="console-panel"
                 tabIndex={on && tab === t ? 0 : -1}
                 className={tab === t ? 'is-active' : ''}
-                onClick={() => useApp.getState().set({ tab: t })}
+                onClick={() => director.openCockpit(t)}
               >
                 {TAB_LABEL[t]}
               </button>

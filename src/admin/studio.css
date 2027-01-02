@@ -271,6 +271,7 @@ button.primary:hover:enabled {
 }
 
 .field textarea {
+  field-sizing: content;
   resize: vertical;
 }
 
@@ -431,6 +432,24 @@ input:is([type=checkbox], [type=range]) {
 .palette-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.65rem;
+}
+
+/* room above whatever the studio scrolls to */
+:is(#editor-heading, .project-editor, .collection, .field input, .field textarea, .field select) {
+  scroll-margin-top: 2.25rem;
+}
+
+/* beside a long section the export stays in reach */
+.studio-rail {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.stale-draft ul {
+  margin: 0;
+  padding-left: 1.25rem;
 }
 
 .studio-rail, .rail-panel, .load-panel {
@@ -644,13 +663,25 @@ figcaption {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .studio-rail {
+    position: static;
+    max-height: none;
+  }
+
   .desktop-nav {
     display: none;
   }
 
   .mobile-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     display: block;
     padding: 0.45rem;
+  }
+
+  :is(#editor-heading, .project-editor, .collection, .field input, .field textarea, .field select) {
+    scroll-margin-top: 6rem;
   }
 
   .mobile-nav summary {
@@ -671,6 +702,7 @@ figcaption {
 
   .mobile-export {
     display: inline-block;
+    padding-block: 0.4rem;
     color: var(--ink-dim);
     font-size: 0.76rem;
   }

@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
-import './styles/tokens.css'
+// (the tokens, the first screen's faces and its styles are in index.html itself: tools/page)
+import './styles/faces-later.css'
 import './ui/ui.css'
 import { App } from './App'
+import { page } from './ui/firstScreen'
 
-createRoot(document.getElementById('root')!).render(<App />)
+if (page?.arrive() !== false) createRoot(document.getElementById('root')!).render(<App />)

@@ -48,6 +48,8 @@ export const fx = {
   blackout: 0,
   /** 0 = home presentation, 1 = system presentation (planet scale, globe scale, orbit line weight). */
   system: 0,
+  /** 0..1 how far the planets have come out of the dark: they may be ready only while the home view is being looked at. */
+  planets: 0,
   /** 0..1 how strongly the orbit view is de-emphasised behind a focused project. */
   focusDim: 0,
   /** 0..1 probe deployment. */

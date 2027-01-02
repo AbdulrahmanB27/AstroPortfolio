@@ -1,9 +1,10 @@
 // While the 3D scene is still loading, the way to the one-page portfolio is offered, can be pressed, and leads back.
-//   node tools/qa/loading.mjs [outdir]     (the dev server must be running; pictures are kept only with an outdir)
+//   node tools/qa/loading.mjs [outdir] [--base http://localhost:5180/]     (pictures are kept only with an outdir)
 
 import { chromium } from 'playwright-core'
-const out = process.argv[2]
-const base = 'http://localhost:5180/'
+const args = process.argv.slice(2)
+const base = args.includes('--base') ? args.splice(args.indexOf('--base'), 2)[1] : 'http://localhost:5180/'
+const out = args[0]
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
 let failed = 0
 const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${extra}`) }

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useScrollCue } from './useScrollCue'
 import { useApp } from '../state/store'
+import { useArriving } from './useArriving'
 import { director } from '../state/director'
-import { registerLabel, remeasureLabels, unregisterLabel } from './labels'
+import { registerByline, registerLabel, remeasureLabels, unregisterLabel } from './labels'
 import type { Project } from '../content/schema'
 import { PLANET_LOOKS } from '../world/planetMaterial'
 
@@ -17,7 +18,7 @@ function Label({ id, title, sub, featured, badge, active, onPick }: { id: string
   return (
     <>
       <span ref={line} className="plabel__line" aria-hidden="true" />
-      <button ref={el} type="button" className="plabel" data-id={id} aria-label={title} tabIndex={active ? 0 : -1} onClick={onPick} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={hover(true)} onBlur={hover(false)}>
+      <button ref={el} type="button" className="plabel" data-id={id} aria-label={title} tabIndex={active ? 0 : -1} onClick={onPick} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && hover(true)()} onBlur={hover(false)}>
         <span className="plabel__num" aria-hidden="true">
           {badge}
         </span>
@@ -32,7 +33,21 @@ const subline = (p: Project) => (p.placeholder ? 'Placeholder' : p.category)
 const swatch = (p: Project) => (/^#[0-9a-fA-F]{6}$/.test(p.planet.palette[0] ?? '') ? p.planet.palette[0] : PLANET_LOOKS[p.planet.type].palette[0])
 const setHover = (id: string | null) => useApp.getState().set({ hoverId: id })
 
-/** System view chrome: anchored planet labels (the home planet's is the way back) and one line of hints. Flight mode banner lives here too. */
+/** Whose work this is and what he is looking for, for a visitor whose first view is this one. The name stands where the home view has it. */
+function Byline() {
+  const arriving = useArriving()
+  const on = useApp((s) => s.mode === 'orbit' && (arriving || !s.busy))
+  const profile = useApp((s) => s.content?.profile)
+  if (!profile) return null
+  return (
+    <div ref={registerByline} className={`byline${on ? ' is-on' : ''}${arriving ? ' is-first' : ''}`} aria-hidden={!on}>
+      <p className="byline__name">{profile.name}</p>
+      {profile.tagline && <p className="byline__goal">{profile.tagline}</p>}
+    </div>
+  )
+}
+
+/** System view chrome: the byline, anchored planet labels (the home planet's is the way back) and one line of hints. Flight mode banner lives here too. */
 export function OrbitHud() {
   const mode = useApp((s) => s.mode)
   const busy = useApp((s) => s.busy)
@@ -57,26 +72,28 @@ export function OrbitHud() {
   if (!projects) return null
   return (
     <>
-      <div className={`labels${orbit || flight ? ' is-on' : ''}`} aria-hidden={!orbit}>
+      <Byline />
+      <div className={`labels${orbit || flight ? ' is-on' : ''}`} aria-hidden={!orbit} role="group" aria-label="The star system" tabIndex={-1}>
         {projects.map((p, i) => (
           <Label key={p.id} id={p.id} title={p.title} sub={subline(p)} featured={p.featured} badge={String(i + 1)} active={orbit} onPick={() => director.focusProject(p.id)} />
         ))}
         <Label id="__home" title="Home" sub="Return to the surface" featured={false} badge="Home" active={orbit} onPick={() => director.returnHome()} />
       </div>
       <p className={`hint${orbit ? ' is-on' : ''}`}>
-        Select a planet to view its project <i aria-hidden="true">·</i> Select the home planet to land
+        Select a planet to view its project <i aria-hidden="true">·</i> Resume is in the cockpit: select Home to land
       </p>
       {/* On narrow screens every project stays one tap away even when its label has no room in the scene. */}
-      <nav className={`pindex${orbit ? ' is-on' : ''}`} aria-label="Projects" aria-hidden={!orbit}>
+      <nav className={`pindex${orbit ? ' is-on' : ''}`} aria-label="Projects" aria-hidden={!orbit} inert={!orbit}>
         <p className="pindex__head">
           Projects <span>{projects.length}</span>
-          <em>Tap Home on the map to land</em>
+          <em>Resume is in the cockpit: tap Home</em>
         </p>
         <ul ref={list}>
           {projects.map((p, i) => (
             <li key={p.id}>
               <button
                 type="button"
+                data-id={p.id}
                 className={hoverId === p.id ? 'is-hot' : undefined}
                 tabIndex={orbit ? 0 : -1}
                 onClick={() => {
@@ -85,7 +102,7 @@ export function OrbitHud() {
                 }}
                 onPointerEnter={() => setHover(p.id)}
                 onPointerLeave={() => setHover(null)}
-                onFocus={() => setHover(p.id)}
+                onFocus={(e) => e.currentTarget.matches(':focus-visible') && setHover(p.id)}
                 onBlur={() => setHover(null)}
               >
                 <b style={{ borderColor: swatch(p) }} aria-hidden="true">

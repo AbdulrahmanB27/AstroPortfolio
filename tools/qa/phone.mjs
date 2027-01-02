@@ -69,14 +69,17 @@ const cue = (sel) =>
   page.evaluate((s) => {
     const el = [...document.querySelectorAll(`${s} .screen__more .cue`)].find((c) => getComputedStyle(c).display !== 'none' && c.getBoundingClientRect().height > 0)
     const sc = document.querySelector(`${s} .scrollcue`)
-    return { text: el ? el.innerText.trim() : '', room: sc.scrollHeight - sc.clientHeight - Math.round(sc.scrollTop) }
+    const last = Math.max(...[...sc.querySelectorAll('p, li, dd, h3')].map((e) => e.getBoundingClientRect().bottom))
+    // room: how far the page can still go; unread: how much of its text is still below (the space under it is not text)
+    return { text: el ? el.innerText.trim() : '', room: sc.scrollHeight - sc.clientHeight - Math.round(sc.scrollTop), unread: Math.max(0, Math.round(last - sc.getBoundingClientRect().bottom + 4)) }
   }, sel)
 /** The cue never claims there is more when there is not (and the other way round). */
-const honest = (c) => (/more/i.test(c.text) ? c.room > 6 : c.room <= 6 || /tap to read/i.test(c.text))
+const honest = (c) => /more/i.test(c.text) === c.unread > 0 || /tap to read/i.test(c.text)
 const scrollTop = (sel) => page.evaluate((s) => document.querySelector(s).scrollTop, sel)
 const skip = async () => {
+  // a tap on the sky hurries the approach
   await page.waitForTimeout(500)
-  if (await page.locator('.skip.is-on').count()) await tap('.skip.is-on').catch(() => {})
+  if ((await st()).mode === 'intro') await page.touchscreen.tap(width * 0.5, height * 0.3)
   await settle()
 }
 /** Elements matching sel that are shown but stick out of the viewport or are too small to tap. */

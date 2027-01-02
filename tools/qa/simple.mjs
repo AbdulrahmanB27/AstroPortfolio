@@ -1,5 +1,5 @@
 // The simple view: screenshots down the page at several sizes, and checks of what it promises.
-//   node tools/qa/simple.mjs <label> [--firefox] [--base http://localhost:5180/]
+//   node tools/qa/simple.mjs <label> [--firefox] [--only 1366,390] [--base http://localhost:5180/]
 import { chromium, firefox } from 'playwright-core'
 import sharp from 'sharp'
 import { mkdirSync } from 'node:fs'
@@ -11,6 +11,8 @@ const opt = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d)
 const label = args[0] && !args[0].startsWith('--') ? args[0] : 'simple'
 const base = opt('--base', 'http://localhost:5180/')
 const useFirefox = args.includes('--firefox')
+// --only 1366,390 runs just those widths
+const only = args.includes('--only') ? opt('--only').split(',').map(Number) : null
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'tasks', 'captures', label)
 mkdirSync(out, { recursive: true })
 // The chart of the system needs 1180 px; below that the projects are a list. From 1280 px wide and 620 px tall
@@ -26,7 +28,7 @@ const check = (name, ok, extra = '') => {
   ok ? pass++ : fail++
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${extra}`)
 }
-for (const [width, height] of SIZES) {
+for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : SIZES) {
   const tag = `${width}x${height}`
   const ctx = await browser.newContext({ viewport: { width, height } })
   const page = await ctx.newPage()
@@ -130,10 +132,20 @@ for (const [width, height] of SIZES) {
       bar: { ground: getComputedStyle(document.querySelector('.simple__bar')).backgroundColor, b: Math.round(document.querySelector('.simple__bar').getBoundingClientRect().bottom) },
       strip: {
         text: document.querySelector('.strip')?.textContent ?? '',
-        coordinates: window.__portfolio.app.getState().content.profile.coordinates,
+        school: window.__portfolio.app.getState().content.education[0] ?? null,
         // how far its widest part reaches past the page's own right edge (the strip does not wrap)
         past: Math.round(Math.max(...[...document.querySelectorAll('.strip > *')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => el.getBoundingClientRect().right)) - document.querySelector('.strip').getBoundingClientRect().right),
       },
+      // how many lines each part of the role takes: a line may break between two parts, never inside one
+      roleParts: [...document.querySelectorAll('.mast__role em')].map((part) => {
+        const range = document.createRange()
+        range.selectNodeContents(part)
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+      }),
+      // where the resume can be had from, besides the header's button: the bar, or Contact where the bar has no room
+      resumeIn: ['.simple__resume', '.scontact__resume'].filter((sel) => document.querySelector(sel)?.getClientRects().length),
+      headings: [...root.querySelectorAll('h1, h2, h3, h4, h5')].filter((h) => h.getClientRects().length).map((h) => Number(h.tagName[1])),
+      factRows: Object.values(Object.groupBy([...document.querySelectorAll('.facts dl > div')], (d) => Math.round(d.getBoundingClientRect().top))).map((row) => row.length),
       workTop: Math.round(document.querySelector('#simple-projects h2').getBoundingClientRect().top),
       buttons: [...document.querySelectorAll('.mast__actions .slant')].map((b) => b.textContent.trim()),
       scenes: { orbit: document.querySelectorAll('.orbit').length, flight: document.querySelectorAll('.flight').length },
@@ -183,7 +195,11 @@ for (const [width, height] of SIZES) {
   }
   // the bar: clear over the star while the page is at its top (beside the name), solid where the drawing is a band
   check(`${tag}: the bar is ${width >= 900 ? 'clear at the top of the page' : 'solid from the start'}`, width >= 900 ? opacityOf(info.bar.ground) === 0 : opacityOf(info.bar.ground) === 1, info.bar.ground)
-  check(`${tag}: two actions under the pitch, and the strip under the header says what this is and where`, info.buttons.length === 2 && /portfolio/i.test(info.strip.text) && (!info.strip.coordinates || info.strip.text.includes(info.strip.coordinates)), JSON.stringify({ buttons: info.buttons, strip: info.strip.text }))
+  check(`${tag}: two actions under the pitch, and the strip under the header says the degree and when it is finished`, info.buttons.length === 2 && info.strip.text.includes(info.strip.school.degree) && info.strip.text.includes(info.strip.school.end.replace(/^expected /i, '')), JSON.stringify({ buttons: info.buttons, strip: info.strip.text }))
+  check(`${tag}: no part of the role is broken over two lines`, info.roleParts.length > 0 && info.roleParts.every((lines) => lines === 1), info.roleParts.join(', '))
+  check(`${tag}: the resume is in the bar, or in Contact where the bar has no room for it`, info.resumeIn.join() === (width > 760 ? '.simple__resume' : '.scontact__resume'), info.resumeIn.join(', '))
+  check(`${tag}: no heading skips a level`, info.headings[0] === 1 && info.headings.every((level, i) => i === 0 || level <= info.headings[i - 1] + 1), info.headings.join(''))
+  check(`${tag}: no fact stands alone on a line`, info.factRows.every((n) => n === info.factRows[0] && n > 1), info.factRows.join(' + '))
   check(`${tag}: the strip fits the page`, info.strip.past <= 1, `${info.strip.past}px past its right edge`)
   if (width >= 900) check(`${tag}: the projects begin in the first screen`, info.workTop > info.bar.b && info.workTop < height - 40, `heading at ${info.workTop}px of ${height}px`)
   check(`${tag}: the scroll ${rails ? 'carries the reader through the turning system and the flight path' : 'only scrolls the page at this size'}`, info.scenes.orbit === (rails ? 1 : 0) && info.scenes.flight === (rails ? 1 : 0), JSON.stringify(info.scenes))
@@ -329,7 +345,54 @@ for (const [width, height] of SIZES) {
       await page.waitForTimeout(500)
       const later = await readMap()
       const moved = between.places.filter((place, i) => place !== rested.places[i]).length
-      check(`${tag}: between two projects the system turns: every planet has moved, no label shows, and it holds still when the scroll does`, moved === info.want && between.labelsShown === 0 && mid.turning && mid.held === 0 && later.places.join() === between.places.join(), JSON.stringify({ moved, labels: between.labelsShown, turning: mid.turning, held: mid.held, still: later.places.join() === between.places.join() }))
+      check(`${tag}: between two projects the system turns: every planet has moved, no planet but the one being read is named, and it holds still when the scroll does`, moved === info.want && between.labelsShown - (between.pickedShown ? 1 : 0) === 0 && !between.clashes.some((c) => c.startsWith('label')) && mid.turning && mid.held === 0 && later.places.join() === between.places.join(), JSON.stringify({ moved, labels: between.labelsShown, turning: mid.turning, held: mid.held, still: later.places.join() === between.places.join() }))
+      // the name of the planet being read is lit through the moment the system starts to turn
+      await orbitTo(1)
+      const lit = await page.evaluate(async () => {
+        const root = document.querySelector('.simple')
+        const length = (document.querySelector('.orbit').offsetHeight - document.querySelector('.orbit__stage').offsetHeight) / (document.querySelectorAll('.orbit__panels .pcard').length - 1)
+        const from = root.scrollTop
+        let least = 1
+        let turned = false
+        for (let i = 0; i <= 40; i++) {
+          root.scrollTop = from + (length * 0.4 * i) / 40
+          await new Promise(requestAnimationFrame)
+          turned ||= !!document.querySelector('.is-turning')
+          least = Math.min(least, Number(getComputedStyle(document.querySelector('.chart__planet.is-picked .chart__label')).opacity))
+        }
+        return { least, turned }
+      })
+      check(`${tag}: the name of the project being read does not blink as the system starts to turn`, lit.turned && lit.least === 1, JSON.stringify(lit))
+      // the planet being read keeps its name all through the turn (it may step aside for a moment where no side
+      // of its planet is clear), and the name covers no other planet and not the star: read every 12 px of scroll
+      const named = await page.evaluate(async () => {
+        const root = document.querySelector('.simple')
+        const track = document.querySelector('.orbit')
+        const stage = document.querySelector('.orbit__stage')
+        const calm = document.createElement('style')
+        calm.textContent = '.chart * { transition: none !important; animation: none !important }'
+        document.head.append(calm)
+        const from = root.scrollTop + track.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top)
+        const length = track.offsetHeight - stage.offsetHeight
+        const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1.5
+        let read = 0
+        let shown = 0
+        const covers = []
+        for (let y = 0; y <= length; y += 12) {
+          root.scrollTop = from + y
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          read++
+          const label = document.querySelector('.chart__planet.is-picked .chart__label')
+          if (Number(getComputedStyle(label).opacity) < 0.5) continue
+          shown++
+          const name = label.getBoundingClientRect()
+          for (const solid of document.querySelectorAll('.chart__star, .chart__planet:not(.is-picked) .planet__disc')) if (hit(name, solid.getBoundingClientRect())) covers.push(`${label.textContent} at ${y}px`)
+        }
+        calm.remove()
+        return { shown: Math.round((shown / read) * 1000) / 10, covers }
+      })
+      check(`${tag}: the planet being read keeps its name while the system turns, and the name covers no planet and not the star`, named.shown >= 97 && named.covers.length === 0, JSON.stringify({ shown: `${named.shown}% of the scroll`, covers: named.covers.slice(0, 3) }))
+      await orbitTo(1.5)
       const stopped = await reading()
       check(`${tag}: stopped half-way between two projects, one project is still up to read, and the chart marks the same one`, stopped.seen.length === 1 && stopped.opacity === 1 && stopped.seen[0] === stopped.pressed && [panels.titles[1], panels.titles[2]].includes(stopped.seen[0]), JSON.stringify({ seen: stopped.seen, opacity: stopped.opacity, pressed: stopped.pressed }))
       await shot('2_turning')
@@ -411,11 +474,24 @@ for (const [width, height] of SIZES) {
     })
     check(`${tag}: no row is open at first; every row says what the project is and shows where to see it`, first.open === 0 && first.summaries === first.rows && first.linked === first.wantLinked && first.linked > 0, JSON.stringify(first))
     const reach = await page.evaluate(() => {
-      const closed = document.querySelector('.plist__row[aria-expanded="false"]')
+      // (a lead project's row gives part of its width to its picture where that stands beside the words)
+      const closed = document.querySelector('.plist > li:not(:has(.plist__cover)) .plist__row[aria-expanded="false"]')
       const says = closed.querySelector('.plist__text span').getBoundingClientRect()
       return { summaryRight: Math.round(says.right), markLeft: Math.round(closed.querySelector('.plist__mark').getBoundingClientRect().left), summaryTop: Math.round(says.top), titleBottom: Math.round(closed.querySelector('b').getBoundingClientRect().bottom) }
     })
     check(`${tag}: a row says what the project is under its title, as wide as the row's text can be`, reach.summaryRight > reach.markLeft && reach.summaryTop >= reach.titleBottom, JSON.stringify(reach))
+    // the lead projects show their first picture in the closed row, in a frame that is there before the picture is
+    const covers = await page.evaluate(() => {
+      const lead = window.__portfolio.app.getState().content.projects.filter((p) => p.featured && p.media.length > 0)
+      const all = [...document.querySelectorAll('.plist__cover')]
+      const inside = (el) => {
+        const r = el.getBoundingClientRect()
+        const words = [...el.closest('li').querySelectorAll('.plist__text > *, .plist__links a, .plist__mark')].map((w) => w.getBoundingClientRect())
+        return r.width >= 140 && r.right <= innerWidth && words.every((w) => w.right <= r.left + 1 || w.left >= r.right - 1 || w.bottom <= r.top + 1 || w.top >= r.bottom - 1)
+      }
+      return { lead: lead.length, drawn: all.length, late: all.filter((c) => c.querySelector('img').loading === 'lazy').length, clear: all.every(inside), held: all.every((c) => Math.abs(c.offsetWidth / c.offsetHeight - 16 / 9) < 0.03) }
+    })
+    check(`${tag}: each lead project shows its first picture in its closed row, clear of the words, and fetched late into a frame that is already there`, covers.lead > 0 && covers.drawn === covers.lead && covers.late === covers.drawn && covers.clear && covers.held, JSON.stringify(covers))
     // Pressed at its own place with the mouse. The driver's click() may first scroll the row to the middle of
     // the window (Firefox's does, by half the row's height), and that would be measured as the page moving it.
     const press = async (nth) => {
@@ -466,6 +542,7 @@ for (const [width, height] of SIZES) {
     await page.waitForTimeout(350)
     const sunk = await sunAt()
     check(`${tag}: the star sinks as the page is scrolled and holds still when it is not`, still === rest && sunk - rest >= 30 && sunk - rest <= 70, `at rest ${rest}px, after 200px of scroll ${sunk}px`)
+    await page.waitForFunction(() => !/, 0(\.\d+)?\)$/.test(getComputedStyle(document.querySelector('.simple__bar')).backgroundColor), null, { timeout: 4000 }).catch(() => {})
     const barGround = await page.evaluate(() => getComputedStyle(document.querySelector('.simple__bar')).backgroundColor)
     check(`${tag}: once the page has scrolled the bar is solid`, opacityOf(barGround) === 1, barGround)
   }
@@ -730,6 +807,57 @@ for (const [width, height] of SIZES) {
     await page.evaluate(() => { const r = document.querySelector('.simple'); r.scrollTo({ top: r.scrollHeight }) })
     await page.waitForTimeout(450)
   }
+  // The header in windows between the sizes above: the ridge runs on past the window's edge, and the strip is whole
+  if (width < 900) {
+    const cut = []
+    for (const [w, h] of [[480, 800], [568, 320], [667, 375], [844, 390], [899, 420]]) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.waitForTimeout(250)
+      const ends = await page.evaluate(() => ({ ridge: document.querySelector('.mast__ground').getBoundingClientRect().right, strip: [...document.querySelectorAll('.strip span')].pop().getBoundingClientRect().right }))
+      if (ends.ridge < w || ends.strip > w - 8) cut.push(`${w}x${h}: ridge to ${Math.round(ends.ridge)}, strip to ${Math.round(ends.strip)}`)
+    }
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(400)
+    check(`${tag}: in odd windows too the ridge reaches the window's edge and the strip is whole`, cut.length === 0, cut.join(' | '))
+  }
+  // The window changes under the reader: turned on its side, drawn wider or narrower, or printed. Much above is then
+  // set anew, and the projects may take another form, yet the same project and the same job are still up.
+  {
+    const other = { width: width >= 1180 ? 820 : width >= 768 ? 1366 : height, height: width >= 1180 ? 1180 : width >= 768 ? 1024 : width }
+    const reading = () => page.evaluate(() => {
+      const line = innerHeight * 0.4
+      const at = (sel) => [...document.querySelectorAll(sel)].find((el) => { const r = el.getBoundingClientRect(); return r.top <= line && r.bottom > line })
+      return at('.stop')?.dataset.place ?? at('.plist > li, .pchart .pcard, .xp > li')?.dataset.place ?? null
+    })
+    const turns = []
+    for (const name of await page.evaluate(() => { const { projects, experience } = window.__portfolio.app.getState().content; return [projects[3].id, projects[7].id, experience[2].id] })) {
+      await page.evaluate((name) => {
+        const root = document.querySelector('.simple')
+        const r = [...document.querySelectorAll('.stop, .plist > li, .pchart .pcard, .xp > li')].find((el) => el.dataset.place === name).getBoundingClientRect()
+        root.scrollTo({ top: root.scrollTop + r.top + r.height / 2 - innerHeight * 0.4 })
+      }, name)
+      await page.waitForTimeout(450)
+      const seen = [await reading()]
+      await page.setViewportSize(other)
+      await page.waitForTimeout(700)
+      seen.push(await reading())
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(700)
+      seen.push(await reading())
+      turns.push({ name, ok: seen.every((s) => s === name), seen: seen.join(' > ') })
+    }
+    check(`${tag}: turned or resized to ${other.width}x${other.height} and back, the window still shows what was being read`, turns.every((t) => t.ok), JSON.stringify(turns.filter((t) => !t.ok)))
+    if (!useFirefox) {
+      const top = () => page.evaluate(() => Math.round(document.querySelector('.simple').scrollTop))
+      const before = await top()
+      const sheets = ((await page.pdf({ format: 'Letter' })).toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length
+      await page.waitForTimeout(600)
+      const after = await top()
+      check(`${tag}: printed, it is the whole portfolio on a few sheets, and the reader's place is kept`, sheets >= 2 && sheets <= 6 && after === before, JSON.stringify({ sheets, before, after }))
+    }
+    await page.evaluate(() => { const r = document.querySelector('.simple'); r.scrollTo({ top: r.scrollHeight }) })
+    await page.waitForTimeout(450)
+  }
   await page.click('.simple__foot button')
   await page.waitForTimeout(900)
   check(`${tag}: "Back to the 3D site" at the end closes it`, (await page.locator('.simple').count()) === 0 && !/#simple/.test(page.url()))
@@ -788,6 +916,36 @@ for (const [width, height] of SIZES) {
   check('reduced motion: no scene is carried by the scroll: the projects stand beside a chart that stays put, experience is a list', top.scenes.orbit === 0 && top.scenes.flight === 0 && top.scenes.chart === 1 && top.scenes.list === 1, JSON.stringify(top.scenes))
   await ctx.close()
   await own?.close()
+}
+// On paper: the whole portfolio as dark text on white, wherever the page stood and whatever was open. (Chrome
+// only: this Firefox does not take the setting from a page context either.)
+if (!useFirefox) {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+  const page = await ctx.newPage()
+  await page.goto(`${base}#simple`, { waitUntil: 'load' })
+  await page.waitForSelector('.simple', { timeout: 150000 })
+  await page.evaluate(() => { const r = document.querySelector('.simple'); r.scrollTop = r.scrollHeight * 0.3 })
+  await page.waitForTimeout(500)
+  await page.emulateMedia({ media: 'print' })
+  const paper = await page.evaluate(() => {
+    const { profile, projects, experience, education, skills, contact } = window.__portfolio.app.getState().content
+    const sheet = document.querySelector('.print')
+    const text = sheet.textContent
+    const all = [profile.name, profile.role, contact.email, ...projects.filter((p) => !p.placeholder).flatMap((p) => [p.title, p.summary, ...p.description]), ...experience.flatMap((e) => [e.org, ...e.highlights]), ...education.map((e) => e.degree), ...skills.flatMap((g) => g.items)]
+    return {
+      missing: all.filter((t) => !text.includes(t)),
+      others: [...document.querySelectorAll('.chrome > *, .world')].filter((el) => el !== sheet && el.getClientRects().length).map((el) => el.className),
+      pinned: getComputedStyle(document.querySelector('#root')).position,
+      flows: document.documentElement.scrollHeight >= sheet.scrollHeight,
+      dark: getComputedStyle(sheet).color,
+      ground: getComputedStyle(document.body).backgroundColor,
+    }
+  })
+  check('on paper: all of the content is there and nothing else, in black on white', paper.missing.length === 0 && paper.others.length === 0 && paper.pinned === 'static' && paper.flows && paper.dark === 'rgb(0, 0, 0)' && paper.ground === 'rgb(255, 255, 255)', JSON.stringify(paper))
+  const pdf = await page.pdf({ path: join(out, 'print.pdf'), format: 'Letter' })
+  const sheets = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length
+  check('on paper: it takes a few pages', sheets >= 2 && sheets <= 6, `${sheets} pages`)
+  await ctx.close()
 }
 await browser.close()
 console.log(`\n${pass}/${pass + fail} checks passed`)

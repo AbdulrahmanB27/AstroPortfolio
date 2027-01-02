@@ -47,7 +47,8 @@ export function useReading(
     let arrivedAt = 0
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return // browser zoom
-      const now = performance.now()
+      // (when the wheel turned, not when a busy page got round to hearing of it)
+      const now = e.timeStamp
       const gap = now - lastWheel
       lastWheel = now
       if (!arrived()) {
@@ -113,7 +114,7 @@ export function useReading(
       pressY = e.clientY
     }
     const onClick = (e: MouseEvent) => {
-      if (!pressedOutside || !outside(e.target) || app().busy) return
+      if (!pressedOutside || !outside(e.target) || app().busy || app().simple) return
       if (Math.hypot(e.clientX - pressX, e.clientY - pressY) > 8) return
       if (app().reading) return director.setReading(false)
       if (!leave) return

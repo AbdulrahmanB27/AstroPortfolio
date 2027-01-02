@@ -125,15 +125,15 @@ function ProjectFields({ value, name, update, changeTitle, changeId }: {
       <Toggle name={`${name}.placeholder`} label="Mark as placeholder" value={value.placeholder}
         onChange={(placeholder) => update({ placeholder })} />
     </div>
-    <Rows name={`${name}.media`} label="Media" itemLabel="Media item" items={value.media} onChange={(media) => update({ media })}
+    <Rows name={`${name}.media`} label="Media" itemLabel="Media item" titleOf={(item) => item.caption} items={value.media} onChange={(media) => update({ media })}
       create={() => ({ src: '', alt: '', caption: '' })}
       render={(item, change, path) => <>
         <Text name={`${path}.src`} label="Source path or URL" value={item.src} inputMode="url"
           onChange={(src) => change({ ...item, src })} />
-        <Text name={`${path}.alt`} label="Alt text" value={item.alt} onChange={(alt) => change({ ...item, alt })} />
+        <Text name={`${path}.alt`} label="Alt text" value={item.alt} multiline onChange={(alt) => change({ ...item, alt })} />
         <Text name={`${path}.caption`} label="Caption" value={item.caption} onChange={(caption) => change({ ...item, caption })} />
       </>} />
-    <Rows<ProjectLink> name={`${name}.links`} label="Links" itemLabel="Link" items={value.links} onChange={(links) => update({ links })}
+    <Rows<ProjectLink> name={`${name}.links`} label="Links" itemLabel="Link" titleOf={(item) => item.label} items={value.links} onChange={(links) => update({ links })}
       create={() => ({ label: '', url: '', kind: 'other' })}
       render={(item, change, path) => <>
         <div className="field-grid">
@@ -183,7 +183,7 @@ export function ProjectsSection({ items, selected, onSelect, onChange }: {
     {active && <div id={`projects[${selected}]`} className="project-editor" tabIndex={-1} key={`${editorRevision}:${selected}`}>
       <div className="project-editor-head">
         <h3>{active.title || 'Untitled project'}</h3>
-        <RowActions label={active.title || 'project'} index={selected} length={items.length}
+        <RowActions label={active.title || 'project'} index={selected} length={items.length} ask
           move={(to) => {
             onChange(moveItem(items, selected, to))
             onSelect(to)

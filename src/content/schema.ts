@@ -279,7 +279,7 @@ function normPlanet(raw: unknown, index: number): PlanetSpec {
   const r = isObj(raw) ? raw : {}
   const type = PLANET_TYPES.includes(r.type as PlanetType) ? (r.type as PlanetType) : 'rock'
   const orbit = typeof r.orbit === 'number' && Number.isFinite(r.orbit) ? Math.round(r.orbit) : null
-  const phase = typeof r.phase === 'number' && Number.isFinite(r.phase) ? ((r.phase % 1) + 1) % 1 : null
+  const phase = typeof r.phase === 'number' && Number.isFinite(r.phase) ? (r.phase >= 0 && r.phase < 1 ? r.phase : ((r.phase % 1) + 1) % 1) : null
   return {
     type,
     palette: strList(r.palette).slice(0, 3),

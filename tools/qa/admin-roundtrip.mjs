@@ -116,21 +116,45 @@ record('new_json_project_is_an_interactive_planet', opened === exported.projects
 await page.waitForTimeout(600)
 await page.screenshot({ path: join(out, '04_new_planet_project.png') })
 
-// 7. back in the studio the draft now equals what is deployed; reset works either way
-await page.goto(url + 'admin/', { waitUntil: 'load' })
-await page.waitForSelector(field('site.title'))
-const bar = await page.textContent('.source-bar')
-record('admin_reloads_new_deployed_json', bar.includes('Showing published content') || bar.includes('local draft'), { bar: bar.trim().slice(0, 80) })
-if (bar.includes('local draft')) {
-  await page.click('button:has-text("Reset draft to published")')
-  await page.waitForTimeout(800)
-  record('admin_reset_to_published', (await page.textContent('.source-bar')).includes('Showing published content'))
-}
+// 7. back in the studio the draft now equals what is deployed, so it is gone
+const openStudio = () => page.goto(url + 'admin/', { waitUntil: 'load' }).then(() => page.waitForSelector('.source-bar, .stale-draft'))
+const storedDraft = () => page.evaluate(() => JSON.parse(localStorage.getItem('portfolio-admin-draft-v1')))
+const bar = () => page.textContent('.source-bar', { timeout: 5000 })
+await openStudio()
+record('admin_drops_a_draft_that_is_published', (await bar()).includes('Showing published content') && (await storedDraft()) === null)
 await nav('Projects')
 record('admin_lists_redeployed_project', (await page.locator('text=Round Trip Planet').count()) > 0)
 
+// 8. a draft started before a newer publish never hides it: the studio asks, and touches nothing before the answer
+const publish = (change) => {
+  const file = join(site, 'data', 'portfolio.json')
+  const next = JSON.parse(readFileSync(file, 'utf8'))
+  change(next)
+  writeFileSync(file, JSON.stringify(next, null, 2))
+}
+await nav('Profile')
+await page.fill(field('profile.location'), 'My own edit')
+await page.waitForTimeout(900)
+await openStudio()
+record('admin_reopens_a_current_draft', (await bar()).includes('local draft') && (await storedDraft()).data.profile.location === 'My own edit')
+publish((content) => { content.projects[0].summary = 'Published after the draft was started.' })
+await openStudio()
+const asked = await page.isVisible('.stale-draft')
+record('admin_asks_about_a_stale_draft', asked && (await page.textContent('.stale-draft')).includes(exported.projects[0].title) && (await storedDraft()).data.profile.location === 'My own edit')
+await page.screenshot({ path: join(out, '05_stale_draft.png') })
+await page.click('button:has-text("Keep my draft")')
+record('admin_keeps_the_draft', (await bar()).includes('local draft') && (await storedDraft()).data.profile.location === 'My own edit')
+await openStudio()
+record('admin_asks_once_for_each_publish', (await page.isVisible('.stale-draft')) === false)
+publish((content) => { content.projects[0].summary = 'Published once more.' })
+await openStudio()
+await page.click('button:has-text("Load the published version")')
+record('admin_loads_the_published_version', (await bar()).includes('Showing published content') && (await storedDraft()) === null)
+await nav('Projects')
+record('admin_shows_the_newer_text', (await page.inputValue(field('projects[0].summary'))) === 'Published once more.')
+
 const errorsBefore404 = errors.length
-// 8. unknown paths get the 404 page, not a broken app (the browser logs that 404 itself, which is expected)
+// 9. unknown paths get the 404 page, not a broken app (the browser logs that 404 itself, which is expected)
 const nf = await page.goto(url + 'does-not-exist', { waitUntil: 'load' })
 record('unknown_path_serves_404_page', nf.status() === 404 && (await page.content()).includes('Abdulrahman Bahjat'), { status: nf.status() })
 

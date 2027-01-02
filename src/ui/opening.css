@@ -1,0 +1,208 @@
+/* What the page shows before any script has run: who this is, and that the scene is loading. tools/page writes
+   these rules into index.html, so the first paint waits for no stylesheet; no other file repeats them. */
+:root {
+  --pad: clamp(20px, 3.3vw, 60px);
+}
+#root {
+  position: fixed;
+  inset: 0;
+}
+.chrome {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  /* "hidden" can still be scrolled by script, and a browser does so to bring a focused control fully into view
+     (the menu's soft backing reaches past the window's edge). "clip" cannot be scrolled at all. */
+  overflow: clip;
+}
+.chrome > * {
+  pointer-events: none;
+}
+/* arriving on the plain page: none of this is for that visitor */
+.is-plain .identity,
+.is-plain .loader {
+  visibility: hidden;
+}
+
+/* ─────────────────────────────────────────────────────── identity ── */
+/* The name stands where it is from the first paint to the menu, over the loading screen and over the black the
+   approach comes out of. It never travels. */
+.identity {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  z-index: 11;
+  max-width: calc(100% - 2 * var(--pad));
+  opacity: 0;
+  transition: opacity 0.7s var(--ease-out);
+  text-shadow: 0 1px 22px rgba(2, 3, 5, 0.7);
+}
+.identity.is-on {
+  opacity: 1;
+}
+/* its own pocket of contrast while the star passes behind it (the system view says the name again, in the same place) */
+.identity::before,
+.byline::before {
+  content: '';
+  position: absolute;
+  inset: -60px -120px -70px -80px;
+  background: radial-gradient(closest-side, rgba(3, 4, 7, 0.6), rgba(3, 4, 7, 0));
+  z-index: -1;
+  pointer-events: none;
+}
+.identity__name,
+.byline__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(13px, 0.72vw + 8px, 21px);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+.identity__role,
+.identity__goal {
+  margin: 0.75em 0 0;
+  font-size: clamp(12.5px, 0.35vw + 10px, 15.5px);
+  letter-spacing: 0.06em;
+  color: #d9d5ca;
+  text-wrap: balance;
+}
+.identity__goal {
+  margin-top: 0.3em;
+}
+/* the narrowest phones: closer letters keep the name on one line */
+@media (max-width: 350px) {
+  .identity__name,
+  .byline__name {
+    letter-spacing: 0.17em;
+  }
+}
+/* a phone on its side: the three lines stand in the sky, above the astronaut's helmet and the star */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .identity {
+    top: 14px;
+  }
+  .identity__role {
+    margin-top: 0.35em;
+  }
+  .identity__goal {
+    margin-top: 0.15em;
+  }
+}
+
+/* ───────────────────────────────────────────────────────── loader ── */
+.loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: var(--bg);
+  z-index: 10;
+  transition: opacity 0.8s ease;
+}
+.loader.is-done {
+  opacity: 0;
+}
+/* under the plain page nothing is seen, so nothing spins */
+.loader.is-covered .loader__orbit {
+  animation-play-state: paused;
+}
+.loader__mark {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+.loader__star {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, #fff1cf, var(--amber) 62%, #a25a1c);
+  box-shadow: 0 0 26px 4px var(--amber-glow);
+}
+.loader__orbit {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  transform: rotateX(68deg) rotateZ(0deg);
+  animation: loader-orbit 2.6s linear infinite;
+}
+.loader__orbit::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+@keyframes loader-orbit {
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+.loader__text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-dim);
+}
+.loader__bar {
+  width: 150px;
+  height: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+.loader__bar i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  /* how much of the loading is done: the page counts it (tools/page/early.js), then the scene (World.tsx) */
+  transform: scaleX(var(--loaded, 0.04));
+  transform-origin: 0 50%;
+  transition: transform 0.4s ease;
+}
+/* a visitor who will not wait for the scene has the whole portfolio one press away */
+.loader__plain {
+  margin-top: 14px;
+  padding: 12px 10px;
+  /* the interface lets presses through to the scene; whatever can be pressed takes them back */
+  pointer-events: auto;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  text-decoration: underline;
+  text-decoration-color: rgba(236, 231, 220, 0.3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.55em;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+.loader__plain:hover,
+.loader__plain:focus-visible {
+  color: var(--ink);
+  text-decoration-color: var(--amber);
+}
+.loader.is-done .loader__plain {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .identity {
+    transition-duration: 0.01s;
+  }
+  .loader__orbit {
+    animation: none;
+  }
+}

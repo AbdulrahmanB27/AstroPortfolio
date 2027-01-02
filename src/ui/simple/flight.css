@@ -2,6 +2,7 @@
 /* Down the gap between the years and the entries runs a line, drawn as far as has been read, with a small
    body at its end. It is one strip that slides down inside a slot the height of the list. */
 .xpline {
+  --gap: clamp(36px, 3.2vw, 48px);
   position: relative;
 }
 .xpline__track {
@@ -9,7 +10,7 @@
   position: absolute;
   top: 0;
   bottom: -6px;
-  left: calc(var(--label) + clamp(16px, 3vw, 48px) / 2 - 9px);
+  left: calc(var(--label) + var(--gap) / 2 - 9px);
   width: 18px;
   overflow: hidden;
   overflow: clip;
@@ -43,7 +44,7 @@
 .xp .sentry {
   display: grid;
   grid-template-columns: var(--label) minmax(0, 1fr);
-  gap: 8px clamp(16px, 3vw, 48px);
+  gap: 8px var(--gap);
   padding: clamp(20px, 3.4vh, 34px) 0;
   border-top: 1px solid var(--line);
 }
@@ -67,6 +68,7 @@
   justify-content: space-between;
   gap: 0 1.4em;
   margin: 0.3em 0 0.7em;
+  text-wrap: balance;
   color: rgba(236, 231, 220, 0.7);
 }
 .sentry__where em {
@@ -96,15 +98,18 @@
   --band: 120px;
   --years: 66px;
   --flight-h: min(calc(100vh - var(--bar) - 30px), 570px);
-  /* and a third of a leg more: the last job is held a moment before the page moves on */
-  height: calc(var(--flight-h) + (var(--legs) + 0.33) * var(--leg));
+  /* how far the page scrolls for a leg; and a third of one more, so the last job is held a moment */
+  --step: var(--leg);
+  /* where the scene is held: under the bar, and in the middle of what is left of a tall window */
+  --held-at: max(calc(var(--bar) + 12px), calc((100vh + var(--bar) - var(--flight-h)) / 2));
+  position: relative;
+  height: calc(var(--flight-h) + (var(--legs) + 0.33) * var(--step));
 }
 .flight__stage {
   /* where the craft is: it stays here, and the sky goes by under it */
   --ship-x: calc(var(--edge) + clamp(110px, 14vw, 290px));
   position: sticky;
-  /* under the bar, and in the middle of what is left of a tall window */
-  top: max(calc(var(--bar) + 12px), calc((100vh + var(--bar) - var(--flight-h)) / 2));
+  top: var(--held-at);
   display: flex;
   flex-direction: column;
   height: var(--flight-h);
@@ -300,4 +305,8 @@
   font-size: 12.5px;
   letter-spacing: 0.04em;
   color: rgba(236, 231, 220, 0.62);
+  transition: opacity 0.3s ease;
+}
+.simple__page p.flight__hint.is-done {
+  opacity: 0;
 }

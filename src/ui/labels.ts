@@ -26,6 +26,16 @@ const entries = new Map<string, Entry>()
 export const screenDiscs = new Map<string, { x: number; y: number; r: number }>()
 const v = new Vector3()
 const HOME_ID = '__home'
+/** Text that stands in the corner of the system view: callouts keep off it. */
+let byline: { el: HTMLElement; rect: Rect } | null = null
+const measure = (el: HTMLElement): Rect => {
+  const r = el.getBoundingClientRect()
+  return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }
+}
+
+export function registerByline(el: HTMLElement | null) {
+  byline = el && { el, rect: measure(el) }
+}
 
 export function registerLabel(id: string, el: HTMLElement, line: HTMLElement, featured: boolean) {
   entries.set(id, { el, line, w: el.offsetWidth || 120, h: el.offsetHeight || 34, slot: -1, featured })
@@ -38,6 +48,7 @@ export function remeasureLabels() {
     e.w = e.el.offsetWidth || e.w
     e.h = e.el.offsetHeight || e.h
   })
+  if (byline) byline.rect = measure(byline.el)
 }
 
 const overlaps = (a: Rect, b: Rect, pad = 4) => a.x0 < b.x1 + pad && a.x1 > b.x0 - pad && a.y0 < b.y1 + pad && a.y1 > b.y0 - pad
@@ -75,6 +86,7 @@ export function updateLabels(cam: PerspectiveCamera, w: number, h: number, opts:
   const taken: Rect[] = []
   // in flight the ship sits low in the middle of the frame: callouts stay off it
   if (opts.shipClear) taken.push({ x0: w / 2 - 130, y0: h * 0.62, x1: w / 2 + 130, y1: h * 0.84 })
+  else if (byline) taken.push(byline.rect)
   const discs: { id: string; x: number; y: number; r: number; rp: number; front: boolean }[] = []
   // the star is an obstacle
   const sp = project(cam, STAR_POS, w, h)

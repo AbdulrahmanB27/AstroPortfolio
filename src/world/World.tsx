@@ -1,17 +1,12 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useProgress } from '@react-three/drei'
 import { Bloom, EffectComposer, EffectGroup, FXAA, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { BlendFunction, Effect, ToneMappingMode, type BloomEffect } from 'postprocessing'
+import { BlendFunction, Effect, ToneMappingMode, type BloomEffect, type EffectComposer as Composer } from 'postprocessing'
 import * as THREE from 'three'
 import { FAR, STAR_DIR, STAR_POS, SUN_DIR, SYS_Y } from './constants'
 import { fx, rig, setPose } from './rig'
-import { Sky } from './Sky'
-import { StarBody } from './StarBody'
-import { HomeSet } from './HomeSet'
-import { SystemSet } from './SystemSet'
-import { CockpitSet } from './CockpitSet'
-import { ProbeSet } from './ProbeSet'
+import { preparing } from './prepare'
+import { Home, LaterParts } from './Stages'
 import { FlightSet, flightState } from './FlightSet'
 import { app, useApp } from '../state/store'
 import { qa } from '../qa/params'
@@ -23,6 +18,7 @@ const WORLD_UP = new THREE.Vector3(0, 1, 0)
 /** Applies the rig to the real camera once per frame and advances the scene clocks. */
 function CameraRig() {
   const lastAspect = useRef(0)
+  const reframe = useRef(0)
   const veil = useRef<HTMLElement | null>(null)
   useEffect(() => {
     veil.current = document.getElementById('veil')
@@ -31,13 +27,21 @@ function CameraRig() {
     const cam = state.camera as THREE.PerspectiveCamera
     const d = Math.min(dt, 0.05)
     const st = app()
-    if (!fx.frozen) {
+    // For a visitor who asked for less motion the star, the planets and the sky stand still. Flying a ship, or a
+    // cinematic that is under way all the same, needs the clock.
+    const still = st.reducedMotion && st.mode !== 'flight' && !st.skippable
+    if (!fx.frozen && !still) {
       fx.time += d
       // the sky barely drifts from the surface; the system view runs at full speed
       if (!fx.orbitPaused) fx.orbitTime += d * (st.content?.site.settings.orbitSpeed ?? 1) * (0.08 + 0.92 * fx.system)
     }
     const aspect = state.size.width / state.size.height
-    if (rig.resting && !st.busy && Math.abs(aspect - lastAspect.current) > 1e-4) setPose(rig.resting(aspect))
+    // a window of a new shape is framed twice: the planets, whose size depends on that shape too, take it up after this
+    if (Math.abs(aspect - lastAspect.current) > 1e-4) reframe.current = 2
+    if (reframe.current > 0) {
+      reframe.current--
+      if (rig.resting && !st.busy) setPose(rig.resting(aspect))
+    }
     lastAspect.current = aspect
 
     const s = fx.frozen || st.reducedMotion ? 0 : rig.sway
@@ -63,48 +67,10 @@ function CameraRig() {
       cam.far = FAR
       cam.updateProjectionMatrix()
     }
+    // what is placed on the screen from the camera this frame (the displays, the labels) must not use the last one's
+    cam.updateMatrixWorld()
     if (veil.current) veil.current.style.opacity = String(fx.blackout)
   })
-  return null
-}
-
-/** Tiny procedural environment: dark space, warm glow towards the star, soft bounce from below. */
-function Environment() {
-  const gl = useThree((s) => s.gl)
-  const scene = useThree((s) => s.scene)
-  useEffect(() => {
-    const pm = new THREE.PMREMGenerator(gl)
-    const env = new THREE.Scene()
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(50, 48, 24),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        uniforms: { uStar: { value: STAR_DIR.clone() } },
-        vertexShader: /* glsl */ `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: /* glsl */ `
-uniform vec3 uStar; varying vec3 vD;
-void main(){
-  vec3 d = normalize(vD);
-  float s = max(dot(d, uStar), 0.0);
-  vec3 col = vec3(0.010, 0.012, 0.018);
-  col += vec3(0.085, 0.066, 0.05) * smoothstep(0.15, -0.6, d.y);          // ground bounce
-  col += vec3(0.05, 0.06, 0.085) * smoothstep(-0.1, 0.9, d.y) * 0.5;       // cool sky fill
-  col += vec3(1.0, 0.56, 0.22) * pow(s, 5.0) * 0.9;                         // corona wash
-  col += vec3(1.0, 0.86, 0.62) * smoothstep(0.955, 0.975, s) * 26.0;        // the disc
-  gl_FragColor = vec4(col, 1.0);
-}`,
-      }),
-    )
-    env.add(dome)
-    const rt = pm.fromScene(env, 0.015)
-    scene.environment = rt.texture
-    scene.environmentIntensity = 0.5
-    return () => {
-      scene.environment = null
-      rt.dispose()
-      pm.dispose()
-    }
-  }, [gl, scene])
   return null
 }
 
@@ -232,7 +198,7 @@ function keepGlowFinite(bloom: BloomEffect) {
   first.needsUpdate = true
 }
 
-function PostFX() {
+function PostFX({ composer }: { composer: RefObject<Composer | null> }) {
   const mend = useMemo(() => new MendEffect(), [])
   const size = useThree((s) => s.size)
   const dpr = useThree((s) => s.viewport.dpr)
@@ -244,7 +210,7 @@ function PostFX() {
     if (qa.debug.has('title')) document.title = `${Math.round(size.width * dpr)}x${Math.round(size.height * dpr)} dpr ${dpr} msaa ${samples} css ${size.width}x${size.height} screen ${window.devicePixelRatio}`
   }, [size, dpr, samples])
   return (
-    <EffectComposer multisampling={samples} frameBufferType={THREE.HalfFloatType}>
+    <EffectComposer ref={composer} multisampling={samples} frameBufferType={THREE.HalfFloatType}>
       <EffectGroup>
         <primitive object={mend} dispose={null} />
         {/* bloom is a blur: half resolution looks the same and costs a quarter */}
@@ -263,58 +229,6 @@ function PostFX() {
       </EffectGroup>
     </EffectComposer>
   )
-}
-
-/** The load screen lifts only after real frames have been drawn (shaders compiled, shadows rendered). */
-function Ready() {
-  const frames = useRef(0)
-  const compiled = useRef(false)
-  const gl = useThree((s) => s.gl)
-  const scene = useThree((s) => s.scene)
-  const camera = useThree((s) => s.camera)
-  useEffect(() => {
-    // compile every shader in the scene behind the loading screen (including planets that are not yet in
-    // view), without blocking the page; otherwise the first look at each new body freezes a frame or more
-    let alive = true
-    const done = () => {
-      if (alive) compiled.current = true
-    }
-    const fallback = window.setTimeout(done, 20000)
-    // things that exist but are hidden right now (moons, probe, cockpit, exhaust) are compiled through stand-ins
-    const warm = new THREE.Scene()
-    scene.traverse((o) => {
-      const r = o as THREE.Mesh
-      if (!(r.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) || !r.material) return
-      let hidden = false
-      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) hidden = true
-      if (!hidden) return
-      const Twin = o.constructor as new (g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[]) => THREE.Object3D
-      const twin = new Twin(r.geometry, r.material)
-      twin.castShadow = o.castShadow
-      twin.receiveShadow = o.receiveShadow
-      warm.add(twin)
-    })
-    // the scene is drawn into the post-processing buffer (linear colour), not straight to the screen; shaders
-    // are specialised for their target, so compile against a buffer of the same kind or the work is wasted
-    const like = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })
-    const prev = gl.getRenderTarget()
-    gl.setRenderTarget(like)
-    const jobs = [gl.compileAsync(scene, camera), gl.compileAsync(warm, camera, scene)]
-    gl.setRenderTarget(prev)
-    Promise.all(jobs).then(done, done).finally(() => like.dispose())
-    return () => {
-      alive = false
-      window.clearTimeout(fallback)
-    }
-  }, [gl, scene, camera])
-  useFrame(() => {
-    if (frames.current < 0 || !compiled.current) return
-    if (++frames.current > 4) {
-      frames.current = -1
-      app().set({ sceneReady: true })
-    }
-  })
-  return null
 }
 
 /**
@@ -431,29 +345,6 @@ function BadPixel() {
   )
 }
 
-function Scene() {
-  return (
-    <>
-      <CameraRig />
-      <Environment />
-      <Lights />
-      <Sky />
-      <StarBody />
-      <HomeSet />
-      <SystemSet />
-      <CockpitSet />
-      {/* always mounted (hidden until a project is focused) so its shaders are compiled behind the loader */}
-      <ProbeSet />
-      <FlightSet />
-      {/* ?debug=nofx draws the scene straight to the screen: tells a fault in the scene from one in the post-processing */}
-      {!qa.debug.has('nofx') && <PostFX />}
-      {qa.debug.has('hdrscan') && <HdrScan />}
-      {qa.debug.has('badpx') && <BadPixel />}
-      <Ready />
-    </>
-  )
-}
-
 /** Pixel budget: sharp where the GPU can afford it, never more than ~3.2 MP, and it backs off if frames drop. */
 function dprRange() {
   const w = window.innerWidth
@@ -475,6 +366,8 @@ function AdaptiveDpr({ range, dpr, setDpr }: { range: { min: number; max: number
     const now = performance.now()
     const s = st.current
     if (!app().sceneReady) return void (s.settle = 0)
+    // frames that share their time with the getting ready of a later part are no measure of the graphics card
+    if (preparing.now) return void ((s.last = now), (s.dts.length = 0))
     if (!s.settle) {
       s.settle = now + 2500
       s.last = now
@@ -519,42 +412,47 @@ function AdaptiveDpr({ range, dpr, setDpr }: { range: { min: number; max: number
   return null
 }
 
-// the test handle (see App) gets the part of it that lives with the scene
+// the test handle (see App) gets the parts of it that live with the scene: the last ones let a script ask what stands in front of what
 const handle = (window as unknown as { __portfolio?: Record<string, unknown> }).__portfolio
 if (handle) handle.flight = flightState
-
-/** Tells the loading screen how much of the scene's files have arrived. */
-function LoadProgress() {
-  const { progress } = useProgress()
-  useEffect(() => {
-    app().set({ loadProgress: progress })
-  }, [progress])
+function TestHandle() {
+  const { scene, camera, raycaster } = useThree()
+  useEffect(() => void (handle && Object.assign(handle, { scene, camera, raycaster })), [scene, camera, raycaster])
   return null
 }
 
 export function World() {
   const range = useMemo(dprRange, [])
   const [dpr, setDpr] = useState(range.max)
-  // behind the plain page nothing is seen, so nothing is drawn (once the scene has finished loading)
+  const [ready, setReady] = useState(false)
+  const composer = useRef<Composer>(null)
+  // nothing is drawn before the home view is ready to be, nor behind the plain page, where nothing is seen
   const covered = useApp((s) => s.simple && s.sceneReady && !s.busy)
+  // ?debug=nofx draws the scene straight to the screen: tells a fault in the scene from one in the post-processing
+  const finished = !qa.debug.has('nofx')
   return (
-    <>
-      <LoadProgress />
-      <Canvas
-        className="world"
-        flat
-        frameloop={covered ? 'never' : 'always'}
-        shadows={{ type: qa.debug.has('pcf') ? THREE.PCFSoftShadowMap : THREE.VSMShadowMap }}
-        dpr={dpr}
-        gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: qa.view !== null }}
-        camera={{ fov: 40, near: 0.1, far: FAR, position: [0, 2, 10] }}
-      >
-        <color attach="background" args={['#030407']} />
-        {qa.t === null && <AdaptiveDpr range={range} dpr={dpr} setDpr={setDpr} />}
-        <Suspense fallback={null}>
-          <Scene />
-        </Suspense>
-      </Canvas>
-    </>
+    <Canvas
+      className="world"
+      flat
+      frameloop={ready && !covered ? 'always' : 'never'}
+      shadows={{ type: qa.debug.has('pcf') ? THREE.PCFSoftShadowMap : THREE.VSMShadowMap }}
+      dpr={dpr}
+      gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: qa.view !== null }}
+      // three's questions about every shader it builds each wait for the graphics card, which is drawing by then
+      onCreated={({ gl }) => void (gl.debug.checkShaderErrors = import.meta.env.DEV || qa.debug.has('shaders'))}
+      camera={{ fov: 40, near: 0.1, far: FAR, position: [0, 2, 10] }}
+    >
+      <color attach="background" args={['#030407']} />
+      {qa.t === null && <AdaptiveDpr range={range} dpr={dpr} setDpr={setDpr} />}
+      <CameraRig />
+      <Lights />
+      <Home composer={finished ? composer : null} onReady={() => setReady(true)} />
+      <LaterParts />
+      <FlightSet />
+      {finished && <PostFX composer={composer} />}
+      {qa.debug.has('hdrscan') && <HdrScan />}
+      {qa.debug.has('badpx') && <BadPixel />}
+      <TestHandle />
+    </Canvas>
   )
 }

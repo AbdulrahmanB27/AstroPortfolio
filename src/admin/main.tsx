@@ -3,15 +3,16 @@ import { createRoot } from 'react-dom/client'
 import {
   DATA_FILENAME, normalizePortfolio, serializePortfolio, validatePortfolio, type Issue, type Portfolio,
 } from '../content/schema'
+import { discardDraft, downloadJson, fingerprint, readDraft, sameContent, saveDraft, type Draft } from './draft'
 import { IssuesContext } from './fields'
 import { ProjectPreview, ProjectsSection } from './Projects'
 import {
   ContactSection, EducationSection, ExperienceSection, ProfileSection, ResumeSection, SiteSection, SkillsSection,
 } from './Sections'
+import { StaleDraft } from './StaleDraft'
 import '../styles/tokens.css'
 import './studio.css'
 
-const DRAFT_KEY = 'portfolio-admin-draft-v1'
 const SAVE_DELAY = 350
 const sections = {
   site: 'Site & visuals',
@@ -24,54 +25,11 @@ const sections = {
   projects: 'Projects',
 } as const
 type Section = keyof typeof sections
-type Draft = { savedAt: string; data: Portfolio }
-type PublishedContent = { published: Portfolio; restored?: Draft; storageMessage: string }
+type PublishedContent = { published: Portfolio; base: string; restored?: Draft; storageMessage: string }
 type LoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; content: PublishedContent }
-
-const listFields = new Set(['about', 'goals', 'interests', 'details', 'highlights', 'items', 'description', 'tags', 'palette'])
-
-function canRestoreDraft(value: unknown, normalized: unknown, field = ''): boolean {
-  if (value === normalized) return true
-  if (field === 'type' || field === 'kind' || field === 'schemaVersion') return false
-  if (Array.isArray(normalized)) {
-    if (!Array.isArray(value)) return false
-    // Keep blank list rows and in-progress text even though the export trims them.
-    if (listFields.has(field)) return value.every((item) => typeof item === 'string')
-    return value.length === normalized.length && value.every((item, index) => canRestoreDraft(item, normalized[index]))
-  }
-  if (typeof normalized === 'number') return typeof value === 'number' && Number.isFinite(value)
-  if (normalized === null) return false
-  if (typeof normalized !== 'object') return typeof value === typeof normalized
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const entries = Object.entries(normalized)
-  const raw = value as Record<string, unknown>
-  return Object.keys(raw).length === entries.length
-    && entries.every(([key, item]) => Object.hasOwn(raw, key) && canRestoreDraft(raw[key], item, key))
-}
-
-function readDraft(): { restored?: Draft; storageMessage: string } {
-  try {
-    const stored = localStorage.getItem(DRAFT_KEY)
-    if (stored === null) return { storageMessage: '' }
-    try {
-      const value = JSON.parse(stored)
-      if (!value || typeof value.savedAt !== 'string' || !Number.isFinite(Date.parse(value.savedAt))
-          || !value.data || typeof value.data !== 'object' || Array.isArray(value.data)) {
-        throw new Error('Invalid draft')
-      }
-      const normalized = normalizePortfolio(value.data)
-      const data = canRestoreDraft(value.data, normalized) ? value.data as Portfolio : normalized
-      return { restored: { savedAt: value.savedAt, data }, storageMessage: '' }
-    } catch {
-      return { storageMessage: 'The saved draft could not be read. Showing the published file.' }
-    }
-  } catch {
-    return { storageMessage: 'Local storage is unavailable. Edits are kept in this tab until it closes.' }
-  }
-}
 
 function StudioHeader({ children }: { children?: React.ReactNode }) {
   return <header className="studio-header">
@@ -118,17 +76,6 @@ function ExportPanel({ data, errorCount }: { data: Portfolio; errorCount: number
     fallback.current?.select()
   }, [blocked, manualCopy])
 
-  function download() {
-    const url = URL.createObjectURL(new Blob([serializePortfolio(data)], { type: 'application/json' }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = DATA_FILENAME
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
   async function copy() {
     try {
       await navigator.clipboard.writeText(serializePortfolio(data))
@@ -144,7 +91,7 @@ function ExportPanel({ data, errorCount }: { data: Portfolio; errorCount: number
   return <section className="panel rail-panel" id="export" aria-labelledby="export-heading">
     <h2 id="export-heading">Export & deploy</h2>
     <div className="actions export-actions">
-      <button type="button" className="primary" onClick={download} disabled={blocked} aria-describedby={blocked ? 'export-blocked' : undefined}>
+      <button type="button" className="primary" onClick={() => downloadJson(data, DATA_FILENAME)} disabled={blocked} aria-describedby={blocked ? 'export-blocked' : undefined}>
         Export portfolio.json
       </button>
       <button type="button" onClick={() => void copy()} disabled={blocked} aria-describedby={blocked ? 'export-blocked' : undefined}>Copy JSON</button>
@@ -160,12 +107,12 @@ function ExportPanel({ data, errorCount }: { data: Portfolio; errorCount: number
       <li>Commit and push.</li>
       <li>GitHub Pages rebuilds.</li>
     </ol>
-    <p className="muted">Local drafts are not deployed until then.</p>
+    <p className="muted">Until then your draft stays in this browser. It is removed once the published file matches it.</p>
   </section>
 }
 
 function Studio({ content, onReset }: { content: PublishedContent; onReset: (storageMessage: string) => void }) {
-  const [draft, setDraft] = useState<Draft>(() => content.restored ?? { savedAt: '', data: content.published })
+  const [draft, setDraft] = useState<Draft>(() => content.restored ?? { savedAt: '', data: content.published, base: content.base })
   const [storageMessage, setStorageMessage] = useState(content.storageMessage)
   const [importMessage, setImportMessage] = useState({ text: '', error: false })
   const [section, setSection] = useState<Section>('site')
@@ -179,7 +126,7 @@ function Studio({ content, onReset }: { content: PublishedContent; onReset: (sto
 
   const { data } = draft
   const normalized = useMemo(() => normalizePortfolio(data), [data])
-  const publishedMode = JSON.stringify(content.published) === JSON.stringify(normalized)
+  const publishedMode = sameContent(content.published, normalized)
   const issues = useMemo(() => {
     const live = validatePortfolio(data)
     const exported = validatePortfolio(normalized)
@@ -193,13 +140,9 @@ function Studio({ content, onReset }: { content: PublishedContent; onReset: (sto
   const flush = useCallback(() => {
     window.clearTimeout(timer.current)
     if (!pending.current) return
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(pending.current))
-      pending.current = null
-      setStorageMessage('')
-    } catch {
-      setStorageMessage('Local storage could not save this draft. Export a copy before closing this tab.')
-    }
+    const problem = saveDraft(pending.current)
+    if (!problem) pending.current = null
+    setStorageMessage(problem)
   }, [])
 
   useEffect(() => {
@@ -222,7 +165,7 @@ function Studio({ content, onReset }: { content: PublishedContent; onReset: (sto
   }, [focusRequest])
 
   function edit(value: Portfolio) {
-    const next = { savedAt: new Date().toISOString(), data: value }
+    const next = { savedAt: new Date().toISOString(), data: value, base: content.base }
     setDraft(next)
     pending.current = next
     window.clearTimeout(timer.current)
@@ -238,12 +181,7 @@ function Studio({ content, onReset }: { content: PublishedContent; onReset: (sto
     pending.current = null
     window.clearTimeout(timer.current)
     importRequest.current++
-    try {
-      localStorage.removeItem(DRAFT_KEY)
-      onReset('')
-    } catch {
-      onReset('Local storage could not remove the saved draft. The published file has been reloaded in this tab.')
-    }
+    onReset(discardDraft())
   }
 
   async function importJson(event: ChangeEvent<HTMLInputElement>) {
@@ -361,8 +299,8 @@ function App() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         const published = normalizePortfolio(await response.json())
         if (controller.signal.aborted) return
-        const local = request.reset ? { storageMessage: request.storageMessage } : readDraft()
-        setLoad({ status: 'ready', content: { ...local, published } })
+        const local = request.reset ? { storageMessage: request.storageMessage } : readDraft(published)
+        setLoad({ status: 'ready', content: { ...local, published, base: fingerprint(published) } })
       } catch (error) {
         if (!controller.signal.aborted) {
           setLoad({ status: 'error', message: error instanceof Error ? error.message : 'Request failed' })
@@ -372,6 +310,22 @@ function App() {
     void loadPublished()
     return () => controller.abort()
   }, [request])
+
+  const stale = load.status === 'ready' && load.content.restored && load.content.restored.base !== load.content.base
+    ? { ...load.content, draft: load.content.restored }
+    : null
+
+  if (stale) {
+    const { draft, published, base } = stale
+    const settle = (restored?: Draft) => setLoad({
+      status: 'ready',
+      content: { published, base, restored, storageMessage: restored ? saveDraft(restored) : discardDraft() },
+    })
+    return <main className="studio-shell">
+      <StudioHeader />
+      <StaleDraft draft={draft} published={published} names={sections} onKeep={() => settle({ ...draft, base })} onLoad={() => settle()} />
+    </main>
+  }
 
   return <main className="studio-shell">
     {load.status === 'ready' ? <Studio content={load.content} onReset={(storageMessage) => {

@@ -13,3 +13,4 @@ tasks/
 dist-qa
 .superpowers
 private/
+__pycache__

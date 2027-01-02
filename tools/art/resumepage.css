@@ -1,0 +1,72 @@
+/* The resume's page: one Letter sheet, black on white. */
+@page {
+  size: letter;
+  margin: 0.6in;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #fff;
+  color: #111;
+  font: 9.75pt/1.22 Calibri;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+header {
+  margin-bottom: 6pt;
+  text-align: center;
+}
+
+h1 {
+  font-size: 16pt;
+  line-height: 1.15;
+}
+
+.headline {
+  font-weight: 600;
+}
+
+.contact {
+  white-space: pre;
+}
+
+section {
+  margin-top: 6pt;
+}
+
+h2 {
+  margin-bottom: 3pt;
+  padding-bottom: 1pt;
+  border-bottom: 1px solid #111;
+  font-size: 10pt;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.entry {
+  margin-bottom: 3pt;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12pt;
+}
+
+ul {
+  margin-top: 1pt;
+  padding-left: 14pt;
+}
+
+li {
+  margin-bottom: 1pt;
+}

@@ -1,22 +1,22 @@
-import './draco'
-import { useEffect, useMemo, useRef } from 'react'
+import { use, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
+import { BakedLight } from './bakedLight'
+import { airlockLight } from './HomeSet'
+import { model } from './models'
 import { fx } from './rig'
 import { COCKPIT_MATRIX, COCKPIT_SCREEN, PORTRAIT_MONITOR } from './shots'
 import { updateScreen } from '../ui/screenAnchor'
 import { app, useApp } from '../state/store'
 
-const BASE = import.meta.env.BASE_URL
 const SMALL = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
 const SUFFIX = SMALL ? '_2048' : ''
-const MODEL = `${BASE}models/cockpit.glb`
-const TEX_SUN = `${BASE}textures/cockpit_sun${SUFFIX}.webp`
-const TEX_LAMP = `${BASE}textures/cockpit_lamp${SUFFIX}.webp`
-useGLTF.preload(MODEL)
-useTexture.preload(TEX_SUN)
-useTexture.preload(TEX_LAMP)
+const SIZE = SMALL ? 2048 : 4096
+const MODEL = 'models/cockpit.glb'
+const sun = new BakedLight(`textures/cockpit_sun${SUFFIX}.webp`, SIZE)
+const lamp = new BakedLight(`textures/cockpit_lamp${SUFFIX}.webp`, SIZE)
+/** The pictures of the cockpit's light, and of the light in the room behind the lander's door: that is seen only on the way in. */
+export const cockpitLight = [sun, lamp, airlockLight]
 
 const BAKED_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -41,18 +41,13 @@ const LIGHT_COLORS: Record<string, [number, number, number, number]> = {
 /** Baked rocket cockpit. It sits inside the lander's capsule and replaces the exterior while the visitor is inside. */
 export function CockpitSet() {
   const mode = useApp((s) => s.mode)
-  const gltf = useGLTF(MODEL)
-  const [sun, lamp] = useTexture([TEX_SUN, TEX_LAMP])
+  // (all of them at once, beside the model: a visitor may already be standing at the door)
+  for (const light of cockpitLight) light.unpack()
+  const gltf = use(model(MODEL))
   const size = useThree((s) => s.size)
   const group = useRef<THREE.Group>(null)
 
   const parts = useMemo(() => {
-    for (const t of [sun, lamp]) {
-      t.flipY = false
-      t.colorSpace = THREE.SRGBColorSpace
-      t.anisotropy = 8
-      t.needsUpdate = true
-    }
     const baked = new THREE.ShaderMaterial({
       vertexShader: BAKED_VERT,
       fragmentShader: BAKED_FRAG,
@@ -81,7 +76,8 @@ export function CockpitSet() {
         const src = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material
         const spec = LIGHT_COLORS[src.name]
         if (spec) {
-          const mat = new THREE.MeshBasicMaterial({ color: 0x000000 })
+          // the name stays with the part: React may prepare this twice before it shows it
+          const mat = new THREE.MeshBasicMaterial({ name: src.name, color: 0x000000 })
           mat.toneMapped = false
           m.material = mat
           lights.push({ mat, base: new THREE.Color(spec[0], spec[1], spec[2]), gain: spec[3] })
@@ -89,7 +85,7 @@ export function CockpitSet() {
       }
     })
     return { baked, lights, screen: screen as THREE.Mesh | null, monitor: monitor as THREE.Mesh | null, screenMat: screenMat as THREE.MeshBasicMaterial | null }
-  }, [gltf, sun, lamp])
+  }, [gltf])
 
   useEffect(() => {
     const g = group.current

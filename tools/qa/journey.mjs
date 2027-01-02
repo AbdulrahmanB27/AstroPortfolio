@@ -86,7 +86,7 @@ if (reduced) {
   nameDuringApproach = await nameTop()
   // rapid input during the cinematic must not break anything
   await page.mouse.click(width * 0.5, height * 0.5)
-  await page.mouse.click(width * 0.8, height * 0.5)
+  await page.mouse.click(width * 0.4, height * 0.3)
   await page.keyboard.press('Escape') // skip
 }
 await settle()
@@ -259,6 +259,13 @@ await check('orbit_by_clicking_empty_space', { mode: 'orbit', busy: false })
 // the way home: the old pill is gone, a tip names the way, and the home planet takes you back
 record('no_home_pill_in_orbit', (await page.locator('.backbtn.is-on').count()) === 0)
 const tips = await page.evaluate(() => [...document.querySelectorAll('.hint.is-on, .pindex.is-on .pindex__head em')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none').map((e) => e.textContent.trim().replace(/\s+/g, ' ')))
+if (reduced) {
+  // less motion: the star, the planets and the sky wait for the visitor to do something
+  const sky = () => page.evaluate(() => { const { fx, screenDiscs } = window.__portfolio; return JSON.stringify([fx.time, fx.orbitTime, [...screenDiscs].map(([id, d]) => [id, Math.round(d.x), Math.round(d.y)])]) })
+  const before = await sky()
+  await page.waitForTimeout(2000)
+  record('reduced_motion_stands_still', (await sky()) === before)
+}
 record('orbit_tip_says_how_to_get_back', tips.some((t) => /home/i.test(t)), { tips })
 await page.waitForTimeout(700)
 const homeLabel = await page.evaluate(() => {
@@ -299,7 +306,7 @@ record('address_is_clean_again', !page.url().includes('#'), { url: page.url() })
 await tap(menu('simple'))
 await page.waitForTimeout(500)
 await page.evaluate(() => history.back()) // the browser's Back button (same page, so no load event to wait for)
-await page.waitForTimeout(500)
+await page.waitForFunction(() => !window.__portfolio.app.getState().simple, null, { timeout: 5000 }).catch(() => {})
 await check('browser_back_closes_the_simple_view', { mode: 'home', simple: false })
 
 record('console_errors', errors.length === 0, { errors: errors.slice(0, 5) })

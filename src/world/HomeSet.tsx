@@ -1,24 +1,24 @@
-import './draco'
-import { useEffect, useMemo, useRef } from 'react'
+import { use, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { landerHeading, landerOffset } from './landerPath'
 import { ASTRO_POS, ASTRO_UP, HOME_CENTER, HOME_GLOBE_ORBIT_SCALE, HOME_R, ROCKET_POS, ROCKET_UP, STAR_POS, SYS_Y } from './constants'
 import { fx } from './rig'
+import { BakedLight } from './bakedLight'
 import { findMaterial, makeRegolith, tuneProp } from './materials'
 import { SNOISE } from './glsl'
 import { qa } from '../qa/params'
 import { ROCKET_YAW } from './shots'
+import { HOME_MODELS } from './homeFiles'
+import { model } from './models'
 
-const BASE = import.meta.env.BASE_URL
 /** How much fill the globe's unlit side gets: none from the surface, all of it once the planet is a body in the system view. */
 const GLOBE_NIGHT = { value: 0 }
-export const HOME_ASSETS = [`${BASE}models/home_terrain.glb`, `${BASE}models/home_planet.glb`, `${BASE}models/astronaut.glb`, `${BASE}models/rocket.glb`]
-HOME_ASSETS.forEach((u) => useGLTF.preload(u))
-/** The room behind the lander's door: its own lamps, baked into one picture (tools/blender/build_rocket.py). */
-const AIRLOCK_LIGHT = `${BASE}textures/airlock.webp`
-useTexture.preload(AIRLOCK_LIGHT)
+/**
+ * The room behind the lander's door: its own lamps, baked into one picture (tools/blender/build_rocket.py). The door
+ * opens only on the way into the cockpit, so the picture comes with that (CockpitSet).
+ */
+export const airlockLight = new BakedLight('textures/airlock.webp', 1024)
 const AIRLOCK_GAIN = 1.0
 
 const Y = new THREE.Vector3(0, 1, 0)
@@ -171,11 +171,7 @@ void main(){
 
 // ──────────────────────────────────────────────────────────── set ──
 export function HomeSet() {
-  const terrain = useGLTF(HOME_ASSETS[0])
-  const globe = useGLTF(HOME_ASSETS[1])
-  const astro = useGLTF(HOME_ASSETS[2])
-  const rocket = useGLTF(HOME_ASSETS[3])
-  const airlockLight = useTexture(AIRLOCK_LIGHT)
+  const [terrain, globe, astro, rocket] = HOME_MODELS.map(model).map((m) => use(m))
 
   const near = useRef<THREE.Group>(null)
   const globeRef = useRef<THREE.Group>(null)
@@ -284,10 +280,6 @@ void main(){
     // or shadow of the scene reaches it, so it is drawn unlit and only its brightness is driven.
     const airlock = rocket.scene.getObjectByName('Airlock') as THREE.Mesh | undefined
     if (airlock) {
-      airlockLight.flipY = false
-      airlockLight.colorSpace = THREE.SRGBColorSpace
-      airlockLight.anisotropy = 8
-      airlockLight.needsUpdate = true
       const lamps = new THREE.MeshBasicMaterial({ map: airlockLight, color: '#000000' })
       airlock.material = lamps
       airlock.castShadow = false
@@ -305,7 +297,7 @@ void main(){
       }
     }
     homeRefs.astronaut = astro.scene
-  }, [terrain, globe, astro, rocket, airlockLight])
+  }, [terrain, globe, astro, rocket])
 
   useFrame(({ camera }) => {
     const dist = camera.position.length()

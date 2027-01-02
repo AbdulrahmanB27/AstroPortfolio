@@ -18,10 +18,10 @@
     "role": "Software Developer · Mechanical Engineering at Penn State",
     "tagline": "I build apps and games. I’m looking for a software engineering internship.",
     "location": "Pennsylvania, USA",
-    "coordinates": "40.7934° N · 77.8600° W",
+    "coordinates": "",
     "about": [
       "I study mechanical engineering at Penn State. I built PrayerLock to help me put my phone down at prayer time and MyKitchen to help my family decide what to cook. I also make games, including SHIELDS, a downhill race on rocket-powered shields.",
-      "I write product requirements, direct AI coding agents, test the results and follow bugs through to a fix. For Sweet Moment, that included working out how a chocolate shop could keep its storefront online for free between seasons.",
+      "I write product requirements, direct AI coding agents, test the results and follow bugs through to a fix. For Sweet Moment, that included working out how a chocolate business could keep its site online for free between seasons.",
       "I like building things I can hold, too. My team’s cardboard chair folded fastest and held the most weight in our engineering design class. In high school, I designed and built our VEX robot from leftover parts.",
       "I’m fluent in English and Arabic."
     ],
@@ -55,16 +55,6 @@
   ],
   "experience": [
     {
-      "id": "aseel-hackathon",
-      "title": "Participant",
-      "org": "Aseel Hackathon",
-      "start": "2026",
-      "end": "",
-      "summary": "",
-      "highlights": [],
-      "placeholder": false
-    },
-    {
       "id": "cardboard-chair",
       "title": "Folding cardboard chair",
       "org": "Engineering design course, Penn State",
@@ -85,7 +75,7 @@
       "end": "",
       "summary": "",
       "highlights": [
-        "Shipped a custom e-commerce store for a chocolate business, live at sweetmomentchocolate.com: catalog, cart, Stripe checkout and an admin CMS.",
+        "Built an online store for a chocolate business, with a catalog, a cart, Stripe checkout and an admin CMS. It took dozens of orders and is now paused.",
         "Wrote the requirements, directed AI coding agents through the build and tested every flow through launch.",
         "Added a static export that snapshots the store into a free GitHub Pages site, for backups and the off-season."
       ],
@@ -124,7 +114,7 @@
       "end": "",
       "summary": "",
       "highlights": [
-        "Shadowed the Director of Distribution Engineering through his day-to-day work.",
+        "Spent two weeks shadowing the Director of Distribution Engineering through his day-to-day work.",
         "Saw how the utility responded to an emergency outage after a storm damaged an electrical substation."
       ],
       "placeholder": false
@@ -202,8 +192,8 @@
   ],
   "resume": {
     "pdf": "resume/Bahjat_Abdulrahman_Resume.pdf",
-    "updated": "2026-12",
-    "summary": "Engineering student who ships software by directing AI coding agents: an Android app on Google Play, a live online store and a desktop planner with 600+ tests."
+    "updated": "2027-01",
+    "summary": "Engineering student who ships software by directing AI coding agents: an Android app on Google Play, a desktop planner with 600+ tests and an online store that took dozens of orders."
   },
   "contact": {
     "email": "abodybahjat@gmail.com",
@@ -288,7 +278,7 @@
       "category": "E-commerce",
       "year": "2024",
       "role": "Freelance web developer",
-      "summary": "I added a static export so a chocolate shop could keep its site online for free off-season.",
+      "summary": "I built an online store for a chocolate business. It took dozens of orders and is now paused.",
       "description": [
         "The owner needed a catalog, a cart and Stripe checkout during the season. Paying for a server year-round made less sense.",
         "I designed an export that saves a copy of the storefront to host on GitHub Pages. The owner can also use it as a backup.",
@@ -323,7 +313,7 @@
           "kind": "live"
         },
         {
-          "label": "View the code",
+          "label": "View the static export",
           "url": "https://github.com/AbdulrahmanB27/SweetMoment",
           "kind": "repo"
         }
@@ -351,7 +341,7 @@
       "category": "Desktop app",
       "year": "2026",
       "role": "",
-      "summary": "A desktop planner you can walk into. Open the calendar on the wall or your tasks on the desk.",
+      "summary": "A desktop planner you can walk into, with a calendar on the wall and tasks on the desk. Over 600 tests.",
       "description": [
         "I wanted the planner to work without an account. Each device stores its own data and can sync changes with others on the same network after time offline.",
         "The rooms run as Windows live wallpapers. A browser extension shares the same data. The seven tools can also run independently.",
@@ -441,7 +431,7 @@
           "kind": "live"
         }
       ],
-      "featured": true,
+      "featured": false,
       "placeholder": false,
       "planet": {
         "type": "ice",
@@ -464,7 +454,7 @@
       "category": "Trading system",
       "year": "2026",
       "role": "",
-      "summary": "A paper trading system that checks every proposed order against the same risk rules.",
+      "summary": "A paper trading system that checks every proposed order against the same risk rules. Over 800 tests.",
       "description": [
         "I separated trade proposals from execution. Orders from the desktop app, Discord and TradingView all go through the same risk manager.",
         "The system logs each signal, decision and fill so I can review a day and test changes in a sandbox.",
@@ -515,7 +505,7 @@
       "category": "Student tool",
       "year": "2026",
       "role": "",
-      "summary": "A seat tracker that alerts Penn State students when a class opens up.",
+      "summary": "A class tracker that alerts Penn State students within minutes of a seat opening. It has 115 tests.",
       "description": [
         "I built AutoEnroller for myself and a few friends. It checks public listings without a login. Students can also sign in through LionPATH to monitor their cart and opt into automatic enrollment.",
         "I directed AI coding agents to build the Python app, which has 115 tests. It runs on Windows and macOS without a separate Python installation."

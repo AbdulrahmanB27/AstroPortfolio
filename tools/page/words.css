@@ -1,0 +1,42 @@
+/* The portfolio as plain words: for a browser without JavaScript, and for one the site's own files will not
+   load in. It stands alone in index.html, so it can count on nothing else having arrived. */
+#root {
+  display: none;
+}
+.words {
+  box-sizing: border-box;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: clamp(28px, 7vh, 76px) 22px;
+}
+.words h1 {
+  margin: 0;
+  font: 400 clamp(17px, 2.2vw + 9px, 27px) / 1.5 var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.words h2 {
+  margin: 3em 0 0;
+  padding-bottom: 0.9em;
+  border-bottom: 1px solid var(--line-strong);
+  font: 400 13px / 1.5 var(--font-display);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+.words h3 {
+  margin: 1.7em 0 0;
+  font-size: 17px;
+}
+.words p {
+  margin: 0.45em 0 0;
+  color: rgba(236, 231, 220, 0.86);
+}
+.words a {
+  margin-right: 1.3em;
+  color: var(--amber);
+  text-underline-offset: 0.25em;
+}
+.words .words__note {
+  margin: 0 0 2.4em;
+  color: var(--ink-dim);
+}

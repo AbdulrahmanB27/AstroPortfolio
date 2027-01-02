@@ -1,23 +1,28 @@
-import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Chrome } from './ui/Chrome'
 import { useApp, app } from './state/store'
 import { loadPortfolio } from './content/load'
 import { activeTimeline, director } from './state/director'
+import { retitle, watchAddress } from './state/places'
 import { useKeys } from './state/useKeys'
+import { watchLoading } from './state/watch'
 import { qa } from './qa/params'
 import { fx, rig } from './world/rig'
-import { systemRefs } from './world/orbits'
+import { layoutSystem, systemRefs } from './world/orbits'
+import { useParts } from './world/parts'
 import { screenDiscs } from './ui/labels'
+import { NOT_LOADED, page } from './ui/firstScreen'
 
 // The 3D scene (its libraries, models and textures) is a download of its own. It starts at once for a visitor
 // who arrives on the scene, and not before 3D is asked for by one who arrives on the plain page.
-const loadWorld = () => import('./world/World')
+// (If one of its files is gone, the page may already be loading again for a newer one: then nothing more happens here.)
+const loadWorld = () => import('./world/World').then((m) => m ?? new Promise<never>(() => {}))
 const World = lazy(() => loadWorld().then((m) => ({ default: m.World })))
 if (!app().simple) void loadWorld().catch(() => undefined)
 
 // Test handle for automated QA (dev server and ?view= test states only; never a privileged API).
 if (import.meta.env.DEV || import.meta.env.VITE_QA === '1' || qa.view !== null) {
-  ;(window as unknown as Record<string, unknown>).__portfolio = { app: useApp, director, fx, rig, systemRefs, screenDiscs, timeline: activeTimeline }
+  ;(window as unknown as Record<string, unknown>).__portfolio = { app: useApp, director, fx, rig, systemRefs, screenDiscs, parts: useParts, timeline: activeTimeline }
 }
 
 /**
@@ -30,7 +35,7 @@ class SceneGuard extends Component<{ children: ReactNode }, { failed: boolean }>
     return { failed: true }
   }
   componentDidCatch() {
-    director.without3d()
+    if (!page?.reloading) director.without3d()
   }
   render() {
     return this.state.failed ? null : this.props.children
@@ -46,31 +51,33 @@ export function App() {
   const booted = useRef(false)
   useKeys()
 
-  useEffect(() => {
-    if (!simple) setSceneWanted(true)
+  useLayoutEffect(() => {
+    if (simple) return
+    setSceneWanted(true)
+    // the first screen was kept back from a visitor who arrived on the plain page
+    document.documentElement.classList.remove('is-plain')
   }, [simple])
+
+  useEffect(watchLoading, [])
 
   useEffect(() => {
     let alive = true
     loadPortfolio()
       .then(({ data, draft }) => {
         if (!alive) return
-        document.title = data.site.title || document.title
+        systemRefs.layout = layoutSystem(data.projects)
         app().set({ content: data, draftPreview: draft, gridOn: data.site.settings.grid.enabled })
+        retitle()
       })
-      .catch((e: unknown) => alive && app().set({ contentError: e instanceof Error ? e.message : 'Could not load content' }))
+      .catch(() => alive && page?.words(NOT_LOADED))
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     const onMq = () => app().set({ reducedMotion: mq.matches })
     mq.addEventListener('change', onMq)
-    // the plain page follows the address bar, so Back closes it and Forward reopens it
-    const onAddress = () => director.setSimple(window.location.hash === '#simple')
-    window.addEventListener('popstate', onAddress)
-    window.addEventListener('hashchange', onAddress)
+    const unwatch = watchAddress((address, layer) => director.follow(address, layer === 'resume'))
     return () => {
       alive = false
       mq.removeEventListener('change', onMq)
-      window.removeEventListener('popstate', onAddress)
-      window.removeEventListener('hashchange', onAddress)
+      unwatch()
     }
   }, [])
 

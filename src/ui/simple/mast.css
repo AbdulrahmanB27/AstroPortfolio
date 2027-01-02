@@ -178,12 +178,28 @@
   margin: clamp(12px, 1.9svh, 18px) 0 0;
   font-family: var(--font-label);
   font-weight: 400;
-  /* one line beside the astronaut on a laptop and up; a longer role, or a narrower window, takes two */
-  font-size: clamp(11.5px, 0.6vw + 3.6px, 15px);
+  /* a line for each part of it beside the astronaut; in a wide window they share one */
+  font-size: clamp(13px, 0.5vw + 6.4px, 16px);
   line-height: 1.5;
-  letter-spacing: 0.22em;
-  text-wrap: balance;
+  letter-spacing: 0.15em;
   color: rgba(236, 231, 220, 0.88);
+}
+/* The point between two parts stands before the second, in a margin that is cut away: so a line never begins or
+   ends on one. */
+.mast__role > span {
+  margin-left: -1.3em;
+  clip-path: inset(0 0 0 1.3em);
+}
+.mast__role em {
+  position: relative;
+  display: inline-block;
+  padding-left: 1.3em;
+  font-style: normal;
+}
+.mast__role em::before {
+  content: '·';
+  position: absolute;
+  left: 0.3em;
 }
 .mast__role::before {
   content: '/';
@@ -212,7 +228,7 @@
   margin: clamp(18px, 3.2svh, 32px) 0 0 7px;
 }
 
-/* ── the rule under the header: what this is, and where on the map ── */
+/* ── the rule under the header: the degree, and when it is finished ── */
 .strip {
   display: flex;
   align-items: center;
@@ -239,17 +255,25 @@
   margin-right: 1.2em;
   color: var(--ink-faint);
 }
-/* a phone has no room for the spaced-out line: it is set closer, and the rule ends at the coordinates */
-@media (max-width: 479px) {
+.strip em {
+  font-style: normal;
+}
+/* a phone has no room for the spaced-out line: it is set closer, says no more than the two facts, and the rule
+   ends at the date */
+@media (max-width: 599px) {
   .strip {
     gap: 10px;
-    font-size: 10px;
-    letter-spacing: 0.14em;
+    font-size: 11px;
+    letter-spacing: 0.09em;
   }
+  .strip span:first-child::before,
+  .strip em,
   .strip i:last-child {
     display: none;
   }
-  /* the two buttons stand one over the other here: they are made one width */
+}
+/* the two buttons stand one over the other on a phone: they are made one width */
+@media (max-width: 479px) {
   .mast__actions {
     display: grid;
     justify-content: start;
@@ -265,7 +289,8 @@
     --band: clamp(220px, 34svh, 360px);
     --ground-h: calc(var(--band) * 0.72);
     --sun-top: 12px;
-    --astro-x: 30vw;
+    /* further along in a low, wide window (a phone on its side), where the ridge would end before the window */
+    --astro-x: max(30vw, calc(100vw - var(--ground-w) * 0.77));
     --col: calc(100vw - var(--edge) * 2);
     --clear: var(--col);
     /* the star fills the band from side to side, so the band starts under the bar: no link stands on it */
@@ -274,7 +299,8 @@
     padding: 0 0 26px;
   }
   .mast__role {
-    font-size: clamp(11.5px, 2vw + 3.6px, 13.5px);
+    font-size: clamp(12.5px, 0.8vw + 10px, 15px);
+    letter-spacing: clamp(0.02em, 2.2vw - 6.6px, 0.15em);
   }
   .mast__art {
     position: relative;
@@ -288,5 +314,44 @@
   }
   .mast__actions {
     margin-left: 6px;
+  }
+}
+
+/* ── a phone on its side: too low for a band with the name under it, wide enough for the name beside the star ── */
+@media (min-width: 640px) and (max-width: 899px) and (max-height: 480px) {
+  .mast {
+    --mast-h: max(calc(100svh - var(--bar) - 8px), 300px);
+    --ground-h: calc(var(--mast-h) * 0.66);
+    /* clear of the buttons, whose reach is measured (Hero.tsx) */
+    --astro-x: max(58vw, calc(var(--edge) + var(--reach, 330px) + var(--ground-w) * 0.0955 + 14px));
+    --clear: calc(var(--astro-x) - var(--ground-w) * 0.0955 - var(--edge) - 12px);
+    --col: var(--clear);
+    min-height: var(--mast-h);
+    padding: 14px 0 10px;
+  }
+  .mast__art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    height: auto;
+  }
+  .mast__id {
+    margin-top: 0;
+  }
+  .mast__role {
+    margin-top: 10px;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+  }
+  .mast__tagline {
+    font-size: 16px;
+  }
+  .mast__actions {
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .mast__actions .slant {
+    padding-inline: 16px;
   }
 }
