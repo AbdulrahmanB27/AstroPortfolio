@@ -306,7 +306,7 @@ record('address_is_clean_again', !page.url().includes('#'), { url: page.url() })
 await tap(menu('simple'))
 await page.waitForTimeout(500)
 await page.evaluate(() => history.back()) // the browser's Back button (same page, so no load event to wait for)
-await page.waitForTimeout(500)
+await page.waitForFunction(() => !window.__portfolio.app.getState().simple, null, { timeout: 5000 }).catch(() => {})
 await check('browser_back_closes_the_simple_view', { mode: 'home', simple: false })
 
 record('console_errors', errors.length === 0, { errors: errors.slice(0, 5) })

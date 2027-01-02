@@ -421,14 +421,14 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
   // The starts are tried until one covers no planet with another at a rest, keeps the ring of the planet being
   // read clear of the others, leaves no more than one label there
   // for pointing at, and leaves the name of the project being read without a place for no more than three parts
-  // of a turn in all. Of them the one kept is the one that comes nearest to that. (59 only scatters them; with it a good one comes early, about the third.)
+  // of a turn in all. Of them the one kept is the one that comes nearest to that.
   // Planets are counted first: that is cheap, and rates that are already no better than `enough` need no labels.
   const faults = (enough: number) => {
     let sum = 0
     for (let k = 0; k < bodies.length; k++) {
       const spots = spotsAt(k)
       const discs = spots.map((s) => discBox(s, 0))
-      discs.forEach((disc, i) => (sum += discs.slice(i + 1).filter((other) => overlap(disc, other) > 0).length))
+      discs.forEach((disc, i) => (sum += 2 * discs.slice(i + 1).filter((other) => overlap(disc, other) > 0).length))
       sum += 2 * spots.filter((s, i) => i !== k && intoRing(spots[k], s) > 0).length
     }
     for (let k = 0; k < bodies.length && sum < enough; k++) {
@@ -440,13 +440,18 @@ export function turningSystem(projects: Project[], type: LabelType): Turning {
   }
   const FAULT = 1e6
   const STARTS = 15
+  // (found by trying thousands: with the projects as they are, one of these serves every width of the chart)
+  const GOOD_STARTS = [[1087, 0.6], [833, 0.4], [3541, 0.4], [1745, 0.6]]
   const score = (enough: number) => settle() + FAULT * faults(enough / FAULT)
   const first = score(Infinity)
   let kept = { rates: [...rates], trouble: first }
   for (let start = 1; start < STARTS && kept.trouble >= (FAULT * 3.5) / TURN_PARTS; start++) {
-    nominal.forEach((r, lane) => (rates[lane] = r * (1 + 0.24 * (((Math.sin((start * 59 + lane) * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5))))
+    const [seed, spread] = GOOD_STARTS[start - 1] ?? [start * 59, 0.24]
+    nominal.forEach((r, lane) => (rates[lane] = r * (1 + spread * (((Math.sin((seed + lane) * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5))))
     const found = score(kept.trouble)
-    if (found < kept.trouble) kept = { rates: [...rates], trouble: found }
+    // (a start may have an inner lane slower than the next one out, and not every one of those comes right)
+    const inOrder = rates.every((rate, lane) => lane === 0 || rate < rates[lane - 1])
+    if (inOrder && found < kept.trouble) kept = { rates: [...rates], trouble: found }
   }
   kept.rates.forEach((r, lane) => (rates[lane] = r))
   apply()

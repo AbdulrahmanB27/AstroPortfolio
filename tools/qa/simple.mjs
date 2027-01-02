@@ -542,6 +542,7 @@ for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : S
     await page.waitForTimeout(350)
     const sunk = await sunAt()
     check(`${tag}: the star sinks as the page is scrolled and holds still when it is not`, still === rest && sunk - rest >= 30 && sunk - rest <= 70, `at rest ${rest}px, after 200px of scroll ${sunk}px`)
+    await page.waitForFunction(() => !/, 0(\.\d+)?\)$/.test(getComputedStyle(document.querySelector('.simple__bar')).backgroundColor), null, { timeout: 4000 }).catch(() => {})
     const barGround = await page.evaluate(() => getComputedStyle(document.querySelector('.simple__bar')).backgroundColor)
     check(`${tag}: once the page has scrolled the bar is solid`, opacityOf(barGround) === 1, barGround)
   }

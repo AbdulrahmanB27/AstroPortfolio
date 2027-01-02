@@ -100,10 +100,14 @@ test('nothing stands over the name of a published project while it is read', () 
   }
 })
 
-test('no planet of the published projects stands in the ring round the one being read', () => {
-  for (const width of [540, 548, 578, 617, 722, 774]) {
-    rests(turningSystem(published.projects, labelType(width))).forEach((spots, k) =>
-      expect(spots.filter((s, i) => i !== k && intoRing(spots[k], s) > 0).map((s) => s.project.title), `${width} px wide, at project ${k + 1}`).toEqual([]),
-    )
+test('no planet of the published projects touches another or the ring round the one being read, and all but one are named', () => {
+  for (const width of [540, 548, 560, 578, 600, 617, 650, 690, 722, 750, 774]) {
+    rests(turningSystem(published.projects, labelType(width))).forEach((spots, k) => {
+      const where = `${width} px wide, at project ${k + 1}`
+      const discs = spots.map((s) => discBox(s, 0))
+      expect(discs.flatMap((a, i) => discs.slice(i + 1).filter((b) => overlap(a, b) > 0)).length, where).toBe(0)
+      expect(spots.filter((s) => !s.shown).length, where).toBeLessThanOrEqual(1)
+      expect(spots.filter((s, i) => i !== k && intoRing(spots[k], s) > 0).map((s) => s.project.title), where).toEqual([])
+    })
   }
 })
