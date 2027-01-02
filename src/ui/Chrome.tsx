@@ -6,6 +6,7 @@ import { ProjectPanel } from './ProjectPanel'
 import { OrbitHud } from './OrbitHud'
 import { SimpleView } from './simple/SimpleView'
 import { ResumePreview } from './ResumePreview'
+import { PrintPage } from './PrintPage'
 import { qa } from '../qa/params'
 
 /** What the way to the plain page is called wherever the 3D site offers it. */
@@ -153,68 +154,6 @@ function DraftBadge() {
   return <div className="draft-badge">Previewing a local draft — not the published content</div>
 }
 
-const real = (t: string) => !/^placeholder/i.test(t.trim())
-
-/** Hidden on screen. When the visitor prints (Resume → Print / save as PDF) this is the page they get. */
-function PrintResume() {
-  const c = useApp((s) => s.content)
-  if (!c) return null
-  const projects = c.projects.filter((p) => !p.placeholder)
-  return (
-    <article className="print-resume" aria-hidden="true">
-      <h1>{c.profile.name}</h1>
-      <p className="pr-role">{c.profile.role}</p>
-      <p className="pr-contact">{[c.contact.email, ...c.contact.links.map((l) => l.url)].filter(Boolean).join('  ·  ')}</p>
-      {c.resume.summary && <p>{c.resume.summary}</p>}
-      {c.education.length > 0 && <h2>Education</h2>}
-      {c.education.map((e) => (
-        <section key={e.id}>
-          <h3>
-            {e.school}
-            {[e.start, e.end].filter(Boolean).length > 0 && <span>{[e.start, e.end].filter(Boolean).join(' – ')}</span>}
-          </h3>
-          <p>{e.degree}</p>
-          {e.details.filter(real).map((x) => (
-            <p key={x}>{x}</p>
-          ))}
-        </section>
-      ))}
-      {c.experience.length > 0 && <h2>Experience</h2>}
-      {c.experience.map((e) => (
-        <section key={e.id}>
-          <h3>
-            {e.title} — {e.org}
-            {[e.start, e.end].filter(Boolean).length > 0 && <span>{[e.start, e.end].filter(Boolean).join(' – ')}</span>}
-          </h3>
-          {e.summary && <p>{e.summary}</p>}
-          <ul>
-            {e.highlights.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      {projects.length > 0 && <h2>Projects</h2>}
-      {projects.map((p) => (
-        <section key={p.id}>
-          <h3>
-            {p.title}
-            {p.year && <span>{p.year}</span>}
-          </h3>
-          <p>{p.summary}</p>
-          {p.links[0] && <p>{p.links[0].url}</p>}
-        </section>
-      ))}
-      {c.skills.length > 0 && <h2>Skills</h2>}
-      {c.skills.map((g) => (
-        <p key={g.id}>
-          <strong>{g.group}:</strong> {g.items.join(', ')}
-        </p>
-      ))}
-    </article>
-  )
-}
-
 export function Chrome() {
   if (qa.bare) return <div id="veil" className="veil" />
   return (
@@ -228,7 +167,7 @@ export function Chrome() {
       <Skip />
       <Toast />
       <DraftBadge />
-      <PrintResume />
+      <PrintPage />
       <Loader />
       <SimpleView />
       <ResumePreview />

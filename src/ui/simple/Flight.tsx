@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Portfolio } from '../../content/schema'
+import { Stops } from './Stops'
 import { addRail } from './useScrollFx'
 
 type Job = Portfolio['experience'][number]
@@ -80,6 +81,7 @@ export function Flight({ jobs, head }: { jobs: Job[]; head: ReactNode }) {
   )
   return (
     <div className="flight" ref={track} style={{ '--legs': legs } as CSSProperties}>
+      <Stops names={jobs.map((e) => e.id)} />
       <div className="flight__stage" ref={stage}>
         {head}
         <div className="flight__sky">

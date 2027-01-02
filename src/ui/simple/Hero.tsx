@@ -114,7 +114,12 @@ export function Hero({ c, onProjects }: { c: Portfolio; onProjects: () => void }
         </h1>
         <i className="mast__room" />
         <div className="mast__say">
-          <p className="mast__role">{p.role}</p>
+          <p className="mast__role">
+            {/* each part of it is its own piece, so a line breaks between two of them and never inside one */}
+            <span>
+              {p.role.split(/\s*·\s*/).flatMap((part, i) => [i > 0 && ' ', <em key={part}>{part}</em>])}
+            </span>
+          </p>
           {p.tagline && <p className="mast__tagline">{p.tagline}</p>}
           <div className="mast__actions">
             {resume && (

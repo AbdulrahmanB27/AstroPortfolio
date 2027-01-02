@@ -29,8 +29,10 @@
   border-radius: 50%;
   pointer-events: none;
 }
-.gallery__expand:hover svg {
-  color: var(--amber);
+@media (hover: hover) {
+  .gallery__expand:hover svg {
+    color: var(--amber);
+  }
 }
 .gallery__controls {
   display: grid;
@@ -50,8 +52,13 @@
   font: 24px/1 var(--font-ui);
   cursor: pointer;
 }
-.gallery__controls button:is(:hover, :focus-visible) {
+.gallery__controls button:focus-visible {
   border-color: var(--amber);
+}
+@media (hover: hover) {
+  .gallery__controls button:hover {
+    border-color: var(--amber);
+  }
 }
 .gallery__caption {
   display: block;

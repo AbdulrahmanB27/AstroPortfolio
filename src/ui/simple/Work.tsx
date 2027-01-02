@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useApp } from '../../state/store'
+import { assetUrl } from '../../content/load'
 import { isSafeAsset, isSafeLink, type Project } from '../../content/schema'
-import { CHART, DOCKED_GROWS, chartSystem, labelType, turningAt, turningSystem, type Side } from '../systemChart'
+import { CHART, DOCKED_GROWS, chartSystem, labelLines, labelType, turnPart, turningAt, turningSystem, type NamePlace, type Side } from '../systemChart'
 import { Planet } from './Planet'
 import { ProjectGallery } from '../ProjectGallery'
+import { wantsLightGround } from '../pictureGround'
+import { Stops } from './Stops'
 import { addRail } from './useScrollFx'
 
 /** Type, year and role. Each is its own piece, so a narrow line breaks between them and never inside one. */
@@ -17,6 +20,8 @@ interface ChartItem {
   /** diameter of its disc, in the chart's units */
   d: number
   side: Side
+  /** how far off its planet it stands, in em, where that is further than the stylesheet has it */
+  gap?: number
   /** a label with no clear place shows only while its planet is pointed at */
   shown: boolean
   /** no room for its second line */
@@ -53,8 +58,13 @@ function SystemChart({ rings, items, picked, onPick, turning = false, moved }: {
                 <span className="chart__body">
                   <Planet spec={p.planet} size={`${(it.d / CHART.w) * 100}cqw`} />
                 </span>
-                <span className={`chart__label${it.shown ? '' : ' is-crowded'}${it.short ? ' is-short' : ''}`} data-side={it.side}>
-                  <b>{p.title}</b>
+                {/* a name that changes sides is a new one: it comes in there, it does not jump */}
+                <span key={`${it.side}${it.gap ?? ''}`} className={`chart__label${it.shown ? '' : ' is-crowded'}${it.short ? ' is-short' : ''}`} data-side={it.side} style={it.gap ? ({ '--gap': `${it.gap}em` } as CSSProperties) : undefined}>
+                  <b>
+                    {labelLines(p.title).map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </b>
                   {p.category && <i>{p.category}</i>}
                 </span>
               </button>
@@ -76,7 +86,10 @@ function useLabelType() {
   useLayoutEffect(() => {
     const el = chart.current
     if (!el) return
-    const read = () => setWidth(Math.floor(el.clientWidth / 20) * 20)
+    const read = () => {
+      // (it has no width while the page is being printed)
+      if (el.clientWidth) setWidth(Math.floor(el.clientWidth / 20) * 20)
+    }
     read()
     const watch = new ResizeObserver(read)
     watch.observe(el)
@@ -85,20 +98,30 @@ function useLabelType() {
   return [chart, useMemo(() => (width > 0 ? labelType(width) : null), [width])] as const
 }
 
+/** how long an arrow's move is under way, in ms: pressed again within it, the arrow goes on from where it was going */
+const STEP_TAKES = 700
+
 /** Under the chart: what to do, and the arrows from one project to the next. */
-function ChartFoot({ hint, at, count, onStep }: { hint: string; at: number; count: number; onStep: (by: number) => void }) {
+function ChartFoot({ hint, at, count, onGo }: { hint: string; at: number; count: number; onGo: (index: number) => void }) {
+  const aim = useRef({ index: 0, until: 0 })
+  const step = (by: number) => {
+    const from = performance.now() < aim.current.until ? aim.current.index : at
+    const index = Math.min(count - 1, Math.max(0, from + by))
+    aim.current = { index, until: performance.now() + STEP_TAKES }
+    onGo(index)
+  }
   return (
     <div className="chart__foot">
       <p className="chart__hint">{hint}</p>
       {count > 1 && (
         <div className="pcard__step">
-          <button type="button" aria-label="Previous project" disabled={at === 0} onClick={() => onStep(-1)}>
+          <button type="button" aria-label="Previous project" disabled={at === 0} onClick={() => step(-1)}>
             <span aria-hidden="true">‹</span>
           </button>
           <span aria-live="polite">
             {two(at + 1)} / {two(count)}
           </span>
-          <button type="button" aria-label="Next project" disabled={at === count - 1} onClick={() => onStep(1)}>
+          <button type="button" aria-label="Next project" disabled={at === count - 1} onClick={() => step(1)}>
             <span aria-hidden="true">›</span>
           </button>
         </div>
@@ -175,7 +198,7 @@ const Details = ({ p }: { p: Project }) =>
 /** One project beside the chart: its number, title, what it is and where to see it; its picture and tools. */
 function Panel({ p, n, count, reading, wanted, ref }: { p: Project; n: number; count: number; reading: boolean; wanted?: boolean; ref?: (el: HTMLElement | null) => void }) {
   return (
-    <article ref={ref} className={`pcard pcard--panel${reading ? ' is-reading' : ''}`} data-project={p.id} aria-labelledby={`simple-project-${p.id}-h`}>
+    <article ref={ref} className={`pcard pcard--panel${reading ? ' is-reading' : ''}`} data-project={p.id} data-place={p.id} aria-labelledby={`simple-project-${p.id}-h`}>
       <div className="pcard__text">
         <p className="pcard__count" aria-hidden="true">
           {two(n)} / {two(count)}
@@ -206,7 +229,8 @@ function eased(clock: number) {
  * Wide windows. The chart and one project's panel hold still under the heading while the page scrolls, and
  * the scroll is the system's clock: every planet runs along its lane, and each project's planet comes round
  * to the reading line in turn. There it is ringed and its panel is shown. Between two projects the system
- * turns and the panels change over; at a project it rests, and the planets are labelled.
+ * turns and the panels change over, and only the planet being read keeps its name; at a project it rests, and
+ * the planets are all labelled.
  * A planet, the arrows, or the Tab key go to a project. Every project is in the page in full.
  */
 function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNode }) {
@@ -214,7 +238,9 @@ function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNod
   // planned once the chart's width is known, which is before the first paint
   const system = useMemo(() => (type ? turningSystem(projects, type) : null), [projects, type])
   const [at, setAt] = useState(0)
-  const [turning, setTurning] = useState(false)
+  // While the system turns, where the name of the project being read stands: null where no side of its planet is
+  // clear, and undefined at rest. A place is kept through many frames, so the chart is seldom drawn again.
+  const [place, setPlace] = useState<NamePlace | null>()
   // a picture is fetched once its project is the next one or the one before
   const [reached, setReached] = useState(1)
   const track = useRef<HTMLDivElement>(null)
@@ -236,7 +262,7 @@ function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNod
     let clock = 0
     let drawn = -1
     let shown = -1
-    let wasTurning = false
+    let placed: NamePlace | null | undefined
     return addRail({
       read() {
         // the scene is held at the top of its track, so how far it has been carried down the track is how
@@ -268,9 +294,10 @@ function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNod
           setAt(nearest)
           setReached((was) => Math.max(was, nearest + 1))
         }
-        if ((now !== nearest) !== wasTurning) {
-          wasTurning = now !== nearest
-          setTurning(wasTurning)
+        const clear = now === nearest ? undefined : system.names[nearest][turnPart(nearest, now)]
+        if (clear !== placed) {
+          placed = clear
+          setPlace(clear)
         }
       },
     })
@@ -287,16 +314,42 @@ function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNod
     const heldAt = root.getBoundingClientRect().top + parseFloat(getComputedStyle(held).top)
     root.scrollTo({ top: root.scrollTop + outer.top - heldAt + (travel * index) / last, behavior: smooth && !useApp.getState().reducedMotion ? 'smooth' : 'auto' })
   }
-  const items: ChartItem[] = system ? system.bodies.map((b, i) => ({ project: b.project, lane: b.lane, d: b.d, ...system.labels[at][i] })) : []
+  const items: ChartItem[] = system
+    ? system.bodies.map((b, i) => {
+        const item = { project: b.project, lane: b.lane, d: b.d, ...system.labels[at][i] }
+        // the name of the planet being read goes with it, to whichever side of it is clear
+        return i === at && place !== undefined ? { ...item, ...place, shown: place !== null } : item
+      })
+    : []
+
+  // the panels change only when another project is up, not each time a name changes sides
+  const articles = useMemo(
+    () =>
+      projects.map((p, i) => (
+        <Panel
+          key={p.id}
+          p={p}
+          n={i + 1}
+          count={projects.length}
+          reading={i === at}
+          wanted={i <= reached}
+          ref={(el) => {
+            panels.current[i] = el
+          }}
+        />
+      )),
+    [projects, at, reached],
+  )
 
   return (
     <div className="orbit" ref={track} style={{ '--steps': last, '--held-past': `${HELD_PAST_LAST}px` } as CSSProperties}>
+      <Stops names={projects.map((p) => p.id)} />
       <div className="orbit__stage" ref={stage}>
         {head}
         <div className="orbit__scene">
           <nav className="chart" ref={chart} aria-label="Projects, as planets round the star">
-            <SystemChart rings={system?.rings ?? []} items={items} picked={projects[at].id} onPick={(id) => goTo(projects.findIndex((p) => p.id === id))} turning={turning} moved={moved} />
-            <ChartFoot hint="Scroll to turn the system, or pick a planet" at={at} count={projects.length} onStep={(by) => goTo(Math.min(last, Math.max(0, at + by)))} />
+            <SystemChart rings={system?.rings ?? []} items={items} picked={projects[at].id} onPick={(id) => goTo(projects.findIndex((p) => p.id === id))} turning={place !== undefined} moved={moved} />
+            <ChartFoot hint="Scroll to turn the system, or pick a planet" at={at} count={projects.length} onGo={goTo} />
           </nav>
           {/* a link reached with the Tab key brings its own project round */}
           <div
@@ -306,19 +359,7 @@ function ProjectsOrbit({ projects, head }: { projects: Project[]; head: ReactNod
               if (index >= 0 && index !== at) goTo(index, false)
             }}
           >
-            {projects.map((p, i) => (
-              <Panel
-                key={p.id}
-                p={p}
-                n={i + 1}
-                count={projects.length}
-                reading={i === at}
-                wanted={i <= reached}
-                ref={(el) => {
-                  panels.current[i] = el
-                }}
-              />
-            ))}
+            {articles}
           </div>
         </div>
       </div>
@@ -368,7 +409,7 @@ function ProjectsChart({ projects }: { projects: Project[] }) {
     <div className="pchart">
       <nav className="chart" ref={nav} aria-label="Projects, as planets round the star">
         <SystemChart rings={chart.rings} items={items} picked={reading} onPick={goTo} />
-        <ChartFoot hint="Scroll, or pick a planet" at={at} count={projects.length} onStep={(by) => goTo(projects[Math.min(projects.length - 1, Math.max(0, at + by))].id)} />
+        <ChartFoot hint="Scroll, or pick a planet" at={at} count={projects.length} onGo={(index) => goTo(projects[index].id)} />
       </nav>
       <div className="pchart__panels" ref={panels}>
         {projects.map((p, i) => (
@@ -380,9 +421,24 @@ function ProjectsChart({ projects }: { projects: Project[] }) {
 }
 
 /**
- * Narrow windows: every project as a row that says what it is and where to see it. A row opens in place on
- * its picture, its tools and its story. Opening one closes no other, so nothing above the finger moves, and
- * there is nothing further to open inside it.
+ * A lead project's first picture, small, in its closed row. It is the row's own way in once more (so it is left
+ * out of the Tab order and not read out): pressed, it gives way to the gallery, which opens where it stood.
+ */
+function Cover({ p, onOpen }: { p: Project; onOpen: () => void }) {
+  const first = p.featured && p.media.find((m) => isSafeAsset(m.src))
+  const [light, setLight] = useState(false)
+  if (!first) return null
+  return (
+    <button type="button" className="plist__cover" tabIndex={-1} aria-hidden="true" onClick={onOpen}>
+      <img src={assetUrl(first.src)} alt="" loading="lazy" decoding="async" data-ground={light ? 'light' : undefined} onLoad={(e) => setLight(wantsLightGround(e.currentTarget))} />
+    </button>
+  )
+}
+
+/**
+ * Narrow windows: every project as a row that says what it is and where to see it; the lead projects show their
+ * first picture too. A row opens in place on its pictures, its tools and its story. Opening one closes no other,
+ * so nothing above the finger moves, and there is nothing further to open inside it.
  */
 function ProjectsList({ projects }: { projects: Project[] }) {
   const [open, setOpen] = useState<string[]>([])
@@ -405,7 +461,7 @@ function ProjectsList({ projects }: { projects: Project[] }) {
       {projects.map((p) => {
         const on = open.includes(p.id)
         return (
-          <li key={p.id} className={on ? 'is-open' : undefined}>
+          <li key={p.id} className={on ? 'is-open' : undefined} data-place={p.id}>
             <button type="button" className="plist__row" aria-expanded={on} aria-controls={`simple-project-${p.id}`} onClick={() => toggle(p.id)}>
               {/* a ringed planet is drawn smaller, so its ring keeps inside the column */}
               <Planet spec={p.planet} size={p.planet.ring ? 'calc(var(--icon) * 0.74)' : 'var(--icon)'} />
@@ -418,6 +474,7 @@ function ProjectsList({ projects }: { projects: Project[] }) {
               <span className="plist__mark" aria-hidden="true" />
             </button>
             <Links p={p} className="plist__links" />
+            <Cover p={p} onOpen={() => toggle(p.id)} />
             <div id={`simple-project-${p.id}`} className="pcard pcard--inline" hidden={!on}>
               {on && (
                 <>

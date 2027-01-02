@@ -135,7 +135,6 @@
 .chart li.is-picked {
   z-index: 2;
 }
-.chart li:hover,
 .chart li:focus-within {
   z-index: 3;
 }
@@ -179,7 +178,6 @@
   opacity: 1;
   transform: none;
 }
-.chart__planet:hover .planet,
 .chart__planet:focus-visible .planet {
   transform: scale(1.1);
 }
@@ -204,6 +202,9 @@
   font-weight: 600;
   color: var(--ink);
   transition: color 0.2s ease;
+}
+.chart__label b span {
+  display: block;
 }
 .chart__label i {
   font-style: normal;
@@ -277,7 +278,6 @@
   right: var(--corner, 80%);
   top: var(--corner, 80%);
 }
-.chart__planet:hover .chart__label,
 .chart__planet:focus-visible .chart__label {
   border-color: var(--line-strong);
 }
@@ -298,7 +298,7 @@
 }
 /* A narrow chart names its planets and leaves out what each is: the panel beside it says that. The planner
    in systemChart.ts counts on it (LABEL_SUB_FROM). */
-@container (max-width: 639.98px) {
+@container (max-width: 699.98px) {
   .chart__label i {
     display: none;
   }
@@ -312,9 +312,30 @@
   opacity: 0;
   pointer-events: none;
 }
-.chart__planet:hover .chart__label.is-crowded,
 .chart__planet:focus-visible .chart__label.is-crowded {
   opacity: 1;
+}
+@media (pointer: coarse) {
+  .chart__planet::before {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+}
+/* (only for a pointer that can rest on a planet: after a tap a tablet would leave it so) */
+@media (hover: hover) {
+  .chart li:hover {
+    z-index: 3;
+  }
+  .chart__planet:hover .planet {
+    transform: scale(1.1);
+  }
+  .chart__planet:hover .chart__label {
+    border-color: var(--line-strong);
+  }
+  .chart__planet:hover .chart__label.is-crowded {
+    opacity: 1;
+  }
 }
 /* the one being read: its label boxed in amber */
 .chart__planet.is-picked .chart__label {
@@ -353,8 +374,8 @@
 .pcard__step button {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   padding: 0 0 3px;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
@@ -365,9 +386,11 @@
   cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease;
 }
-.pcard__step button:hover:not(:disabled) {
-  border-color: var(--amber);
-  color: var(--amber);
+@media (hover: hover) {
+  .pcard__step button:hover:not(:disabled) {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
 }
 .pcard__step button:disabled {
   opacity: 0.35;
@@ -381,12 +404,24 @@
   --chart-w: clamp(540px, calc((100vw - var(--edge) * 2) * 0.45), 780px);
   /* as tall as the heading, the chart and its foot need, and never taller than the window has room for */
   --stage-h: min(calc(100vh - var(--bar) - 30px), max(500px, calc(var(--chart-w) * 0.54 + 190px)));
-  height: calc(var(--stage-h) + var(--steps) * 78vh + var(--held-past, 0px));
+  /* where the scene is held: under the bar, and in the middle of what is left of a tall window */
+  --held-at: max(calc(var(--bar) + 12px), calc((100vh + var(--bar) - var(--stage-h)) / 2));
+  --step: 78vh;
+  position: relative;
+  height: calc(var(--stage-h) + var(--steps) * var(--step) + var(--held-past, 0px));
+}
+/* An entry of a held scene, as the length of the track it is up for: half a step before its rest to half a step
+   after. It crosses the line being read, two fifths down the window, just then (useKeptPlace.ts). */
+.stop {
+  position: absolute;
+  top: calc(40vh - var(--held-at) + (var(--k) - 0.5) * var(--step));
+  width: 0;
+  height: var(--step);
+  visibility: hidden;
 }
 .orbit__stage {
   position: sticky;
-  /* under the bar, and in the middle of what is left of a tall window */
-  top: max(calc(var(--bar) + 12px), calc((100vh + var(--bar) - var(--stage-h)) / 2));
+  top: var(--held-at);
   display: flex;
   flex-direction: column;
   height: var(--stage-h);
@@ -412,9 +447,18 @@
 .orbit .chart__body {
   will-change: transform;
 }
-/* while the system turns no planet is labelled; at a project every one is */
-.chart__map.is-turning .chart__label {
+/* while the system turns only the planet being read is named; at a project every one is */
+.chart__map.is-turning .chart__planet:not(.is-picked) .chart__label {
   opacity: 0;
+}
+/* a name that changes sides is a new label, and comes in where it then stands */
+.orbit .chart__label {
+  animation: name-in 0.2s ease-out;
+}
+@keyframes name-in {
+  from {
+    opacity: 0;
+  }
 }
 /* The panels lie on one another behind a rule, and one is up at any moment: the project nearest the reading
    line. Half-way between two projects one goes and the next comes, in a quarter of a second, so wherever the
@@ -728,8 +772,10 @@
   border-bottom: 1.5px solid var(--amber);
   transform: rotate(45deg);
 }
-.plist__row:hover .plist__mark {
-  border-color: var(--amber);
+@media (hover: hover) {
+  .plist__row:hover .plist__mark {
+    border-color: var(--amber);
+  }
 }
 .plist .is-open .plist__mark {
   transform: rotate(180deg);
@@ -737,6 +783,7 @@
 /* where to see it, under what it is, whether the row is open or not */
 .simple__page p.plist__links {
   margin: 12px 0 0;
+  max-width: none;
   padding-left: calc(var(--col) + var(--gap) + 2px);
 }
 .plist .slinks a {
@@ -744,6 +791,67 @@
   font-family: var(--font-poster);
   text-decoration: none;
   border-bottom: 2px solid var(--amber);
+}
+/* A lead project's picture, in its closed row. Where there is room it stands at the right, beside the words, and
+   keeps its place when the row opens; on a phone it is under them, where the gallery then opens. */
+.plist__cover {
+  display: block;
+  margin: 14px 0 2px calc(var(--col) + var(--gap) + 2px);
+  width: calc(100% - var(--col) - var(--gap) - 4px);
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+.plist__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* filled, and what does not fit goes at the foot: the head of a screen says whose it is */
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.plist__cover img[data-ground='light'] {
+  object-fit: contain;
+  padding: 7% 8%;
+  background: #d9d3c6;
+}
+.plist .is-open .plist__cover {
+  display: none;
+}
+@media (min-width: 600px) {
+  .plist > li:has(.plist__cover) {
+    --cover: clamp(150px, 24vw, 230px);
+    position: relative;
+    min-height: calc(var(--cover) * 0.6 + 36px);
+  }
+  .plist > li:has(.plist__cover) .plist__row {
+    grid-template-columns: var(--col) minmax(0, 1fr) var(--cover) 36px;
+  }
+  .plist > li:has(.plist__cover) .plist__text span {
+    grid-column: 2;
+  }
+  .plist > li:has(.plist__cover) .plist__mark {
+    grid-column: 4;
+  }
+  .plist > li:has(.plist__cover) .plist__links {
+    padding-right: calc(var(--cover) + var(--gap) * 2 + 38px);
+  }
+  .plist__cover {
+    position: absolute;
+    top: 18px;
+    right: calc(38px + var(--gap));
+    width: var(--cover);
+    margin: 0;
+  }
+  .plist .is-open .plist__cover {
+    display: block;
+    visibility: hidden;
+  }
 }
 /* an open row: the picture, with the tools and the story beside it where there is room */
 .pcard--inline {

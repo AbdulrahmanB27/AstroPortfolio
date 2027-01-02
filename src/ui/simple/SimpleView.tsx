@@ -6,6 +6,7 @@ import { useResumeLink } from '../ResumePreview'
 import { Hero } from './Hero'
 import { Work } from './Work'
 import { About, Arc, Contact, Experience, Foot, Section, Skills, Strip } from './sections'
+import { useKeptPlace } from './useKeptPlace'
 import { useScrollFx } from './useScrollFx'
 import './simple.css'
 
@@ -25,11 +26,14 @@ const CHART_FITS = '(min-width: 1180px)'
  */
 const RAILS_FIT = '(min-width: 1280px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)'
 
+/** Whether the window answers a query. Not asked of paper: a page being printed would change its layout, and back, and lose the reader's place. */
 function useMedia(query: string) {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
   useEffect(() => {
     const media = window.matchMedia(query)
-    const update = () => setMatches(media.matches)
+    const update = () => {
+      if (!window.matchMedia('print').matches) setMatches(media.matches)
+    }
     update()
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
@@ -65,6 +69,7 @@ export function SimpleView() {
   const rails = useMedia(RAILS_FIT)
   const shown = on && !!content
   useScrollFx(root, shown, `${wide}/${rails}`)
+  useKeptPlace(root, shown, `${wide}/${rails}`)
 
   useEffect(() => {
     if (!shown) return

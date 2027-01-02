@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { isEmail, isSafeLink, type Portfolio } from '../../content/schema'
 import { Flight } from './Flight'
 import { starPicture } from './Hero'
+import { useResumeLink } from '../ResumePreview'
 
 const span = (start: string, end: string) => [start, end].filter(Boolean).join(' – ')
 
@@ -35,16 +36,22 @@ export function Section({ id, title, children }: { id: string; title: string; ch
   )
 }
 
-/** The rule under the header: what this page is, and where on the map its owner is. */
+/** The rule under the header: the degree, and when it is finished. */
 export function Strip({ c }: { c: Portfolio }) {
+  const school = c.education[0]
+  if (!school?.degree) return null
+  const expected = /^expected\s+/i
   return (
-    <div className="strip" aria-hidden="true">
-      <span>Portfolio</span>
-      <i />
-      {c.profile.coordinates && (
+    <div className="strip">
+      <span>{school.degree}</span>
+      <i aria-hidden="true" />
+      {school.end && (
         <>
-          <span>{c.profile.coordinates}</span>
-          <i />
+          <span>
+            {expected.test(school.end) && <em>Graduating </em>}
+            {school.end.replace(expected, '')}
+          </span>
+          <i aria-hidden="true" />
         </>
       )}
     </div>
@@ -113,7 +120,7 @@ export function About({ c }: { c: Portfolio }) {
         <div className="about__side">
           {p.goals.length > 0 && (
             <>
-              <h4>Goals</h4>
+              <h3 className="about__label">Goals</h3>
               <ul className="slist">
                 {p.goals.map((t) => (
                   <li key={t}>{t}</li>
@@ -123,14 +130,14 @@ export function About({ c }: { c: Portfolio }) {
           )}
           {p.interests.length > 0 && (
             <>
-              <h4>Interests</h4>
-              <p className="sline">{p.interests.join(' / ')}</p>
+              <h3 className="about__label">Interests</h3>
+              <p className="sline">{p.interests.flatMap((t, i, all) => [i > 0 && ' ', <span key={t}>{t + (i < all.length - 1 ? ' /' : '')}</span>])}</p>
             </>
           )}
-          {c.education.length > 0 && <h4>Education</h4>}
+          {c.education.length > 0 && <h3 className="about__label">Education</h3>}
           {c.education.map((e) => (
             <article key={e.id} className="sentry sentry--plain">
-              <h3>{e.school}</h3>
+              <h4>{e.school}</h4>
               <p className="sentry__where">
                 {e.degree}
                 {span(e.start, e.end) && <em>{span(e.start, e.end)}</em>}
@@ -170,7 +177,7 @@ export function Experience({ c, rails }: { c: Portfolio; rails: boolean }) {
         </span>
         <ol className="xp">
           {c.experience.map((e) => (
-            <li key={e.id} className="sentry">
+            <li key={e.id} className="sentry" data-place={e.id}>
               <p className="sentry__when">{span(e.start, e.end)}</p>
               <div>
                 <h3>{e.title}</h3>
@@ -216,17 +223,24 @@ export function Skills({ c }: { c: Portfolio }) {
 export function Contact({ c }: { c: Portfolio }) {
   const email = isEmail(c.contact.email) ? c.contact.email : null
   const links = c.contact.links.filter((l) => isSafeLink(l.url))
+  const resume = useResumeLink(c)
   return (
     <Section id="contact" title="Contact">
       <div className="scontact">
         {c.contact.note && <p className="scontact__note">{c.contact.note}</p>}
         {email && (
-          <p className="simple__email">
+          <p className="simple__email" style={{ '--letters': email.length } as CSSProperties}>
             <a href={`mailto:${email}`}>{email}</a>
           </p>
         )}
-        {links.length > 0 && (
+        {(links.length > 0 || resume) && (
           <p className="slinks">
+            {/* only where the bar has no room for it (simple.css) */}
+            {resume && (
+              <a className="scontact__resume" {...resume.link}>
+                Resume {!resume.previews && <span aria-hidden="true">↓</span>}
+              </a>
+            )}
             {links.map((l) => (
               <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer">
                 {l.label} <span aria-hidden="true">↗</span>
