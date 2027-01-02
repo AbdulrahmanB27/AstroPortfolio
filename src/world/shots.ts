@@ -151,6 +151,8 @@ interface ProjectLayout {
  * large as leaves the whole probe in the picture; the planet is whole and fills the room that is left.
  */
 function projectLayout(aspect: number, compact: boolean): ProjectLayout {
+  // a tablet held upright: the display is as wide as the window, and the frame may leave the picture at its foot
+  if (aspect >= 0.6 && aspect < 0.8 && !compact) return { planet: { r: 0.31, x: 0.29, y: 0.61 }, display: { w: 1.44 * aspect, x: 0, y: -0.36 } }
   if (aspect < 0.8 && !compact) {
     // upright, under the planet: the frame round the display stays in the picture on all four sides
     const w = Math.min(1.56 * aspect, 0.8)
