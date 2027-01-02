@@ -18,7 +18,7 @@ function About({ c }: { c: Portfolio }) {
     <div className="pane pane--about">
       <div className="pane__lead">
         <h2>{p.name}</h2>
-        <p className="pane__role">{p.role}</p>
+        <p className="pane__role dotted">{p.role.split(' · ').map((part) => <span key={part}>{part}</span>)}</p>
         {p.tagline && <p className="pane__tagline">{p.tagline}</p>}
       </div>
       <div className="pane__cols">

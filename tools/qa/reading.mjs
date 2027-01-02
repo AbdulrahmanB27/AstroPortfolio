@@ -13,6 +13,7 @@ const SIZES = { desktop: [1920, 1080], laptop: [1366, 768], phone: [390, 844] }
 const sizeName = opt('--size', 'laptop')
 const [width, height] = SIZES[sizeName]
 const phone = sizeName === 'phone'
+const ZOOM_IN = phone ? /tap to read/i : /zoom in/i
 const useFirefox = args.includes('--firefox')
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const out = join(root, 'tasks', 'captures', label)
@@ -67,7 +68,9 @@ const cue = (sel) =>
   page.evaluate((s) => {
     const el = [...document.querySelectorAll(`${s} .screen__more .cue`)].find((c) => getComputedStyle(c).display !== 'none' && c.getBoundingClientRect().height > 0)
     const sc = document.querySelector(`${s} .scrollcue`)
-    return { text: el ? el.innerText.trim() : '', shown: !!el, room: sc.scrollHeight - sc.clientHeight - Math.round(sc.scrollTop) }
+    const last = Math.max(...[...sc.querySelectorAll('p, li, dd, h3')].map((e) => e.getBoundingClientRect().bottom))
+    // room: how far the page can still go; unread: how much of its text is still below (the space under it is not text)
+    return { text: el ? el.innerText.trim() : '', shown: !!el, room: sc.scrollHeight - sc.clientHeight - Math.round(sc.scrollTop), unread: Math.max(0, Math.round(last - sc.getBoundingClientRect().bottom + 4)) }
   }, sel)
 
 // ── cockpit computer ──
@@ -80,7 +83,7 @@ await shot('01_cockpit_default')
 check('cockpit starts in the establishing shot', (await st()).reading === false, JSON.stringify(c0))
 check('there is no zoom button', (await page.locator('.zoombtn').count()) === 0)
 const cue0 = await cue('.console')
-check('the cue says that scrolling zooms in', cue0.shown && /zoom in/i.test(cue0.text), JSON.stringify(cue0))
+check('the cue says how to zoom in', cue0.shown && ZOOM_IN.test(cue0.text), JSON.stringify(cue0))
 await scrollDown('.console', 240)
 await settle()
 const c1 = await rect('.console')
@@ -92,10 +95,10 @@ check('text is larger when zoomed', f1 >= f0, `${f0.toFixed(1)}px -> ${f1.toFixe
 check('the zoomed display fits the viewport', c1.x >= 0 && c1.y >= 0 && c1.x + c1.w <= width + 1 && c1.y + c1.h <= height + 1, JSON.stringify(c1))
 check('the scroll that zooms does not move the page', (await top('.console__body')) === 0, `scrollTop ${await top('.console__body')}`)
 const cueIn = await cue('.console')
-check('zoomed in, the cue tells the truth about what is below', /more/i.test(cueIn.text) ? cueIn.room > 6 : cueIn.room <= 6, JSON.stringify(cueIn))
+check('zoomed in, the cue tells the truth about what is below', /more/i.test(cueIn.text) === cueIn.unread > 0, JSON.stringify(cueIn))
 await scrollDown('.console', 240)
 await page.waitForTimeout(500)
-check('the next scroll moves the page', (await top('.console__body')) > 40, `scrollTop ${await top('.console__body')}`)
+check('the next scroll moves the page, or all of it is in view', (await top('.console__body')) >= Math.min(40, cueIn.room), `scrollTop ${await top('.console__body')}, ${cueIn.room} px were below`)
 await page.evaluate(() => document.querySelector('.console__body').scrollTo({ top: 0 }))
 await page.waitForTimeout(300)
 // switching tab keeps the zoom
@@ -143,7 +146,8 @@ if (!phone) {
   }
   await page.waitForTimeout(300)
   const end = await top('.console__body')
-  check('a long spin zooms first and scrolls afterwards', (await st()).reading === true && movedEarly === 0 && end > 0, `moved before arriving: ${movedEarly}px, scrolled by the end of the spin: ${end}px`)
+  const fits = end === 0 && (await cue('.console')).unread === 0
+  check('a long spin zooms first and scrolls afterwards', (await st()).reading === true && movedEarly === 0 && (end > 0 || fits), `moved before arriving: ${movedEarly}px, scrolled by the end of the spin: ${end}px`)
   await page.evaluate(() => document.querySelector('.console__body').scrollTo({ top: 0 }))
   await page.keyboard.press('Escape')
   await settle()
@@ -162,13 +166,14 @@ await page.waitForTimeout(1800)
 const p0 = await rect('.project')
 await shot('04_project_default')
 const cue1 = await cue('.project')
-check('the project cue says that scrolling zooms in', cue1.shown && /zoom in/i.test(cue1.text), JSON.stringify(cue1))
+check('the project cue says how to zoom in', cue1.shown && ZOOM_IN.test(cue1.text), JSON.stringify(cue1))
 await scrollDown('.project', 200)
 await settle()
 check('the scroll that zooms the project does not move the page', (await top('.project__inner')) === 0, `scrollTop ${await top('.project__inner')}`)
+const { room } = await cue('.project')
 await scrollDown('.project', 200)
 await page.waitForTimeout(500)
-check('the next scroll moves the project page', (await top('.project__inner')) > 40, `scrollTop ${await top('.project__inner')}`)
+check('the next scroll moves the project page, or all of it is in view', (await top('.project__inner')) >= Math.min(40, room), `scrollTop ${await top('.project__inner')}, ${room} px were below`)
 const p1 = await rect('.project')
 await shot('05_project_reading')
 check('scrolling the project display zooms in', (await st()).reading === true)

@@ -64,8 +64,8 @@ Schema, defaults and validation: [`src/content/schema.ts`](src/content/schema.ts
 - **First minute:** a short approach to the home planet (any key or *Skip* ends it), then a menu of two
   places, the larger one first. Pointing at a button says what it holds (a touchscreen always shows it).
 - **Launch:** the projects. Drag to turn the system, wheel or pinch to zoom, pick a planet or its
-  label (phones also get a project index). A survey probe brings up the project display. `Esc`, the *Back*
-  pill or a click on empty space steps back.
+  label (phones also get a project index). A survey probe brings up the project display, and *Next: …* in
+  its foot flies straight to the next project. `Esc`, the back arrow or a click on empty space steps back.
 - **Enter the cockpit:** walk up to the lander, the hatch opens, the mission computer wakes with About,
   Skills, Resume and Contact. *Exit cockpit* or `Esc` returns to the surface.
 - **Simple view** (the small text in the corner, *One-page portfolio*, also offered while the scene
@@ -182,6 +182,8 @@ node tools/art/sitepictures.mjs             # retake the link preview and the As
 node tools/qa/simpleload.mjs                # the built simple view fetches nothing of the 3D scene (run after a build)
 node tools/qa/keyboard.mjs                  # Tab only reaches what can be seen; cockpit tabs; section links
 node tools/qa/loading.mjs                   # the loading screen offers the one-page portfolio, and it works
+node tools/qa/displays.mjs --size 390x844  # both displays at one size: whole summaries, status line, next project, text size and contrast
+node tools/qa/crossing-trace.mjs            # every move from one project to the next, a frame at a time (--size, --times, --strip out.png)
 node tools/qa/launch-trace.mjs              # the launch a frame at a time: fails if a speed changes abruptly (--alt, --size 390x844, --table)
 node tools/art/hero.mjs                     # redraw the simple view's star, and lay the drawn ridge and
                                             # astronaut (tools/art/drawn/) together; --only sun or ground;

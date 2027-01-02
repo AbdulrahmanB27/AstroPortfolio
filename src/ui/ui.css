@@ -123,7 +123,8 @@
   transition-delay: 2.6s;
   transition-duration: 1.6s;
 }
-.identity__name {
+.identity__name,
+.byline__name {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
@@ -547,6 +548,9 @@
   container: screen / size;
   overflow: hidden;
   color: var(--ink);
+  /* lit text on a dark screen, read at arm's length: brighter than the same two steps on the plain page */
+  --ink-dim: rgba(236, 231, 220, 0.76);
+  --ink-faint: rgba(236, 231, 220, 0.62);
   transition: opacity 0.35s ease;
 }
 .screen.is-on {
@@ -571,12 +575,14 @@
   line-height: 1.12;
 }
 .screen h3 {
-  margin: 1.5em 0 0.75em;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 0.6em;
-  letter-spacing: 0.28em;
+  margin: 1.9em 0 0.8em;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: max(12px, 0.74em);
+  line-height: 1.4;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
+  text-wrap: balance;
   color: var(--ink-faint);
 }
 .screen section > h3:first-child {
@@ -586,6 +592,29 @@
   margin: 0 0 0.85em;
   line-height: 1.6;
   color: var(--ink-dim);
+}
+.screen :is(p, li, small) {
+  text-wrap: pretty;
+}
+/* facts on one line with a dot before each: the dot of the first in a line is out of sight, left of the text */
+.dotted {
+  --gap: 0.85em;
+  position: relative;
+  left: calc(-1 * var(--gap));
+  display: flex;
+  flex-wrap: wrap;
+  clip-path: inset(0 0 0 var(--gap));
+}
+.dotted > * {
+  position: relative;
+  padding-left: var(--gap);
+}
+.dotted > *::before {
+  content: '·';
+  position: absolute;
+  left: 0;
+  width: var(--gap);
+  text-align: center;
 }
 .chips {
   list-style: none;
@@ -599,7 +628,7 @@
   padding: 0.26em 0.78em;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  font-size: 0.84em;
+  font-size: max(12px, 0.84em);
   color: var(--ink-dim);
   white-space: nowrap;
 }
@@ -676,10 +705,11 @@
   border-bottom: 1px solid var(--line);
 }
 .console__title {
-  padding-bottom: 1.1em;
+  align-self: center;
+  padding-bottom: 0.35em;
   font-family: var(--font-display);
-  font-size: 0.58em;
-  letter-spacing: 0.3em;
+  font-size: max(12px, 0.66em);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-faint);
   white-space: nowrap;
@@ -689,8 +719,9 @@
   gap: 0.3em;
 }
 .console__tabs button {
+  --side: 1.05em;
   position: relative;
-  padding: 0.6em 1.05em 0.95em;
+  padding: 0.6em var(--side) 0.95em;
   background: none;
   border: 0;
   color: var(--ink-dim);
@@ -703,8 +734,7 @@
 .console__tabs button::after {
   content: '';
   position: absolute;
-  left: 0.95em;
-  right: 0.95em;
+  inset-inline: calc(var(--side) - 0.1em);
   bottom: -1px;
   height: 2px;
   background: var(--amber);
@@ -751,14 +781,17 @@
   color: var(--amber);
   font-size: 0.95em;
   letter-spacing: 0.03em;
+  text-wrap: balance;
 }
 .screen .pane__tagline {
   margin: 0.7em 0 0;
   font-size: 1.08em;
   color: var(--ink);
   max-width: 46ch;
+  text-wrap: balance;
 }
 .screen .pane__summary {
+  text-wrap: balance;
   font-size: 1.05em;
   color: var(--ink);
   max-width: 62ch;
@@ -771,26 +804,32 @@
 }
 .screen .pane__note {
   margin: 1.8em 0 0;
-  font-size: 0.78em;
+  font-size: max(12px, 0.8em);
   color: var(--ink-faint);
 }
 .screen .pane__missing {
   margin: 0;
   padding: 0.5em 0.9em;
-  font-size: 0.82em;
+  font-size: max(12px, 0.82em);
   color: var(--ink-faint);
   border: 1px dashed var(--line-strong);
   border-radius: 6px;
   white-space: nowrap;
 }
+/* the headings of a row stand on one line, and their lists start on one line, however long a heading is */
+.skillgroup {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  gap: 0;
+}
+.skillgroup h3 {
+  align-self: end;
+}
 .skillgrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10.5em, 1fr));
   gap: 1.3em 2.2em;
-}
-.skillgroup h3 {
-  margin: 0 0 0.6em;
-  color: var(--amber);
 }
 .skillgroup ul {
   list-style: none;
@@ -822,11 +861,11 @@
 }
 .timeline em {
   font-style: normal;
-  font-size: 0.84em;
+  font-size: max(12px, 0.86em);
   color: var(--ink-faint);
 }
 .timeline small {
-  font-size: 0.84em;
+  font-size: max(12px, 0.86em);
   color: var(--ink-faint);
   line-height: 1.5;
 }
@@ -867,63 +906,51 @@
 }
 
 /* project display */
+.project {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
 .screen.project > * {
   font-size: clamp(13px, 1.62cqw + 2.5px, 21px);
 }
 .project__inner {
-  height: 100%;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 2em;
-  padding: 1.9em 2.2em;
+  align-items: start;
+  gap: 1.1em 2em;
+  padding: 1.9em 2.2em 2.2em;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
+.project__media {
+  grid-area: media;
+}
+.project__facts {
+  grid-area: facts;
+}
+.project__text {
+  grid-area: text;
+  max-width: 60ch;
+}
+.project__chips {
+  grid-area: chips;
+}
 .project.has-media .project__inner {
-  grid-template-columns: 1.08fr 1fr;
-  align-items: center;
+  /* min-content, or the text, which spans both rows, would run on into the padding under it */
+  grid-template: 'media text' auto 'chips text' minmax(min-content, 1fr) / minmax(0, 1.08fr) minmax(0, 1fr);
 }
+/* an entry with no picture stands in the middle, its facts in a column of their own */
 .project.no-media .project__inner {
-  grid-template-columns: 1fr 0.42fr;
-  align-items: center;
-}
-.project.no-media .project__facts {
-  order: 2;
+  grid-template: 'text facts' auto 'chips facts' auto / 1fr 0.42fr;
+  align-content: center;
+  align-content: safe center;
 }
 .project.is-on .project__inner > * {
   animation: pane-in 0.55s var(--ease-out) both;
 }
 .project.is-on .project__inner > *:nth-child(2) {
   animation-delay: 0.08s;
-}
-.project__media {
-  margin: 0;
-  position: relative;
-}
-/* the frame keeps one shape, so stepping through the pictures moves nothing; the picture is shown whole
-   inside it (filling the frame cut the foot off a CAD view and the ends off a wordmark) */
-.project__media img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: contain;
-  border-radius: 5px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel-2);
-}
-/* dark artwork on a see-through ground (a wordmark, an icon) gets a light ground and room round it, as on
-   the plain page: on the display's own dark ground it could not be seen */
-.project__media img[data-ground='light'] {
-  box-sizing: border-box;
-  padding: 7% 8%;
-  background: #d9d3c6;
-}
-.project__media figcaption {
-  margin-top: 0.6em;
-  font-size: 0.72em;
-  letter-spacing: 0.04em;
-  color: var(--ink-faint);
 }
 .project__facts {
   margin: 0;
@@ -933,9 +960,9 @@
   border-left: 1px solid var(--line);
 }
 .project__facts dt {
-  font-family: var(--font-display);
-  font-size: 0.54em;
-  letter-spacing: 0.26em;
+  font-size: max(12px, 0.74em);
+  font-weight: 600;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -944,34 +971,266 @@
   color: var(--ink);
   text-transform: capitalize;
 }
-.project__text {
-  align-self: center;
-  max-width: 60ch;
-}
 .project__text h2 {
   font-size: 2.1em;
+  text-wrap: balance;
 }
 .screen .project__meta {
-  margin: 0.7em 0 1.1em;
-  font-family: var(--font-display);
-  font-size: 0.56em;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  margin: 0.5em 0 0;
+  font-size: max(12px, 0.94em);
+  line-height: 1.45;
   color: var(--amber);
 }
 .screen .project__summary {
-  margin-top: 0.9em;
+  margin: 0.9em 0 0.95em;
   font-size: 1.1em;
   color: var(--ink);
+  text-wrap: balance;
 }
-.project__text .chips {
-  margin-top: 1.2em;
+.project__text p:last-child {
+  margin-bottom: 0;
+}
+
+/* Its foot: the links, what scrolling will do, and the way to the next project. It is the same for every project. */
+.project__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em 1.4em;
+  padding: 0.75em 2.2em 0.85em;
+  border-top: 1px solid var(--line);
 }
 .project__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.7em;
-  margin-top: 1.5em;
+  gap: 0.6em;
+}
+.project__status {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.15em 1.4em;
+}
+.project__links + .project__status {
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.project__foot .screen__more {
+  display: flex;
+  border: 0;
+  padding: 0;
+}
+.project__next {
+  position: relative;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: max(12px, 0.84em);
+  line-height: 1.5;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+/* room for a finger, without room in the layout */
+.project__next::after {
+  content: '';
+  position: absolute;
+  inset: -0.35em -0.8em;
+}
+.project__next b {
+  font-weight: 600;
+  color: var(--ink);
+}
+/* (on a touch screen a tap would leave it lit) */
+@media (hover: hover) {
+  .project__next:hover,
+  .project__next:hover b {
+    color: var(--amber);
+  }
+}
+.project__nextshort {
+  display: none;
+}
+
+/* Standing on end (phones, tablets held upright): one column, the picture first. */
+@container screen (orientation: portrait) {
+  .screen.project > * {
+    font-size: clamp(13px, 1.5cqw + 9.2px, 20px);
+  }
+  .project.has-media .project__inner,
+  .project.no-media .project__inner {
+    grid-template: 'media' auto 'text' auto 'chips' auto / minmax(0, 1fr);
+    align-content: start;
+    gap: 0.95em;
+    padding: 1.1em 1.15em 1.6em;
+  }
+  .project__facts {
+    display: none;
+  }
+  .project__text h2 {
+    font-size: 1.5em;
+  }
+  .screen .project__summary {
+    margin-top: 0.6em;
+    line-height: 1.5;
+  }
+  .project__foot {
+    padding: 0.8em 1.15em 0.75em;
+  }
+  .project__links {
+    flex: 1 0 100%;
+  }
+  .project__links + .project__status {
+    flex: 1 0 100%;
+    flex-direction: row;
+  }
+  .project__status {
+    column-gap: 0.9em;
+  }
+  .project__next::after {
+    inset: -0.9em -1em;
+  }
+}
+/* On a small display the preview is for the picture and the whole of the summary. The caption, the role, the
+   second link and the name of the next project come with the zoom (a long name has no room even then). */
+@container screen ((max-width: 400px) and (orientation: portrait)) or ((max-width: 560px) and (orientation: landscape)) {
+  .project:not(.is-reading) :is(.gallery__caption, .project__role, .project__nextname, .btn:not(.btn--primary)),
+  .project__next.is-long .project__nextname {
+    display: none;
+  }
+  .project:not(.is-reading) .project__nextshort,
+  .project__next.is-long .project__nextshort {
+    display: inline;
+  }
+}
+/* a phone held upright */
+@container screen (max-width: 400px) and (orientation: portrait) {
+  .project__links {
+    gap: 0.5em;
+  }
+  .project__links .btn {
+    padding-inline: 0.7em;
+    font-size: 12.5px;
+  }
+  .project:not(.is-reading) .project__inner {
+    gap: 0.7em;
+    padding-top: 0.9em;
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 1.3em), transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 1.3em), transparent 100%);
+  }
+  .project:not(.is-reading) .project__foot {
+    row-gap: 0.45em;
+    padding-block: 0.65em 0.6em;
+  }
+  .project:not(.is-reading) h2 {
+    font-size: 1.4em;
+  }
+  .project:not(.is-reading) .project__meta {
+    margin-top: 0.35em;
+  }
+  .project:not(.is-reading) .project__summary {
+    margin-top: 0.5em;
+    font-size: 1.05em;
+  }
+}
+@container screen (max-width: 300px) {
+  .project.is-reading .project__nextname {
+    display: none;
+  }
+  .project.is-reading .project__nextshort {
+    display: inline;
+  }
+}
+/* a phone on its side */
+@container screen (max-width: 560px) and (orientation: landscape) {
+  .screen.project > * {
+    font-size: 12.5px;
+  }
+  .project__inner {
+    gap: 0.8em 1.2em;
+    padding: 1.1em 1.3em 1.4em;
+  }
+  .project.no-media .project__inner {
+    grid-template: 'text' auto 'chips' auto / minmax(0, 1fr);
+  }
+  .project__facts {
+    display: none;
+  }
+  .project__text h2 {
+    font-size: 1.5em;
+  }
+  .project__foot {
+    flex-wrap: nowrap;
+    padding: 0.5em 1.3em;
+  }
+  .project__links {
+    flex-wrap: nowrap;
+    gap: 0.5em;
+  }
+  .project__links .btn {
+    padding-inline: 0.8em;
+    font-size: 12px;
+  }
+  .project__links + .project__status {
+    gap: 0;
+  }
+  .project.has-media:not(.is-reading) .project__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    column-gap: 1em;
+    padding: 0.55em 1.1em 1.2em;
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 0.7em), transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 0.7em), transparent 100%);
+  }
+  .project:not(.is-reading) h2 {
+    font-size: 1.25em;
+  }
+  .project:not(.is-reading) .project__meta {
+    margin-top: 0.25em;
+  }
+  .project:not(.is-reading) .project__summary {
+    margin-top: 0.3em;
+    font-size: 1em;
+    line-height: 1.4;
+  }
+}
+
+/* ─────────────────────────────────── whose work this is (system view) ── */
+/* The name stands where the home view has it, in the same type, and only fades: it never moves. */
+.byline {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  max-width: calc(100% - 2 * var(--pad));
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  text-shadow: 0 1px 12px rgba(2, 3, 5, 0.95), 0 0 3px rgba(2, 3, 5, 0.8);
+}
+.byline.is-on {
+  opacity: 1;
+  transition-delay: 0.2s;
+}
+.byline__name {
+  color: rgba(236, 231, 220, 0.9);
+}
+.byline__goal {
+  margin: 0.7em 0 0;
+  max-width: 40em;
+  font-size: clamp(13px, 0.2vw + 11px, 15px);
+  letter-spacing: 0.02em;
+  color: rgba(236, 231, 220, 0.74);
+  text-wrap: balance;
+}
+/* a phone on its side: two short lines, clear of the planets beside them */
+@media (max-height: 480px) {
+  .byline__goal {
+    max-width: 20em;
+  }
 }
 
 /* ───────────────────────────────────────────────────── orbit labels ── */
@@ -1088,7 +1347,8 @@
     justify-content: center;
   }
   .console__tabs button {
-    padding: 0.6em 0.7em 0.9em;
+    --side: min(0.7em, 2cqw);
+    padding-bottom: 0.9em;
   }
   .console__body {
     padding: 1.2em 1.15em 1.4em;
@@ -1096,29 +1356,8 @@
   .pane__lead--row {
     flex-direction: column;
   }
-  .project__foot {
-    padding: 0.7em 1.2em 0.8em;
-  }
-  .project__inner,
-  .project.has-media .project__inner,
-  .project.no-media .project__inner {
-    grid-template-columns: 1fr;
-    padding: 1.2em 1.2em;
-    gap: 1.1em;
-    align-items: start;
-  }
-  .screen h2,
-  .project__text h2 {
+  .screen h2 {
     font-size: 1.6em;
-  }
-  .project__facts {
-    display: none;
-  }
-  .project__media {
-    order: 2;
-  }
-  .project__text {
-    align-self: start;
   }
 }
 
@@ -1201,7 +1440,8 @@
 }
 
 /* identity keeps its own pocket of contrast while the star passes behind it */
-.identity::before {
+.identity::before,
+.byline::before {
   content: '';
   position: absolute;
   inset: -60px -120px -70px -80px;
@@ -1220,8 +1460,8 @@
   align-items: center;
   justify-content: center;
   padding: 0.55em 1em;
-  font-size: 0.72em;
-  letter-spacing: 0.1em;
+  font-size: max(12px, 0.8em);
+  letter-spacing: 0.04em;
   color: var(--amber);
   border-top: 1px solid var(--line);
   white-space: nowrap;
@@ -1229,37 +1469,6 @@
 .console:has(.scrollcue[data-more='down']) > .screen__more {
   display: flex;
 }
-.project {
-  display: grid;
-  grid-template-rows: 1fr auto;
-}
-.project .project__inner {
-  height: auto;
-  min-height: 0;
-}
-.project__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1em;
-  padding: 0.8em 2.2em 0.95em;
-  border-top: 1px solid var(--line);
-}
-.project__foot:empty {
-  display: none;
-}
-.project__foot .project__links {
-  margin: 0;
-}
-.project__foot .screen__more {
-  border: 0;
-  padding: 0;
-  margin-left: auto;
-}
-.project:has(.scrollcue[data-more='down']) .project__foot .screen__more {
-  display: flex;
-}
-
 /* ───────────────────────────────────── project index (narrow screens only) ── */
 .pindex {
   display: none;
@@ -1455,10 +1664,7 @@
   opacity: 0 !important;
 }
 .console__body {
-  padding-bottom: 2.2em;
-}
-.project .project__inner {
-  padding-bottom: 2.2em;
+  padding-bottom: 1.6em;
 }
 
 /* home menu: lifted clear of the horizon, inactive items brighter */
@@ -1487,7 +1693,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #14100a;
 }
@@ -1506,7 +1712,7 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: #14100a;
     background: var(--ink);
@@ -1612,80 +1818,35 @@
   margin-left: auto;
   padding-left: 10px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   white-space: nowrap;
-  color: var(--ink-faint);
-}
-
-/* project display: tags sit under the image (or under the text when there is no image) */
-.project__media {
-  grid-area: media;
-}
-.project__facts {
-  grid-area: facts;
-}
-.project__text {
-  grid-area: text;
-}
-.project__chips {
-  grid-area: chips;
-}
-.project.has-media .project__inner {
-  grid-template-areas: 'media text' 'chips text';
-  grid-template-rows: auto 1fr;
-  row-gap: 1.1em;
-}
-.project.has-media .project__media,
-.project.has-media .project__text {
-  align-self: start;
-}
-.project.has-media .project__chips {
-  align-self: start;
-}
-.project.no-media .project__inner {
-  grid-template-areas: 'text facts' 'chips facts';
-  grid-template-rows: auto auto;
-  align-content: center;
-  align-content: safe center;
-  row-gap: 1.2em;
-}
-.project.no-media .project__text {
-  align-self: end;
-}
-.project.no-media .project__chips {
-  align-self: start;
-}
-@container screen (max-width: 560px) {
-  .project.has-media .project__inner,
-  .project.no-media .project__inner {
-    grid-template-areas: 'text' 'chips' 'media';
-    grid-template-rows: auto;
-    align-content: start;
-    row-gap: 1.1em;
-  }
-  .project.has-media .project__media,
-  .project.has-media .project__chips,
-  .project.no-media .project__text,
-  .project.no-media .project__chips {
-    align-self: start;
-  }
+  color: rgba(236, 231, 220, 0.74);
 }
 
 /* phone project list: whole rows only, snapping, with a count and a cue when the list continues */
 .pindex__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
   margin: 0 2px 8px;
-  font-family: var(--font-display);
-  font-size: 9.5px;
-  letter-spacing: 0.26em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink-faint);
+  color: rgba(236, 231, 220, 0.74);
 }
 .pindex__head span {
-  margin-left: 0.5em;
+  margin-left: -4px;
   color: var(--amber);
+}
+.pindex__head em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 .pindex ul {
   max-height: calc(48px * 6 + 5px * 5);
@@ -1702,16 +1863,36 @@
   display: none;
   margin: 8px 0 0;
   text-align: center;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   color: var(--amber);
 }
 .pindex:has(ul[data-more='down']) .pindex__more {
   display: block;
 }
+@media (max-height: 800px) {
+  .pindex ul {
+    max-height: calc(48px * 5 + 5px * 4);
+  }
+}
 @media (max-height: 700px) {
   .pindex ul {
     max-height: calc(48px * 4 + 5px * 3);
+  }
+}
+@media (max-height: 600px) {
+  .pindex ul {
+    max-height: calc(48px * 3 + 5px * 2);
+  }
+}
+/* the narrowest phones: the count gives its room to the tip beside it */
+@media (max-width: 350px) {
+  .pindex__head {
+    column-gap: 4px;
+    letter-spacing: 0.1em;
+  }
+  .pindex__head span {
+    display: none;
   }
 }
 .pindex button {
@@ -1752,59 +1933,14 @@
   }
 }
 
-/* a project with nothing to link to and nothing to scroll has no footer bar at all */
-.project:not(:has(.scrollcue[data-more='down'])) .project__foot:not(:has(.project__links)) {
-  display: none;
-}
-
-/* section headings on the in-world screens: small, but never faint */
-.screen h3 {
-  font-size: 0.64em;
-  color: rgba(236, 231, 220, 0.62);
-}
-.project__facts dt,
-.project__media figcaption {
-  color: rgba(236, 231, 220, 0.58);
-}
-
 .flighthud__keys {
   color: rgba(236, 231, 220, 0.86);
 }
 
-/* a sparse entry on a small display: tighter padding so the whole status fits without scrolling */
-@container screen (max-width: 560px) {
-  .project.no-media .project__inner {
-    padding-bottom: 0.9em;
-    row-gap: 0.7em;
-  }
-}
-
-/* with nothing to link to, the "more" cue floats over the corner instead of taking a row: the reading area
-   keeps its full height, so a status that fits is never pushed into scrolling by its own cue */
-.project__foot:not(:has(.project__links)) {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  border: 0;
-  background: none;
-  pointer-events: none;
-}
-
-/* phone project list: readable categories, and the row for the planet being pointed at lights up */
-.pindex em {
-  color: rgba(236, 231, 220, 0.7);
-  font-size: 10.5px;
-}
+/* phone project list: the row for the planet being pointed at lights up */
 .pindex button.is-hot {
   border-color: var(--amber);
   background: rgba(244, 178, 90, 0.12);
-}
-
-/* narrow project display: the picture leads, whole, then the text */
-@container screen (max-width: 560px) {
-  .project.has-media .project__inner {
-    grid-template-areas: 'media' 'text' 'chips';
-  }
 }
 
 /* ───────────────────────── reading: the camera pushed in on a display ── */
@@ -1815,8 +1951,7 @@
   touch-action: none;
 }
 /* The cue's box is always there (see ScreenCue): only its wording changes, so it cannot resize the page. */
-.console > .screen__more,
-.project__foot .screen__more {
+.console > .screen__more {
   display: flex;
 }
 .cue,
@@ -1834,7 +1969,7 @@
   display: inline;
 }
 .cue--out {
-  color: rgba(236, 231, 220, 0.5);
+  color: var(--ink-faint);
 }
 @media (hover: none) and (pointer: coarse) {
   .cue i {
@@ -1843,9 +1978,6 @@
   .cue b {
     display: inline;
   }
-}
-.screen.project:not(.is-reading) .project__foot:not(:has(.project__links)) {
-  display: flex;
 }
 .screen:not(.is-reading) {
   cursor: zoom-in;
@@ -1867,32 +1999,15 @@ body:has(.screen.is-reading) .backbtn {
 }
 
 /* Establishing shot of a display: it is a preview, so text may run on under a soft fade into the cue
-   (hiding whole blocks there leaves holes). Pushed in to read, the clean "whole blocks only" rule applies. */
-.screen:not(.is-reading) .scrollcue [data-cut] {
+   (hiding whole blocks there leaves holes; only a heading with nothing under it stays out). Pushed in to read,
+   the clean "whole blocks only" rule applies. */
+.screen:not(.is-reading) .scrollcue [data-cut]:not([data-cut='alone']) {
   opacity: 1 !important;
 }
 .screen:not(.is-reading) .scrollcue[data-more='down'] {
-  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 3.4em), transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 3.4em), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 2.6em), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 2.6em), transparent 100%);
 }
-/* A project with nothing to link to has its cue floating over the corner, where that fade left half-faded
-   words showing through it. There the text is gone before it reaches the cue, so the cue stands on a line
-   of its own. */
-.screen.project.no-links:not(.is-reading) .scrollcue[data-more='down'] {
-  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 6em), transparent calc(100% - 2.9em));
-  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 6em), transparent calc(100% - 2.9em));
-}
-
-/* the display's single column may never grow past the display (a long footer used to widen it and push
-   the title out of view on the narrow upright display) */
-.project {
-  grid-template-columns: minmax(0, 1fr);
-}
-.project__foot {
-  flex-wrap: wrap;
-  row-gap: 0.5em;
-}
-
 /* the page never rubber-bands or pull-refreshes under a finger: every drag belongs to the scene or a display */
 html,
 body {
@@ -1905,20 +2020,6 @@ body {
   font-style: normal;
   color: var(--amber);
 }
-.pindex__head {
-  display: flex;
-  align-items: baseline;
-}
-.pindex__head em {
-  margin-left: auto;
-  font-family: var(--font-ui);
-  font-style: normal;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: none;
-  color: rgba(236, 231, 220, 0.7);
-}
-
 /* A phone on its side (about 2:1 and wider, and short): there is little room between the lander and the
    window's edge, so the menu is set smaller and closer to the edge. */
 @media (max-height: 480px) and (min-aspect-ratio: 2/1) {

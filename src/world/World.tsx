@@ -23,6 +23,7 @@ const WORLD_UP = new THREE.Vector3(0, 1, 0)
 /** Applies the rig to the real camera once per frame and advances the scene clocks. */
 function CameraRig() {
   const lastAspect = useRef(0)
+  const reframe = useRef(0)
   const veil = useRef<HTMLElement | null>(null)
   useEffect(() => {
     veil.current = document.getElementById('veil')
@@ -37,7 +38,12 @@ function CameraRig() {
       if (!fx.orbitPaused) fx.orbitTime += d * (st.content?.site.settings.orbitSpeed ?? 1) * (0.08 + 0.92 * fx.system)
     }
     const aspect = state.size.width / state.size.height
-    if (rig.resting && !st.busy && Math.abs(aspect - lastAspect.current) > 1e-4) setPose(rig.resting(aspect))
+    // a window of a new shape is framed twice: the planets, whose size depends on that shape too, take it up after this
+    if (Math.abs(aspect - lastAspect.current) > 1e-4) reframe.current = 2
+    if (reframe.current > 0) {
+      reframe.current--
+      if (rig.resting && !st.busy) setPose(rig.resting(aspect))
+    }
     lastAspect.current = aspect
 
     const s = fx.frozen || st.reducedMotion ? 0 : rig.sway

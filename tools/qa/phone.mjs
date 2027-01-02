@@ -69,10 +69,12 @@ const cue = (sel) =>
   page.evaluate((s) => {
     const el = [...document.querySelectorAll(`${s} .screen__more .cue`)].find((c) => getComputedStyle(c).display !== 'none' && c.getBoundingClientRect().height > 0)
     const sc = document.querySelector(`${s} .scrollcue`)
-    return { text: el ? el.innerText.trim() : '', room: sc.scrollHeight - sc.clientHeight - Math.round(sc.scrollTop) }
+    const last = Math.max(...[...sc.querySelectorAll('p, li, dd, h3')].map((e) => e.getBoundingClientRect().bottom))
+    // room: how far the page can still go; unread: how much of its text is still below (the space under it is not text)
+    return { text: el ? el.innerText.trim() : '', room: sc.scrollHeight - sc.clientHeight - Math.round(sc.scrollTop), unread: Math.max(0, Math.round(last - sc.getBoundingClientRect().bottom + 4)) }
   }, sel)
 /** The cue never claims there is more when there is not (and the other way round). */
-const honest = (c) => (/more/i.test(c.text) ? c.room > 6 : c.room <= 6 || /tap to read/i.test(c.text))
+const honest = (c) => /more/i.test(c.text) === c.unread > 0 || /tap to read/i.test(c.text)
 const scrollTop = (sel) => page.evaluate((s) => document.querySelector(s).scrollTop, sel)
 const skip = async () => {
   await page.waitForTimeout(500)

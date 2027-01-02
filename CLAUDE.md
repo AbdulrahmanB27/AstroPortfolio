@@ -100,11 +100,12 @@ The solar system contains:
 Interactions:
 
 - click planet (or its label) → a survey probe brings up the project display
+- *Next: …* in the foot of a project's display → straight to the next project in the content's order, the last leading back to the first. It is one move on one clock (`crossing` in `src/world/shots.ts`, `buildCrossing` in the director): the camera looks at a point that slides from planet to planet, and stands further off and higher while that point is on its way. `tools/qa/crossing-trace.mjs` steps every crossing a frame at a time; run it after any change to the move or to the project view's framing
 - click empty space, the back arrow (bare, no pill) or `Esc` → back to the system view
 - click the home planet or the star → return to the surface
 - drag turns the system, wheel or pinch zooms
 
-There is no "Home" button in this view. A tip in the hint line says how to get back; prefer a gesture plus a short tip over an extra button.
+There is no "Home" button in this view. The tip in the hint line (over the project list on a phone) says where the resume is and how to get there; prefer a gesture plus a short tip over an extra button. The name stands top-left here as well, exactly where the home view has it, with the one line on what its owner does and is looking for (`profile.tagline`): a visitor may arrive here by a link. Planet labels keep clear of both (`registerByline` in `src/ui/labels.ts`).
 
 Planets may encode meaning:
 
@@ -131,8 +132,10 @@ The project display and the mission computer are previews from a distance.
 
 - the first scroll, tap or click **only zooms in**; after that the page scrolls
 - `Esc`, a click outside, or scrolling up at the top (pulling down on a phone) zooms out
-- there is no zoom button; a status line under each display says what scrolling will do next (on a touchscreen the first line is *Tap to read*). The line stands clear of the text: no words show through it
-- a project's picture is shown whole in its frame; dark artwork on a see-through ground (a wordmark) gets a light ground, as on the simple view (`src/ui/pictureGround.ts`)
+- there is no zoom button; a status line under each display, on every project and every tab, says what scrolling will do next or how to leave (on a touchscreen the first line is *Tap to read*). The line stands clear of the text: no words show through it. Its wording never changes the height of the display's foot: where it did, the page above changed length and the line flickered between two wordings
+- standing on end (phones, tablets held upright) the project display is one column, picture first. On a phone its preview is for the picture and the whole of the summary: only the main link shows, and the caption, the role, the second link and the next project's name come with the zoom
+- small text on both displays is the text face, 12 px or more on touch screens, with a contrast of at least 4.5 against what is behind it. `.screen` sets its own brighter `--ink-dim` and `--ink-faint`. `node tools/qa/displays.mjs --size 390x844` checks this and the two points above on every project and tab; run it at a phone's, a tablet's and a desktop's size after any change to the displays or the content
+- a project's picture is shown whole in its frame, which keeps the first picture's shape; a picture of another shape stands in it with its own edge, without bars. Dark artwork on a see-through ground (a wordmark) gets a light ground, as on the simple view (`src/ui/pictureGround.ts`)
 - once zoomed in, the probe uses the same gallery as the one-page view. Swipe or use the buttons or arrow keys to change pictures. Opening a picture enlarges it. Escape closes the viewer and returns focus to the picture. Check with `node tools/qa/gallery.mjs`.
 - the probe's screen is drawn unlit, so the ground under the text is dark from every side
 

@@ -6,6 +6,7 @@ import {
   blendPose,
   cockpitEntryShot,
   cockpitShot,
+  crossing,
   hatchInsideShot,
   hatchShot,
   homeShot,
@@ -340,6 +341,35 @@ function buildLaunch(alt: boolean) {
   return tl
 }
 
+/**
+ * From one project straight to another: one clock for the camera, the probe and the system, which is there only
+ * while the view is high above it. The two projects change places while every planet is in the picture.
+ */
+function buildCrossing(here: Vector3, id: string, there: Vector3, f: NonNullable<ReturnType<typeof projectFraming>>) {
+  const move = crossing(aspect(), currentPose(), f.pose, here, there)
+  const read = fx.read
+  const tl = begin(true)
+  const clock = { t: 0 }
+  tl.to(clock, {
+    t: 1,
+    duration: move.seconds,
+    ease: 'none',
+    onUpdate: () => {
+      const t = clock.t
+      move.at(t, rig)
+      fx.read = read * (1 - smooth(t / 0.3))
+      fx.focusDim = 1 - smooth((t - 0.06) / 0.34) * (1 - smooth((t - 0.56) / 0.34))
+      const arriving = t > 0.48
+      if (arriving && app().projectId !== id) {
+        app().set({ projectId: id })
+        placeProbe(f)
+      }
+      fx.probe = arriving ? smooth((t - 0.68) / 0.32) : 1 - smooth(t / 0.22)
+    },
+  })
+  tl.add(() => setProject(id))
+}
+
 /** The transition that is playing, if any (QA scripts scrub it frame by frame). */
 export const activeTimeline = () => active
 
@@ -470,12 +500,16 @@ export const director = {
     buildLaunch(alt)
   },
 
+  /** To a project: from the system view, or straight from the project that is open. */
   focusProject(id: string) {
     const st = app()
-    if (st.busy || st.mode !== 'orbit') return
+    if (st.busy || (st.mode !== 'orbit' && st.mode !== 'project') || (st.mode === 'project' && st.projectId === id)) return
     const f = projectFraming(id)
-    if (!f) return
+    const there = systemRefs.world.get(id)
+    if (!f || !there) return
     if (reduced()) return cut(() => setProject(id))
+    const here = st.mode === 'project' && systemRefs.world.get(st.projectId ?? '')
+    if (here) return buildCrossing(here.pos.clone(), id, there.pos.clone(), f)
     const tl = begin(true)
     fx.orbitPaused = true
     st.set({ projectId: id })
