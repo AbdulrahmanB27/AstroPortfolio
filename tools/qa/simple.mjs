@@ -389,6 +389,9 @@ for (const [width, height] of only ? SIZES.filter(([w]) => only.includes(w)) : S
         let read = 0
         let shown = 0
         const covers = []
+        // the jump back to the first project is the check's own, not a scroll: it is drawn before the reading starts
+        root.scrollTop = from
+        await new Promise((done) => setTimeout(done, 300))
         for (let y = 0; y <= length; y += 12) {
           root.scrollTop = from + y
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
